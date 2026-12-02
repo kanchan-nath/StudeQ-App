@@ -1,35 +1,71 @@
-import PricingClientPage from "./PricingClient.jsx";
+import Breadcrumb from "@/components/Breadcrumb";
+import ConversionBanner from "@/components/ConversionBanner";
+import FaqAccordion from "@/components/FaqAccordion";
+import JsonLd from "@/components/JsonLd";
+import PricingClient from "./PricingClient";
+import { PRICING_FAQS, PRICING_PLANS } from "@/data/pricing";
+import {
+  breadcrumbSchema,
+  buildGraph,
+  buildMetadata,
+  faqSchema,
+  pricingOffersSchema,
+} from "@/lib/seo";
 
-// Metadata exported separately for App Router
-export const metadata = {
-    title: 'Pricing Plans — studeq | Free, Pro & Premium',
-    description: 'Compare Free, Pro, and Premium plans for studeq. AI powered quizzes, flashcards, and tutor access from $0/month. Cancel anytime.',
-    robots: 'index, follow',
-    alternates: {
-        canonical: 'https://studeq.onrender.com/pricing',
-    },
-    openGraph: {
-        title: 'studeq Pricing — Plans Starting at $0',
-        description: 'AI study tools for every learner. Pick a plan that fits your goals.',
-        url: 'https://studeq.onrender.com/pricing',
-        type: 'website',
-        images: [
-            {
-                url: 'https://studeq.onrender.com/og-pricing.svg',
-                width: 1200,
-                height: 630,
-                alt: 'studeq Pricing Plans Comparison',
-            },
-        ],
-    },
-    twitter: {
-        card: 'summary_large_image',
-        title: 'studeq Pricing — Plans Starting at $0',
-        description: 'AI-powered quizzes, flashcards, and tutor access. Free, Pro, and Premium plans.',
-        images: ['https://studeq.onrender.com/og-pricing.svg'],
-    },
-};
+export const metadata = buildMetadata({
+  title: "Pricing — Free, Pro & Premium Student Plans",
+  description:
+    "Compare StudeQ Free, Pro ($9/month), and Premium ($19/month) student plans with 20% annual savings, USD/INR estimates, and full feature quotas.",
+  path: "/pricing",
+  keywords: ["StudeQ pricing", "AI study platform cost", "free AI quiz maker"],
+});
+
+const breadcrumbItems = [
+  { name: "Home", href: "/" },
+  { name: "Pricing", href: "/pricing/" },
+];
 
 export default function PricingPage() {
-    return <PricingClientPage />;
+  const schemaData = buildGraph([
+    breadcrumbSchema(breadcrumbItems),
+    pricingOffersSchema(PRICING_PLANS),
+    faqSchema(PRICING_FAQS),
+  ]);
+
+  return (
+    <>
+      <JsonLd data={schemaData} />
+
+      <section className="hero-wash page-hero">
+        <div className="container">
+          <Breadcrumb items={breadcrumbItems} />
+          <div style={{ textAlign: "center", maxWidth: "740px", marginInline: "auto" }}>
+            <span className="pill-badge">Transparent Student Pricing</span>
+            <h1 className="hero-h1" style={{ marginTop: "18px" }}>
+              Start Free. Upgrade Only When Your{" "}
+              <span className="violet-italic">Course Load Grows.</span>
+            </h1>
+            <p className="lead-copy" style={{ marginTop: "16px" }}>
+              Begin with 5 AI quizzes per month and basic SM-2 flashcard decks
+              for $0, or unlock unlimited active recall and cited RAG notebooks.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="section-pad" style={{ paddingTop: "24px" }}>
+        <div className="container">
+          <PricingClient />
+        </div>
+      </section>
+
+      <FaqAccordion faqs={PRICING_FAQS} heading="Pricing Questions Answered" />
+
+      <ConversionBanner
+        eyebrow="No Credit Card Required"
+        title="Create Your Free StudeQ Account in 30 Seconds"
+        subtitle="Test AI smart notes, adaptive quizzes, and SM-2 spaced repetition before deciding whether to upgrade."
+      />
+    </>
+  );
 }

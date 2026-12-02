@@ -1,0 +1,19 @@
+# StudeQ Public UI Screens — Google Stitch Registry
+
+- **Stitch Project ID:** `projects/738777610540963450` (`StudeQ - Public Website (Academic Violet Studio)`)
+- **Design System Asset:** `assets/a9a2dd9ee65c4fd68db77bbd09b26d41` (created from `docs/design-research/DESIGN.md`)
+
+| Route | Screen Title | Screen ID | Screenshot File Resource | HTML File Resource |
+|---|---|---|---|---|
+| Home (/) | StudeQ — AI Study Assistant & Spaced Repetition Studio | `ada19c677582431e926cc593b5854c8b` | `projects/738777610540963450/files/b0563544609d4b7691b7a467e49a008e` | `projects/738777610540963450/files/edd168c2ede44325ba03dcfe55e46ce4` |
+| Features Hub (/features) | StudeQ Features Overview Hub — All Study Tools Grounded in Your Sources | `d571dea138bd45a2a96673449c5d3d4a` | `projects/738777610540963450/files/6a9272a38efa4d6b8742af0beb155a27` | `projects/738777610540963450/files/4c163b64d81d4655a17ff388fe03855a` |
+| Pricing (/pricing) | StudeQ Pricing — Transparent Plans for Students & Researchers | `013711b28f6c4e3b9aa0629891efc4b1` | `projects/738777610540963450/files/838f5d8fc0e34c7686c254109135e2e3` | `projects/738777610540963450/files/24f07af025834c00bb4d90b15b920402` |
+| Blog Hub (/blog) | StudeQ Blog & Study Guides Hub — Cognitive Science & Academic Research | `6d1e531d910e49d184d2d66ca15ff48d` | `projects/738777610540963450/files/d226f47244cf4825a3e41286084d7923` | `projects/738777610540963450/files/9e54db544f4844eeaa1214e8920228f7` |
+| AI Smart Notes (/features/note) | StudeQ AI Smart Notes — Convert Lectures & PDFs Into Exam-Ready Notes | `b3cdc84cb3fb494daeb4dc6428f29cb5` | `projects/738777610540963450/files/ff5b67be3971407096c0466e7d43926d` | `projects/738777610540963450/files/5922445afbf24298b172d86b78aabb24` |
+| AI Quiz Maker (/features/quiz) | StudeQ AI Quiz Maker — Generate Custom Practice Tests Grounded in Course Material | `bb400912b5af4ac0b07106f88776e2da` | `projects/738777610540963450/files/b704164819f54dca8472330f7308abd0` | `projects/738777610540963450/files/8f689303754144efa57f1bbc5ac6d135` |
+| AI Flashcards (/features/flashcard) | StudeQ AI Flashcards — Spaced Repetition & SM-2 Study Studio | `2dd9d335ee85451ba7e83ffd424cfbbd` | `projects/738777610540963450/files/4828a428c8644693a777199e830f6aef` | `projects/738777610540963450/files/d15538a6f02740f8a14a2967f9d96c61` |
+| Cited RAG Notebook (/features/notebook) | StudeQ Source-Cited RAG Notebook — Interactive Grounded Study Studio | `356e458ec8344f4ea0fbfbc7c1896283` | `projects/738777610540963450/files/c36b8ee06d44413bacca0bef4b8ea448` | `projects/738777610540963450/files/858497e3b2b94e319e53b961d297543e` |
+| Blog Article Template (/blog/[slug]) | StudeQ Blog — The 10-20-70 Rule of AI Studying Template | `a401d17a14874303863bed662b58d99a` | `projects/738777610540963450/files/3b889a19df124f338ca508484058ea02` | `projects/738777610540963450/files/96969cd6fc0d4818b1e5e12294bd67e7` |
+| About (/about) | StudeQ — About Us & Mission | Evidence-Based Cognitive Study Studio | `3bb7aac32f8249e69e2f59b11938b91d` | `projects/738777610540963450/files/951e61d15241403e81e9774bc5e9fea1` | `projects/738777610540963450/files/745e23651677455d84d744906d1b6e8b` |
+| Our Mission (/our-mission) | StudeQ — Our Mission & Academic Equity Manifesto | `ff9b66bf2a05495d851ef240f41bee6d` | `projects/738777610540963450/files/7d33efa9f5b4409b9850c7080274c2b6` | `projects/738777610540963450/files/0f6cb52d85c042279f92f79310fb6775` |
+| Privacy, Trust & Contact (/privacy-policy, /terms, /contact) | StudeQ Privacy Policy, Trust & Student Data Commitment | `3fa1b2101df545f884b08c87656b417b` | `projects/738777610540963450/files/bf25834bc9cf4dbc8ec2d9e27c1f74a9` | `projects/738777610540963450/files/e7a3f4a192e14c59aad584eff7c2d7e7` |

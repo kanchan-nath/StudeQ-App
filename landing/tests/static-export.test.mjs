@@ -3,56 +3,84 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { appHref } from "../src/lib/appUrl.js";
+import { appHref, canonicalUrl } from "../src/lib/appUrl.js";
+import { BLOG_POSTS } from "../src/data/articles.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const landingRoot = path.resolve(__dirname, "..");
 const outDir = path.join(landingRoot, "out");
 
-test("appHref builds clean app URLs without double slashes", () => {
+const ROUTE_HTML_FILES = [
+  "index.html",
+  "features/index.html",
+  "features/note/index.html",
+  "features/quiz/index.html",
+  "features/flashcard/index.html",
+  "features/notebook/index.html",
+  "pricing/index.html",
+  "blog/index.html",
+  ...BLOG_POSTS.map((post) => `blog/${post.slug}/index.html`),
+  "ai-for-study/index.html",
+  "best-free-ai-tools/index.html",
+  "about/index.html",
+  "our-mission/index.html",
+  "privacy-policy/index.html",
+  "terms/index.html",
+  "contact/index.html",
+];
+
+test("appHref and canonicalUrl normalize paths cleanly", () => {
   assert.equal(appHref("/register"), "https://app-studeq.onrender.com/register");
   assert.equal(appHref("login"), "https://app-studeq.onrender.com/login");
+  assert.equal(canonicalUrl("/"), "https://studeq.onrender.com/");
+  assert.equal(canonicalUrl("/pricing"), "https://studeq.onrender.com/pricing/");
 });
 
-test("static export generates all public routes and SEO files", () => {
+test("static export generates all 23 public HTML routes and required SEO assets", () => {
   assert.ok(fs.existsSync(outDir), "Expected landing/out directory from `npm run build`");
 
-  const requiredFiles = [
-    "index.html",
+  const requiredAssets = [
     "robots.txt",
     "sitemap.xml",
-    "features/index.html",
-    "features/note/index.html",
-    "features/quiz/index.html",
-    "features/flashcard/index.html",
-    "features/notebook/index.html",
-    "pricing/index.html",
-    "about/index.html",
-    "our-mission/index.html",
-    "blog/ai-quiz-generator/index.html",
-    "privacy-policy/index.html",
+    "manifest.json",
+    "og-image.png",
+    "apple-touch-icon.png",
+    "google2c8f1c912f7fc167.html",
   ];
 
-  for (const rel of requiredFiles) {
+  for (const rel of [...ROUTE_HTML_FILES, ...requiredAssets]) {
     const full = path.join(outDir, rel);
     assert.ok(fs.existsSync(full), `Missing static export file: out/${rel}`);
   }
 });
 
-test("exported HTML links auth CTAs to app-studeq rather than broken local routes", () => {
-  const htmlFiles = [
-    "index.html",
-    "features/index.html",
-    "features/note/index.html",
-    "features/quiz/index.html",
-    "features/flashcard/index.html",
-    "features/notebook/index.html",
-    "our-mission/index.html",
-  ];
+test("sitemap.xml contains valid trailing-slash routes and excludes legacy pillar typo", () => {
+  const sitemap = fs.readFileSync(path.join(outDir, "sitemap.xml"), "utf8");
+  assert.match(sitemap, /https:\/\/studeq\.onrender\.com\/features\/note\//);
+  assert.match(sitemap, /https:\/\/studeq\.onrender\.com\/blog\/10-20-70-rule-of-ai\//);
+  assert.match(sitemap, /https:\/\/studeq\.onrender\.com\/ai-for-study\//);
+  assert.match(sitemap, /https:\/\/studeq\.onrender\.com\/terms\//);
+  assert.match(sitemap, /https:\/\/studeq\.onrender\.com\/contact\//);
+  assert.doesNotMatch(sitemap, /\/blog\/ai-for-study/);
+});
 
-  for (const rel of htmlFiles) {
+test("every exported HTML route has exactly one H1, canonical tag, valid JSON-LD, and synced nav/footer", () => {
+  for (const rel of ROUTE_HTML_FILES) {
     const html = fs.readFileSync(path.join(outDir, rel), "utf8");
-    assert.match(html, /https:\/\/app-studeq\.onrender\.com\//, `${rel} should link to app-studeq.onrender.com`);
+
+    const h1Matches = html.match(/<h1\b[^>]*>/g) || [];
+    assert.equal(h1Matches.length, 1, `${rel} must contain exactly one <h1>, found ${h1Matches.length}`);
+
+    assert.match(html, /<link rel="canonical" href="https:\/\/studeq\.onrender\.com\/[^"]*"/, `${rel} missing canonical URL`);
+    assert.match(html, /data-testid="public-navbar"/, `${rel} missing synchronized navbar`);
+    assert.match(html, /data-testid="public-footer"/, `${rel} missing synchronized footer`);
+
+    const ldScripts = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    assert.ok(ldScripts.length >= 1, `${rel} missing Schema.org JSON-LD`);
+    for (const match of ldScripts) {
+      assert.doesNotThrow(() => JSON.parse(match[1]), `${rel} contains invalid JSON-LD`);
+    }
+
     assert.doesNotMatch(html, /href="\/(register|login|signup)"/, `${rel} contains broken relative auth href`);
     assert.doesNotMatch(html, /href="\/dashboard\//, `${rel} contains broken relative /dashboard/ href`);
   }

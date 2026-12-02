@@ -1,0 +1,226 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import Breadcrumb from "./Breadcrumb";
+import FaqAccordion from "./FaqAccordion";
+import ConversionBanner from "./ConversionBanner";
+import JsonLd from "./JsonLd";
+import { appHref } from "@/lib/appUrl";
+import {
+  articleSchema,
+  breadcrumbSchema,
+  buildGraph,
+  faqSchema,
+} from "@/lib/seo";
+import { BLOG_POSTS } from "@/data/articles";
+import styles from "./ArticleTemplate.module.css";
+
+export default function ArticleTemplate({ article }) {
+  const isBlog = article.kind === "blog";
+  const breadcrumbItems = isBlog
+    ? [
+        { name: "Home", href: "/" },
+        { name: "Blog", href: "/blog" },
+        { name: article.h1, href: article.route },
+      ]
+    : [
+        { name: "Home", href: "/" },
+        { name: article.h1, href: article.route },
+      ];
+
+  const graphNodes = [
+    breadcrumbSchema(breadcrumbItems),
+    articleSchema(article),
+    ...(article.faqs?.length ? [faqSchema(article.faqs)] : []),
+  ];
+
+  const related = BLOG_POSTS.filter((p) => p.slug !== article.slug).slice(0, 3);
+
+  return (
+    <>
+      <JsonLd data={buildGraph(graphNodes)} />
+
+      <section className="hero-wash page-hero" style={{ paddingBottom: "36px" }}>
+        <div className="container" style={{ maxWidth: "920px" }}>
+          <Breadcrumb items={breadcrumbItems} />
+
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: "10px",
+              marginBottom: "14px",
+            }}
+          >
+            <span className="pill-badge">{article.category}</span>
+            <span className="mono-tag" style={{ color: "var(--ink-muted)" }}>
+              {article.readingTime} · Updated {article.updatedAt}
+            </span>
+          </div>
+
+          <h1 className="hero-h1" style={{ fontSize: "clamp(2rem, 4vw, 3.1rem)" }}>
+            {article.h1}
+          </h1>
+          <p className="lead-copy" style={{ marginTop: "14px" }}>
+            {article.description}
+          </p>
+          <p
+            style={{
+              marginTop: "12px",
+              fontSize: "14px",
+              color: "var(--ink-muted)",
+            }}
+          >
+            By <strong style={{ color: "var(--ink-heading)" }}>{article.author}</strong> ·
+            StudeQ Study Engineering
+          </p>
+        </div>
+      </section>
+
+      <section className="section-pad" style={{ paddingTop: "24px" }}>
+        <div className="container">
+          <div className={styles.layout}>
+            <aside className={styles.tocCard} aria-label="Table of contents">
+              <div className={styles.tocTitle}>On This Page</div>
+              <ul className={styles.tocList}>
+                {article.sections.map((sec) => (
+                  <li key={sec.id}>
+                    <a href={`#${sec.id}`} className={styles.tocLink}>
+                      {sec.heading}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <div
+                style={{
+                  marginTop: "18px",
+                  paddingTop: "14px",
+                  borderTop: "1px solid var(--border-subtle)",
+                }}
+              >
+                <a
+                  href={appHref("/register")}
+                  className="btn-primary"
+                  style={{ width: "100%", padding: "10px 14px", fontSize: "13.5px" }}
+                >
+                  <span>Try StudeQ Free</span>
+                  <ArrowRight size={14} aria-hidden="true" />
+                </a>
+              </div>
+            </aside>
+
+            <article className={styles.articleBody}>
+              <div className={styles.takeawayBox}>
+                <div
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.05em",
+                    marginBottom: "6px",
+                    color: "var(--ink-heading)",
+                  }}
+                >
+                  Key Takeaway
+                </div>
+                <p style={{ margin: 0, fontSize: "15px", color: "var(--ink-heading)" }}>
+                  {article.takeaway}
+                </p>
+              </div>
+
+              {article.sections.map((sec, idx) => (
+                <section
+                  key={sec.id}
+                  id={sec.id}
+                  className={idx === 0 ? "" : styles.sectionBlock}
+                >
+                  <h2 className={styles.sectionHeading}>{sec.heading}</h2>
+                  {sec.paragraphs.map((para) => (
+                    <p
+                      key={para.slice(0, 40)}
+                      style={{ margin: "0 0 14px", color: "var(--ink-body)" }}
+                    >
+                      {para}
+                    </p>
+                  ))}
+                  {sec.items?.length > 0 && (
+                    <ul className={styles.bulletList}>
+                      {sec.items.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              ))}
+
+              <div
+                style={{
+                  marginTop: "36px",
+                  padding: "22px",
+                  borderRadius: "16px",
+                  background: "var(--bg-lavender-tint)",
+                  border: "1px solid var(--border-lavender)",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "16px",
+                }}
+              >
+                <div>
+                  <h3 style={{ fontSize: "17px", fontWeight: 700 }}>
+                    Put this study workflow into practice
+                  </h3>
+                  <p style={{ margin: "4px 0 0", fontSize: "14px" }}>
+                    Upload a PDF or paste lecture notes to generate quizzes & SM-2
+                    flashcards in seconds.
+                  </p>
+                </div>
+                <a href={appHref("/register")} className="btn-primary">
+                  <span>Start Free</span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      {article.faqs?.length > 0 && <FaqAccordion faqs={article.faqs} />}
+
+      <section className="section-pad" style={{ paddingTop: "12px" }}>
+        <div className="container">
+          <h2 className="section-h2" style={{ marginBottom: "24px" }}>
+            Related Study Guides
+          </h2>
+          <div className="grid-3">
+            {related.map((post) => (
+              <Link
+                key={post.slug}
+                href={`${post.route}/`}
+                className="surface-card"
+                style={{ padding: "22px", display: "block" }}
+              >
+                <span className="pill-badge mono-tag">{post.category}</span>
+                <h3 style={{ fontSize: "17px", fontWeight: 700, marginTop: "12px" }}>
+                  {post.h1}
+                </h3>
+                <p
+                  style={{
+                    margin: "8px 0 0",
+                    fontSize: "14px",
+                    color: "var(--ink-muted)",
+                  }}
+                >
+                  {post.description}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <ConversionBanner />
+    </>
+  );
+}

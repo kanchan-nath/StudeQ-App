@@ -1,0 +1,90 @@
+.trustLayout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+}
+
+@media (min-width: 960px) {
+  .trustLayout {
+    grid-template-columns: 240px minmax(0, 1fr);
+    align-items: start;
+  }
+  .tocSticky {
+    position: sticky;
+    top: 96px;
+  }
+}
+
+.tocCard {
+  padding: 20px;
+}
+
+.tocTitle {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 12px;
+}
+
+.tocList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tocLink {
+  font-size: 13.5px;
+  color: var(--ink-body);
+}
+
+.tocLink:hover {
+  color: var(--brand-violet);
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+@media (min-width: 768px) {
+  .summaryGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.summaryCard {
+  padding: 20px;
+  background: var(--bg-lavender-tint);
+  border: 1px solid var(--border-lavender);
+  border-radius: 16px;
+}
+
+.policyCard {
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.policySection h2 {
+  font-family: var(--font-besley), Georgia, serif;
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+
+.policySection p,
+.policySection ul {
+  margin: 0 0 10px;
+  color: var(--ink-body);
+}
+
+.policySection ul {
+  padding-left: 20px;
+}

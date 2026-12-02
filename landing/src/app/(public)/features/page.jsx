@@ -1,101 +1,78 @@
-import FeaturesClientPage from "./FeaturesClient.jsx";
+import Breadcrumb from "@/components/Breadcrumb";
+import ConversionBanner from "@/components/ConversionBanner";
+import JsonLd from "@/components/JsonLd";
+import FeaturesHubClient from "./FeaturesHubClient";
+import { canonicalUrl } from "@/lib/appUrl";
+import {
+  breadcrumbSchema,
+  buildGraph,
+  buildMetadata,
+  softwareAppSchema,
+} from "@/lib/seo";
 
-// Metadata for App Router
-export const metadata = {
-    title: 'Features — StudeQ AI Study Platform',
-    description: 'Explore StudeQ\'s AI tools: quiz generator, smart flashcards, note summarizer, document chat, timetable, and dual search — built for students.',
-    robots: 'index, follow',
-    alternates: {
-        canonical: 'https://studeq.onrender.com/features',
-    },
-    openGraph: {
-        title: 'Features — StudeQ AI Study Platform',
-        description: 'Quiz generator, document chat, AI flashcards, timetable & more. Everything a student needs to study smarter.',
-        url: 'https://studeq.onrender.com/features',
-        type: 'website',
-        images: [
-            {
-                url: 'https://studeq.onrender.com/og-features.svg',
-                width: 1200,
-                height: 630,
-                alt: 'StudeQ AI Study Platform Features',
-            },
-        ],
-    },
-    twitter: {
-        card: 'summary_large_image',
-        title: 'Features — StudeQ AI Study Platform',
-        description: 'Quiz generator, document chat, AI flashcards, timetable & more. Everything a student needs to study smarter.',
-        images: ['https://studeq.onrender.com/og-features.svg'],
-    },
-};
+export const metadata = buildMetadata({
+  title: "StudeQ Study Tools — AI Notes, Quizzes, SM-2 Flashcards & RAG",
+  description:
+    "Explore the complete StudeQ AI study suite: smart lecture notes, adaptive quiz maker, SM-2 spaced repetition flashcards, and source-cited RAG notebook.",
+  path: "/features",
+  keywords: [
+    "AI study suite",
+    "AI note generator",
+    "AI flashcard maker",
+    "RAG textbook assistant",
+  ],
+});
 
-// Schema data (moved to server component)
-const SCHEMA = {
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'StudeQ',
-    applicationCategory: 'EducationApplication',
-    description:
-        'AI-powered study platform with quiz generation, smart flashcards, document chat, and intelligent scheduling for students.',
-    offers: {
-        '@type': 'Offer',
-        price: '0',
-        priceCurrency: 'INR',
-    },
-    featureList: [
-        'AI Quiz Generator',
-        'Smart Flashcards',
-        'AI Note Summarizer',
-        'Document Chat (RAG)',
-        'Timetable & Calendar',
-        'Google + YouTube Search',
-    ],
-};
-
-const FAQ_SCHEMA = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: [
-        {
-            '@type': 'Question',
-            name: 'What file types does StudeQ support for quiz generation?',
-            acceptedAnswer: {
-                '@type': 'Answer',
-                text: 'StudeQ supports PDF, PowerPoint, Excel, Word documents, and images for quiz generation.',
-            },
-        },
-        {
-            '@type': 'Question',
-            name: 'How does the document chat feature work?',
-            acceptedAnswer: {
-                '@type': 'Answer',
-                text: 'Upload any document up to 20 MB and ask questions about it. StudeQ uses retrieval-augmented generation (RAG) to answer from your document with full markdown and math rendering.',
-            },
-        },
-        {
-            '@type': 'Question',
-            name: 'Can I study without uploading files?',
-            acceptedAnswer: {
-                '@type': 'Answer',
-                text: 'Yes — paste any text to generate quizzes, summaries, or flashcards instantly without uploading a file.',
-            },
-        },
-    ],
-};
+const breadcrumbItems = [
+  { name: "Home", href: "/" },
+  { name: "Features", href: "/features/" },
+];
 
 export default function FeaturesPage() {
-    return (
-        <>
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(SCHEMA) }}
-            />
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_SCHEMA) }}
-            />
-            <FeaturesClientPage />
-        </>
-    );
+  const schemaData = buildGraph([
+    breadcrumbSchema(breadcrumbItems),
+    {
+      "@type": "CollectionPage",
+      name: "StudeQ Study Suite",
+      url: canonicalUrl("/features"),
+      description: metadata.description,
+    },
+    softwareAppSchema({ path: "/features" }),
+  ]);
+
+  return (
+    <>
+      <JsonLd data={schemaData} />
+
+      <section className="hero-wash page-hero">
+        <div className="container">
+          <Breadcrumb items={breadcrumbItems} />
+          <div style={{ textAlign: "center", maxWidth: "760px", marginInline: "auto" }}>
+            <span className="pill-badge">Complete AI Study Suite</span>
+            <h1 className="hero-h1" style={{ marginTop: "18px" }}>
+              Every Tool You Need From{" "}
+              <span className="butter-mark">First Lecture</span> to{" "}
+              <span className="violet-italic">Exam Day.</span>
+            </h1>
+            <p className="lead-copy" style={{ marginTop: "16px" }}>
+              Convert raw materials into structured notes, test weak areas with
+              adaptive quizzes, and schedule retention automatically.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="section-pad" style={{ paddingTop: "24px" }}>
+        <div className="container">
+          <FeaturesHubClient />
+        </div>
+      </section>
+
+      <ConversionBanner
+        eyebrow="All-In-One Workspace"
+        title="Try All StudeQ Study Tools Free"
+        subtitle="Start with AI notes, adaptive quizzes, SM-2 flashcards, and source-cited RAG with zero credit card needed."
+      />
+    </>
+  );
 }

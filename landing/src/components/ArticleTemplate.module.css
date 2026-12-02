@@ -1,0 +1,99 @@
+.layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .layout {
+    grid-template-columns: 260px 1fr;
+  }
+}
+
+.tocCard {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 18px;
+}
+
+@media (min-width: 960px) {
+  .tocCard {
+    position: sticky;
+    top: 96px;
+  }
+}
+
+.tocTitle {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 10px;
+}
+
+.tocList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tocLink {
+  font-size: 13.5px;
+  color: var(--ink-body);
+  line-height: 1.4;
+}
+
+.tocLink:hover {
+  color: var(--brand-violet);
+}
+
+.articleBody {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 22px;
+  padding: 28px 24px;
+  box-shadow: var(--shadow-card);
+}
+
+@media (min-width: 768px) {
+  .articleBody {
+    padding: 40px;
+  }
+}
+
+.takeawayBox {
+  background: var(--bg-butter);
+  border: 1px solid #f0df99;
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 28px;
+}
+
+.sectionBlock {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sectionHeading {
+  font-family: var(--font-besley), Georgia, serif;
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  font-weight: 600;
+  margin-bottom: 12px;
+  scroll-margin-top: 104px;
+}
+
+.bulletList {
+  margin: 14px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ink-body);
+}

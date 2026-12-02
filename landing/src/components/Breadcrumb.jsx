@@ -1,40 +1,41 @@
-import React from "react";
 import Link from "next/link";
-import styles from "./Breadcrumb.module.css";
+import { ChevronRight } from "lucide-react";
 
-/**
- * items: Array<{ label: string, to?: string }>
- * Last item = no link (current page)
- */
-
-const Breadcrumb = ({ items = [] }) => {
-    if (!items.length) return null;
-
-    return (
-        <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-            <ol className={styles.list} role="list">
-                {items.map((item, i) => {
-                    const isLast = i === items.length - 1;
-                    return (
-                        <li key={i} className={styles.item}>
-                            {!isLast && item.to ? (
-                                <>
-                                    <Link href={item.to} className={styles.link}>
-                                        {item.label}
-                                    </Link>
-                                    <span className={styles.sep} aria-hidden="true">/</span>
-                                </>
-                            ) : (
-                                <span className={styles.current} aria-current="page">
-                                    {item.label}
-                                </span>
-                            )}
-                        </li>
-                    );
-                })}
-            </ol>
-        </nav>
-    );
-};
-
-export default Breadcrumb;
+export default function Breadcrumb({ items }) {
+  return (
+    <nav
+      aria-label="Breadcrumb"
+      data-testid="breadcrumb"
+      style={{
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: "6px",
+        fontSize: "13.5px",
+        color: "var(--ink-muted)",
+        marginBottom: "20px",
+      }}
+    >
+      {items.map((item, idx) => {
+        const isLast = idx === items.length - 1;
+        return (
+          <span
+            key={item.href}
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            {idx > 0 && <ChevronRight size={14} aria-hidden="true" />}
+            {isLast ? (
+              <span style={{ color: "var(--ink-heading)", fontWeight: 600 }}>
+                {item.name}
+              </span>
+            ) : (
+              <Link href={item.href} style={{ color: "var(--ink-muted)" }}>
+                {item.name}
+              </Link>
+            )}
+          </span>
+        );
+      })}
+    </nav>
+  );
+}
