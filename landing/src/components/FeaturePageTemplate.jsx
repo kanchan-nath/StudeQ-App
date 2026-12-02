@@ -88,10 +88,11 @@ export default function FeaturePageTemplate({ feature }) {
               </div>
             </div>
 
-            <div className="surface-card" style={{ padding: "24px" }}>
+            <div className="surface-card" style={{ padding: "24px", minWidth: 0 }}>
               <div
                 style={{
                   display: "flex",
+                  flexWrap: "wrap",
                   alignItems: "center",
                   justifyContent: "space-between",
                   gap: "10px",
@@ -100,12 +101,20 @@ export default function FeaturePageTemplate({ feature }) {
                   borderBottom: "1px solid var(--border-subtle)",
                 }}
               >
-                <span className="mono-tag" style={{ color: "var(--ink-muted)" }}>
+                <span
+                  className="mono-tag"
+                  style={{
+                    color: "var(--ink-muted)",
+                    overflowWrap: "anywhere",
+                    wordBreak: "break-word",
+                    minWidth: 0,
+                  }}
+                >
                   {feature.preview.sourceLabel}
                 </span>
                 <span
                   className="pill-badge mono-tag"
-                  style={{ background: accent.bg, color: accent.text }}
+                  style={{ background: accent.bg, color: accent.text, flexShrink: 0 }}
                 >
                   {feature.preview.modeLabel}
                 </span>

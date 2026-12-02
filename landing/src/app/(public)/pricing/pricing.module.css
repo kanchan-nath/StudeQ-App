@@ -101,14 +101,24 @@
 .matrixTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14.5px;
+  font-size: 12.5px;
   text-align: left;
 }
 
 .matrixTable th,
 .matrixTable td {
-  padding: 14px 18px;
+  padding: 10px 8px;
   border-bottom: 1px solid var(--border-subtle);
+}
+
+@media (min-width: 640px) {
+  .matrixTable {
+    font-size: 14.5px;
+  }
+  .matrixTable th,
+  .matrixTable td {
+    padding: 14px 18px;
+  }
 }
 
 .matrixTable th {
