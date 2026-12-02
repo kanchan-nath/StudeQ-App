@@ -4,8 +4,10 @@ const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "studeq-31ecb.firebaseapp.com",
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "studeq-31ecb",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "studeq-31ecb.firebasestorage.app",
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "555344714646",
   appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-JNQY51GNW4",
 };
 
 export function isFirebaseConfigured() {
