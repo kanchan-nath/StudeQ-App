@@ -9,7 +9,13 @@
   <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#6c47ff" />
 
-  <title>StudeQ, AI Powered Study Platform</title>
+  <title>StudeQ Workspace — Academic Violet Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Besley:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
   <meta name="description"
     content="StudeQ helps students study smarter with AI generated quizzes, flashcards, notes, and personalised timetables." />
     
@@ -44,7 +50,7 @@
   <script type="module" src="/src/main.jsx"></script>
   <script>
     try {
-      var t = localStorage.getItem('e-theme') || 'dark';
+      var t = localStorage.getItem('studeq-theme') || 'light';
       document.documentElement.setAttribute('data-theme', t);
     } catch (e) { }
   </script>

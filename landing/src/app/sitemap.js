@@ -27,6 +27,8 @@ const STATIC_ROUTES = [
   { path: "/best-free-ai-tools", changeFrequency: "monthly", priority: 0.8 },
   { path: "/about", changeFrequency: "monthly", priority: 0.75 },
   { path: "/our-mission", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/login", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/register", changeFrequency: "monthly", priority: 0.75 },
   { path: "/privacy-policy", changeFrequency: "yearly", priority: 0.5 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.5 },
   { path: "/contact", changeFrequency: "yearly", priority: 0.6 },

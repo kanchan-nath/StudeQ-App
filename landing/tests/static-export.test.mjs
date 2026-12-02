@@ -24,6 +24,8 @@ const ROUTE_HTML_FILES = [
   "best-free-ai-tools/index.html",
   "about/index.html",
   "our-mission/index.html",
+  "login/index.html",
+  "register/index.html",
   "privacy-policy/index.html",
   "terms/index.html",
   "contact/index.html",

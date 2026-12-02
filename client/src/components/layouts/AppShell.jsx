@@ -1,545 +1,540 @@
-import React, { useState, useEffect, useCallback, useRef } from "react"; // ← added useRef
-import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
-import { apiFetch } from "../../lib/api.js";
-import useUser from "../../ContextApi/useUser.js";
-import styles from "./appShell.module.css";
-import logout from "../../lib/logout.js";
-import {Helmet} from "react-helmet-async"
+import { useState, useMemo } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  House,
-  FilePenLine,
-  CircleHelp,
-  CreditCard,
-  BookOpen,
-  CalendarDays,
-  NotebookPen,
-  GraduationCap,
-  SearchCheck,
+  LayoutDashboard,
   FileText,
+  HelpCircle,
+  Layers,
+  BookOpenCheck,
+  Headphones,
+  Users,
+  Calendar,
+  ListChecks,
+  BarChart3,
+  Plus,
+  Search,
+  Timer,
+  Flame,
+  Bell,
+  ChevronLeft,
+  ChevronRight,
+  Menu,
+  X,
   LogOut,
-  Wallet,
-  Sparkles,
+  Settings,
+  Home,
 } from "lucide-react";
+import useUser from "../../ContextApi/useUser.js";
+import useWorkspace from "../../ContextApi/useWorkspace.js";
+import logout from "../../lib/logout.js";
 import { disConnectSocket } from "../../lib/socket.js";
+import { formatTimerSeconds } from "../../lib/workspaceEngine.js";
+import {
+  CaptureCommandModal,
+  SynthesisMotionOverlay,
+  PaywallModal,
+  GlobalErrorBanner,
+} from "../workspace/StateOverlays.jsx";
 
-const NAV_MAIN = [
-  { to: "/dashboard", label: "Dashboard", icon: House, color: "blue" },
-  { to: "/notes", label: "Notes", icon: FilePenLine, color: "teal" },
-  { to: "/quiz", label: "Quiz", icon: CircleHelp, color: "purple" },
-  { to: "/flashcards", label: "Flashcards", icon: CreditCard, color: "purple" },
-  { to: "/study-room", label: "Study Room", icon: BookOpen, color: "green" },
-  { to: "/notebook", label: "Notebook", icon: NotebookPen, color: "blue" },
-];
+export function BrandLogo({ compact = false }) {
+  return (
+    <Link to="/dashboard" className="inline-flex items-center gap-2.5 group">
+      <span className="w-8 h-8 rounded-lg bg-[#7c3aed] text-white font-display-serif font-bold text-base inline-flex items-center justify-center shadow-[0_2px_0_#5b21b6]">
+        S
+      </span>
+      {!compact && (
+        <span className="font-display-serif font-semibold text-lg tracking-tight text-[#1c1926]">
+          StudeQ
+        </span>
+      )}
+    </Link>
+  );
+}
 
-const NAV_AI = [
-  { to: "/search", label: "Search", icon: CalendarDays, color: "orange" },
-  { to: "/image-analyzer", label: "Image Analysis", icon: SearchCheck, color: "pink" },
-  { to: "/pdf-summary", label: "PDF Analysis", icon: FileText, color: "teal" },
-  { to: "/tutor", label: "AI Tutor", icon: GraduationCap, color: "purple" },
-];
+export default function AppShell() {
+  const { user, setUser } = useUser();
+  const {
+    store,
+    activeCourse,
+    setActiveCourse,
+    totalDueCards,
+    setCaptureOpen,
+    setPaywallState,
+    timerSeconds,
+    timerRunning,
+    toggleTimer,
+  } = useWorkspace();
 
-const NAV_EVENT = [
-  { to: "/time-table", label: "Time Table", icon: CalendarDays, color: "orange" },
-  { to: "/event-scheduling/assignments", label: "Assignment", icon: CalendarDays, color: "orange" },
-  { to: "/event-scheduling/projects", label: "Schedule Project", icon: CalendarDays, color: "orange" },
-  { to: "/event-scheduling/exams", label: "Exam Schedule", icon: CalendarDays, color: "orange" },
-  { to: "/event-scheduling", label: "Event", icon: BookOpen, color: "green" },
-];
-
-// Submenu links — swap href values to match your routes
-const LEARN_MORE_LINKS = [
-  { label: "Terms & conditions", href: "/terms" },
-  { label: "Privacy policy", href: "/privacy" },
-  { label: "Help center", href: "/help", external: true },
-  { label: "Changelog", href: "/changelog" },
-  { label: "About", href: "/about" },
-];
-
-const AppShell = () => {
-  const { user, setUser } = useUser(); // ← pulled user from context, route passes no props
-  const planId = user?.planId
-  const userName = user?.name ?? "";
-  const userEmail = user?.email ?? "";
-  const [isDark, setIsDark] = useState(() => {
-    return (localStorage.getItem("studeq-theme") ?? "dark") === "dark";
-  });
-  const navigate = useNavigate();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const isBattleArena = location.pathname.includes("/battle");
 
-  // ── NEW: profile dropdown state ─────────────────────────────
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [learnMoreOpen, setLearnMoreOpen] = useState(false);
-  const profileRef = useRef(null);
-  // ────────────────────────────────────────────────────────────
-  useEffect(() => {
-    const timer = setTimeout(() => setPanelOpen(true), 2500);
-    return () => clearTimeout(timer);
-  }, []);
-
-  // Auto-close drawer on route change
-  useEffect(() => {
-    setSidebarOpen(false);
-  }, [location.pathname]);
-
-  // Body scroll lock while mobile drawer is open
-  useEffect(() => {
-    document.body.style.overflow = sidebarOpen ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [sidebarOpen]);
-
-  // ── NEW: click-outside closes profile dropdown ──────────────
-  useEffect(() => {
-    if (!profileOpen) return;
-    const handleOutside = (e) => {
-      if (profileRef.current && !profileRef.current.contains(e.target)) {
-        setProfileOpen(false);
-        setLearnMoreOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, [profileOpen]);
-  // ────────────────────────────────────────────────────────────
-
-  // UPDATED: ESC closes submenu → dropdown → sidebar, in that order
-  const handleKeyDown = useCallback(
-    (e) => {
-      if (e.key !== "Escape") return;
-      if (learnMoreOpen) {
-        setLearnMoreOpen(false);
-      } else if (profileOpen) {
-        setProfileOpen(false);
-      } else if (sidebarOpen) {
-        setSidebarOpen(false);
-      }
-    },
-    [sidebarOpen, profileOpen, learnMoreOpen]
+  const coreNav = useMemo(
+    () => [
+      { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { to: "/notes", label: "Notes & Maps", icon: FileText },
+      { to: "/quizzes", label: "Quizzes", icon: HelpCircle },
+      { to: "/flashcards", label: "Flashcards", icon: Layers, badge: totalDueCards > 0 ? `${totalDueCards} due` : null },
+      { to: "/rag", label: "RAG Notebook", icon: BookOpenCheck },
+      { to: "/podcasts", label: "Audio Podcasts", icon: Headphones },
+      { to: "/rooms", label: "Study Rooms", icon: Users },
+    ],
+    [totalDueCards]
   );
 
-  useEffect(() => {
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [handleKeyDown]);
+  const planningNav = useMemo(
+    () => [
+      { to: "/timetable", label: "Timetable", icon: Calendar },
+      { to: "/exam-plan", label: "Exam Plan & Tasks", icon: ListChecks },
+      { to: "/analytics", label: "Analytics & Citations", icon: BarChart3 },
+    ],
+    []
+  );
 
+  const mobileTabs = [
+    { to: "/dashboard", label: "Home", icon: Home },
+    { to: "/notes", label: "Notes", icon: FileText },
+    { to: "/quizzes", label: "Quiz", icon: HelpCircle },
+    { to: "/flashcards", label: "Cards", icon: Layers },
+    { to: "/rag", label: "RAG", icon: BookOpenCheck },
+  ];
+
+  const pageTitle = useMemo(() => {
+    const p = location.pathname;
+    if (p.startsWith("/notes")) return "Notes & Maps";
+    if (p.startsWith("/quiz")) return "Quizzes";
+    if (p.startsWith("/flashcards")) return "Flashcards";
+    if (p.startsWith("/rag") || p.startsWith("/notebook")) return "RAG Notebook";
+    if (p.startsWith("/podcasts")) return "Audio Podcasts";
+    if (p.includes("/battle")) return "Live Quiz Battle";
+    if (p.startsWith("/rooms") || p.startsWith("/study-room")) return "Study Rooms";
+    if (p.startsWith("/timetable") || p.startsWith("/time-table")) return "Timetable";
+    if (p.startsWith("/exam-plan") || p.startsWith("/event-scheduling") || p.startsWith("/scheduler")) return "Exam Plan & Tasks";
+    if (p.startsWith("/analytics")) return "Analytics & Citations";
+    if (p.startsWith("/settings/billing") || p.startsWith("/upgrade")) return "Billing & Settings";
+    if (p.startsWith("/onboarding")) return "Onboarding";
+    if (p.startsWith("/error-studio")) return "Diagnostics & Recovery";
+    return "Dashboard";
+  }, [location.pathname]);
+
+  const userName = user?.name || "Kanchan";
   const initials = userName
-    ? userName
-      .split(" ")
-      .map((w) => w[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase()
-    : "KN";
+    .split(" ")
+    .map((s) => s[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
-  const handleLogout = (e) => {
-    e.preventDefault();
-    setProfileOpen(false); // ← close dropdown before logging out
-    logout(setUser, navigate);
+  const handleLogout = async () => {
+    disConnectSocket?.();
+    await logout?.(setUser);
+    navigate("/login");
   };
 
-  useEffect(() => {
-    const html = document.documentElement;
-    html.classList.add("theme-transitioning");
-    const theme = isDark ? "dark" : "light";
-    html.setAttribute("data-theme", theme);
-    localStorage.setItem("studeq-theme", theme);
-    const timer = setTimeout(() => {
-      html.classList.remove("theme-transitioning");
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [isDark]);
+  const quotaPct = Math.min(
+    100,
+    Math.round((store.quota.quizzesUsed / Math.max(1, store.quota.quizzesLimit)) * 100)
+  );
 
   return (
-
-    <>
-      <Helmet>
-        <meta name="robots" content="noindex, nofollow" />
-      </Helmet>
-
-      <div
-        className={`${styles["app-shell"]}${panelOpen ? ` ${styles["app-shell--panel-open"]}` : ""}`}
-      >
-        {/* ── TOP BAR ── */}
-        <header className={styles.topbar} role="banner">
-          <div className={styles["topbar__left"]}>
-            <button
-              className={styles["topbar__hamburger"]}
-              aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
-              aria-expanded={sidebarOpen}
-              aria-controls="app-sidebar"
-              onClick={() => setSidebarOpen((prev) => !prev)}
-            >
-              {sidebarOpen ? (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              ) : (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-                  <line x1="3" y1="6" x2="21" y2="6" />
-                  <line x1="3" y1="12" x2="21" y2="12" />
-                  <line x1="3" y1="18" x2="21" y2="18" />
-                </svg>
-              )}
-            </button>
-          </div>
-
-          <button className={styles["topbar__upgrade-btn"]} aria-label="Upgrade to premium" onClick={() => {
-            setProfileOpen(false);
-            navigate("/upgrade"); // adjust route if needed
-          }}>
-            <Wallet />
-            <span className={styles["topbar__upgrade-label"]}>
-              {planId === "premium" ? (
-                <span>Premium Plan</span>
-              ) : planId === "pro" ? (
-                <span>Pro Plan </span>
-              ) : (
-                <>
-                  Upgrade Plan
-                </>
-              )}
-            </span>
-          </button>
-
-          {/* ── THEME TOGGLE ── */}
-          <button
-            className={styles["topbar__theme-toggle"]}
-            aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-            onClick={() => setIsDark((prev) => !prev)}
-          >
-            {isDark ? (
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="5" />
-                <line x1="12" y1="1" x2="12" y2="3" />
-                <line x1="12" y1="21" x2="12" y2="23" />
-                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                <line x1="1" y1="12" x2="3" y2="12" />
-                <line x1="21" y1="12" x2="23" y2="12" />
-                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-              </svg>
-            ) : (
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-              </svg>
-            )}
-          </button>
-
-          {/* ── AVATAR + PROFILE DROPDOWN ────────────────────────────
-            Replaced the old <div role="img"> with a positioned wrapper
-            + <button> trigger + conditional dropdown panel.
-        ── */}
-          <div className={styles["topbar__profile"]} ref={profileRef}>
-            <button
-              className={styles["topbar__avatar"]}
-              onClick={() => {
-                setProfileOpen((prev) => !prev);
-                setLearnMoreOpen(false);
-              }}
-              aria-label={`Open profile menu for ${userName}`}
-              aria-haspopup="menu"
-              aria-expanded={profileOpen}
-            >
-              {initials}
-            </button>
-
-            {profileOpen && (
-              <div
-                className={styles["profile-dropdown"]}
-                role="menu"
-                aria-label="Profile options"
-              >
-                {/* User info — non-interactive */}
-                <div className={styles["profile-dropdown__header"]}>
-                  <p className={styles["profile-dropdown__name"]}>{userName || "User"}</p>
-                  {userEmail && (
-                    <p className={styles["profile-dropdown__email"]}>{userEmail}</p>
-                  )}
-                </div>
-
-                {/* Upgrade plan */}
-                <button
-                  role="menuitem"
-                  className={styles["profile-dropdown__item"]}
-                  onClick={() => {
-                    setProfileOpen(false);
-                    navigate("/upgrade"); // adjust route if needed
-                  }}
-                >
-                  <span className={styles["profile-dropdown__item-icon"]} aria-hidden="true">
-                    <Wallet size={16} />
-                  </span>
-                  {planId === "premium" ? (
-                    <span>Premium Plan</span>
-                  ) : planId === "pro" ? (
-                    <span>Pro Plan</span>
-                  ) : (
-                    <>
-                      Upgrade Plan
-                      <span className={styles["profile-dropdown__badge"]}>Pro</span>
-                    </>
-                  )}
-                </button>
-
-                <div className={styles["profile-dropdown__divider"]} role="separator" />
-
-                {/* Learn more — has flyout submenu */}
-                <div
-                  className={styles["profile-dropdown__submenu-root"]}
-                  onMouseEnter={() => setLearnMoreOpen(true)}
-                  onMouseLeave={() => setLearnMoreOpen(false)}
-                >
-                  <button
-                    role="menuitem"
-                    className={`${styles["profile-dropdown__item"]} ${styles["profile-dropdown__item--sub"]}`}
-                    onClick={() => setLearnMoreOpen((prev) => !prev)}
-                    aria-haspopup="menu"
-                    aria-expanded={learnMoreOpen}
-                  >
-                    <span className={styles["profile-dropdown__item-icon"]} aria-hidden="true">
-                      <BookOpen size={16} />
-                    </span>
-                    Learn more
-                    <span
-                      className={`${styles["profile-dropdown__chevron"]}${learnMoreOpen ? ` ${styles["profile-dropdown__chevron--open"]}` : ""
-                        }`}
-                      aria-hidden="true"
-                    >
-                      {/* Inline SVG — no extra icon import needed */}
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                    </span>
-                  </button>
-
-                  {learnMoreOpen && (
-                    <div
-                      className={styles["profile-submenu"]}
-                      role="menu"
-                      aria-label="Learn more"
-                    >
-                      {LEARN_MORE_LINKS.map(({ label, href, external }) => (
-                        <a
-                          key={href}
-                          role="menuitem"
-                          href={href}
-                          className={styles["profile-submenu__item"]}
-                          {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
-                          onClick={() => setProfileOpen(false)}
-                        >
-                          {label}
-                          {external && (
-                            <span className={styles["profile-submenu__external"]} aria-label="opens in new tab">
-                              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                                <polyline points="15 3 21 3 21 9" />
-                                <line x1="10" y1="14" x2="21" y2="3" />
-                              </svg>
-                            </span>
-                          )}
-                        </a>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className={styles["profile-dropdown__divider"]} role="separator" />
-
-                {/* Log out */}
-                <button
-                  role="menuitem"
-                  className={`${styles["profile-dropdown__item"]} ${styles["profile-dropdown__item--danger"]}`}
-                  onClick={handleLogout}
-                >
-                  <span className={styles["profile-dropdown__item-icon"]} aria-hidden="true">
-                    <LogOut size={16} />
-                  </span>
-                  Log out
-                </button>
-              </div>
-            )}
-          </div>
-          {/* ── END PROFILE DROPDOWN ── */}
-        </header>
-
-        {/* ── BACKDROP ── */}
-        <div
-          className={`${styles["sidebar-backdrop"]}${sidebarOpen ? ` ${styles["sidebar-backdrop--visible"]}` : ""}`}
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
-
-        {/* ── LEFT SIDEBAR ── */}
+    <div className="min-h-screen flex bg-[#fbfaf6] text-[#3e3a47]">
+      {/* Desktop Collapsible Sidebar (hidden in full-screen Quiz Battle arena) */}
+      {!isBattleArena && (
         <aside
-          id="app-sidebar"
-          className={`${styles.sidebar}${sidebarOpen ? ` ${styles["sidebar--open"]}` : ""}`}
-          role="navigation"
-          aria-label="Main navigation"
+          aria-label="Workspace Sidebar"
+          className={`hidden md:flex flex-col shrink-0 bg-white border-r border-[#e9e4d9] transition-all duration-200 sticky top-0 h-screen ${
+            sidebarCollapsed ? "w-[74px]" : "w-[240px]"
+          }`}
         >
-          <Link to="/dashboard" className={styles["sidebar__logo"]} aria-label="StudeQ home">
-            <div className={styles["sidebar__logo-text"]}>
-              Stude<span>Q</span>
-            </div>
-          </Link>
+          <div className="h-14 px-4 flex items-center justify-between border-b border-[#e9e4d9]">
+            <BrandLogo compact={sidebarCollapsed} />
+            <button
+              type="button"
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              className="p-1.5 rounded-lg text-[#686274] hover:bg-[#f3efe6]"
+            >
+              {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            </button>
+          </div>
 
-          <nav className={styles["sidebar__nav"]}>
-            <span className={styles["sidebar__section-label"]}>Main</span>
-            {NAV_MAIN.map(({ to, label, icon: Icon, color }) => (
-              <Link
+          <div className="p-3 space-y-3">
+            <button
+              type="button"
+              onClick={() => setCaptureOpen(true)}
+              className="btn-violet w-full py-2 px-3 text-sm inline-flex items-center justify-center gap-2"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              {!sidebarCollapsed && <span>New Session</span>}
+            </button>
+
+            {!sidebarCollapsed && (
+              <label className="block">
+                <span className="sr-only">Active Course Filter</span>
+                <select
+                  aria-label="Course Filter"
+                  value={activeCourse}
+                  onChange={(e) => setActiveCourse(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-xs font-medium text-[#1c1926]"
+                >
+                  <option value="All Courses">All Courses</option>
+                  {(store.preferences?.courses || []).map((course) => (
+                    <option key={course} value={course}>
+                      {course}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+
+          <nav aria-label="Primary Workspace Navigation" className="flex-1 px-2.5 space-y-1 overflow-y-auto">
+            {coreNav.map(({ to, label, icon: Icon, badge }) => (
+              <NavLink
                 key={to}
                 to={to}
-                className={`${styles["sidebar__link"]}${location.pathname === to ? ` ${styles.active}` : ""}`}
-                data-color={color}
+                className={({ isActive }) =>
+                  `flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-[#7c3aed] text-white shadow-[0_2px_0_#5b21b6]"
+                      : "text-[#3e3a47] hover:bg-[#efe9fd]/60 hover:text-[#1c1926]"
+                  }`
+                }
               >
-                <span className={styles["sidebar__link-icon"]} aria-hidden="true">
-                  <Icon size={20} color="white" />
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Icon className="w-4 h-4 shrink-0" />
+                  {!sidebarCollapsed && <span className="truncate">{label}</span>}
                 </span>
-                {label}
-              </Link>
+                {!sidebarCollapsed && badge && (
+                  <span className="text-[11px] font-code-mono px-2 py-0.5 rounded-full bg-[#efe9fd] text-[#5b21b6]">
+                    {badge}
+                  </span>
+                )}
+              </NavLink>
             ))}
 
-            <span className={styles["sidebar__section-label"]}>AI Tools</span>
-            {NAV_AI.map(({ to, label, icon: Icon, color }) => (
-              <Link
+            {!sidebarCollapsed && (
+              <p className="px-3 pt-4 pb-1 text-[11px] font-code-mono uppercase tracking-wider text-[#686274]">
+                Planning
+              </p>
+            )}
+            {planningNav.map(({ to, label, icon: Icon }) => (
+              <NavLink
                 key={to}
                 to={to}
-                className={`${styles["sidebar__link"]}${location.pathname === to ? ` ${styles.active}` : ""}`}
-                data-color={color}
+                className={({ isActive }) =>
+                  `flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-[#7c3aed] text-white shadow-[0_2px_0_#5b21b6]"
+                      : "text-[#3e3a47] hover:bg-[#efe9fd]/60 hover:text-[#1c1926]"
+                  }`
+                }
               >
-                <span className={styles["sidebar__link-icon"]} aria-hidden="true">
-                  <Icon size={20} color="white" />
-                </span>
-                {label}
-              </Link>
-            ))}
-
-            <span className={styles["sidebar__section-label"]}>Events</span>
-            {NAV_EVENT.map(({ to, label, icon: Icon, color }) => (
-              <Link
-                key={to}
-                to={to}
-                className={`${styles["sidebar__link"]}${location.pathname === to ? ` ${styles.active}` : ""}`}
-                data-color={color}
-              >
-                <span className={styles["sidebar__link-icon"]} aria-hidden="true">
-                  <Icon size={20} color="white" />
-                </span>
-                {label}
-              </Link>
+                <Icon className="w-4 h-4 shrink-0" />
+                {!sidebarCollapsed && <span className="truncate">{label}</span>}
+              </NavLink>
             ))}
           </nav>
 
-          <div className={styles["sidebar__footer"]}>
-            <button
-              className={styles["sidebar__logout-btn"]}
-              onClick={handleLogout}
-              aria-label="Log out"
-            >
-              <span aria-hidden="true">
-                <LogOut />
-              </span>
-              Log out
-            </button>
-          </div>
-        </aside>
-
-        {/* ── RIGHT SIDEBAR ── */}
-        <aside
-          className={`${styles["right-panel"]}${panelOpen ? ` ${styles["right-panel--open"]}` : ""}`}
-          role="complementary"
-          aria-label="Sidebar widgets"
-        >
-          <button
-            className={styles["panel-close-btn"]}
-            onClick={() => setPanelOpen(false)}
-            aria-label="Close panel"
-          >
-            ✕
-          </button>
-
-          <div className={styles["upgrade-card"]}>
-            <div className={styles["upgrade-card__header"]}>
-              <div className={styles["upgrade-card__badge"]} aria-hidden="true">
-                <Sparkles />
+          {/* Bottom Quota Card + Profile */}
+          <div className="p-3 border-t border-[#e9e4d9] space-y-3">
+            {!sidebarCollapsed && (
+              <div className="p-3 rounded-xl bg-[#fbfaf6] border border-[#e9e4d9] space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#1c1926]">
+                    {store.quota.planId === "free" ? "Free Tier" : `${store.quota.planId.toUpperCase()} Plan`}
+                  </span>
+                  <span className="font-code-mono text-[#686274]">
+                    {store.quota.quizzesUsed}/{store.quota.quizzesLimit} used
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-[#e9e4d9] overflow-hidden">
+                  <div className="h-full bg-[#7c3aed] rounded-full" style={{ width: `${quotaPct}%` }} />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPaywallState({ open: true, reason: "Upgrade for unlimited synthesis, RAG & audio podcasts." })}
+                  className="text-xs font-semibold text-[#7c3aed] hover:underline"
+                >
+                  Upgrade Pro →
+                </button>
               </div>
-              <h3 className={styles["upgrade-card__title"]}>Go Premium</h3>
-            </div>
-            <p className={styles["upgrade-card__desc"]}>
-              Unlock unlimited AI sessions, advanced PDF analysis, priority tutor
-              access, and your full study history.
-            </p>
-            <button className={styles["upgrade-card__btn"]} onClick={() => {
-              setProfileOpen(false);
-              navigate("/upgrade"); // adjust route if needed
-            }}>
-              <Wallet />
-              {planId === "premium" ? (
-                <span>Premium Plan Unlocked</span>
-              ) : planId === "pro" ? (
-                <span>Pro Plan Unlocked</span>
-              ) : (
-                <>
-                  Upgrade Plan
-                </>
+            )}
+
+            <div className="flex items-center justify-between gap-2">
+              <Link to="/settings/billing" className="flex items-center gap-2 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-[#1c1926] text-white text-xs font-semibold inline-flex items-center justify-center shrink-0">
+                  {initials}
+                </span>
+                {!sidebarCollapsed && (
+                  <span className="text-xs font-semibold text-[#1c1926] truncate">{userName}</span>
+                )}
+              </Link>
+              {!sidebarCollapsed && (
+                <div className="flex items-center gap-1">
+                  <Link
+                    to="/settings/billing"
+                    aria-label="Billing and Settings"
+                    className="p-1.5 rounded-lg text-[#686274] hover:bg-[#f3efe6]"
+                  >
+                    <Settings className="w-4 h-4" />
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label="Sign out"
+                    onClick={handleLogout}
+                    className="p-1.5 rounded-lg text-[#686274] hover:bg-[#f3efe6]"
+                  >
+                    <LogOut className="w-4 h-4" />
+                  </button>
+                </div>
               )}
-            </button>
-          </div>
-
-          <div className={styles["panel-widget"]} aria-labelledby="upcoming-heading">
-            <h3 className={styles["panel-widget__title"]} id="upcoming-heading">
-              📅 Upcoming
-            </h3>
-            <p className={styles["panel-widget__body"]}>
-              No exams scheduled yet. Add a deadline to get a personalized study plan.
-            </p>
-            <Link to="/scheduler" className={styles["panel-widget__link"]}>
-              Add exam date →
-            </Link>
-          </div>
-
-          <div
-            className={`${styles["panel-widget"]} ${styles["streak-widget"]}`}
-            role="status"
-            aria-label="Current study streak"
-          >
-            <div className={styles["streak-widget__left"]}>
-              <span aria-hidden="true">🔥</span>
-              {user.streak} streak!
             </div>
-            <span className={styles["streak-widget__link"]}>
-              Keep it up
-            </span>
-          </div>
-
-          <div className={styles["panel-widget"]} aria-labelledby="announce-heading">
-            <h3 className={styles["panel-widget__title"]} id="announce-heading">
-              🎉 What's New
-            </h3>
-            <p className={styles["panel-widget__body"]}>
-              <strong className={styles["text-primary"]}>Notebook analysis is live!</strong>
-              <br />
-              Drop any diagram or photo and get an instant AI breakdown. Try it now.
-            </p>
-            <Link to="/notebook" className={styles["panel-widget__link"]}>
-              Try it →
-            </Link>
           </div>
         </aside>
+      )}
 
-        {/* ── PAGE CONTENT ── */}
-        <main className={styles["main-content"]}>
+      {/* Main Column */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Desktop Utility Top Bar */}
+        <header className="hidden md:flex sticky top-0 z-30 h-14 px-6 items-center justify-between bg-[#fbfaf6]/90 backdrop-blur-md border-b border-[#e9e4d9]">
+          <div className="flex items-center gap-2 text-sm">
+            {isBattleArena && <BrandLogo />}
+            <span className="text-[#686274]">StudeQ</span>
+            <span className="text-[#686274]">/</span>
+            <span className="font-semibold text-[#1c1926]">{pageTitle}</span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setCaptureOpen(true)}
+              className="px-3 py-1.5 rounded-xl bg-white border border-[#e9e4d9] text-xs font-medium text-[#3e3a47] inline-flex items-center gap-2 hover:border-[#d9ccf8]"
+            >
+              <Search className="w-3.5 h-3.5 text-[#686274]" />
+              <span>⌘K Search</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTimer}
+              aria-label="Toggle Focus Timer"
+              className={`px-3 py-1.5 rounded-xl border text-xs font-code-mono font-medium inline-flex items-center gap-1.5 transition-colors ${
+                timerRunning
+                  ? "bg-[#fff4cb] border-[#f59e0b] text-[#1c1926]"
+                  : "bg-white border-[#e9e4d9] text-[#3e3a47]"
+              }`}
+            >
+              <Timer className="w-3.5 h-3.5 text-[#d97706]" />
+              <span>{formatTimerSeconds(timerSeconds)} Focus</span>
+            </button>
+
+            <span className="px-3 py-1.5 rounded-xl bg-[#ecfdf5] border border-emerald-200 text-xs font-semibold text-[#059669] inline-flex items-center gap-1.5">
+              <Flame className="w-3.5 h-3.5" />
+              <span>{store.streakDays}d Streak</span>
+            </span>
+
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Notifications"
+                onClick={() => setNotifOpen((o) => !o)}
+                className="p-2 rounded-xl bg-white border border-[#e9e4d9] text-[#3e3a47] hover:bg-[#f3efe6]"
+              >
+                <Bell className="w-4 h-4" />
+              </button>
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-72 bg-white border border-[#e9e4d9] rounded-xl shadow-xl p-3 text-xs space-y-2 z-50">
+                  <p className="font-semibold text-[#1c1926]">Workspace Alerts</p>
+                  <p className="text-[#3e3a47]">{totalDueCards} FSRS flashcards are optimized for review right now.</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotifOpen(false);
+                      navigate("/flashcards");
+                    }}
+                    className="text-[#7c3aed] font-semibold hover:underline"
+                  >
+                    Open FSRS Queue →
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <Link
+              to="/settings/billing"
+              aria-label="User Profile"
+              className="w-8 h-8 rounded-full bg-[#1c1926] text-white text-xs font-semibold inline-flex items-center justify-center"
+            >
+              {initials}
+            </Link>
+          </div>
+        </header>
+
+        {/* Mobile Sticky Top Header */}
+        <header className="md:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between bg-[#fbfaf6]/95 backdrop-blur-md border-b border-[#e9e4d9]">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              aria-label="Open navigation menu"
+              onClick={() => setDrawerOpen(true)}
+              className="p-2 -ml-1 rounded-lg text-[#1c1926] hover:bg-[#f3efe6]"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <BrandLogo />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTimer}
+              aria-label="Mobile Focus Timer"
+              className="px-2.5 py-1 rounded-lg bg-white border border-[#e9e4d9] text-xs font-code-mono font-semibold text-[#1c1926]"
+            >
+              {timerRunning ? formatTimerSeconds(timerSeconds) : "25m"}
+            </button>
+            <button
+              type="button"
+              aria-label="Open Command Search"
+              onClick={() => setCaptureOpen(true)}
+              className="p-2 rounded-lg bg-white border border-[#e9e4d9] text-[#3e3a47]"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="Quick Capture Session"
+              onClick={() => setCaptureOpen(true)}
+              className="w-8 h-8 rounded-lg bg-[#7c3aed] text-white inline-flex items-center justify-center shadow-[0_2px_0_#5b21b6]"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
+
+        {/* Mobile Slide-Out Drawer */}
+        {drawerOpen && (
+          <div className="md:hidden fixed inset-0 z-50 flex">
+            <div
+              className="fixed inset-0 bg-[#1c1926]/40"
+              onClick={() => setDrawerOpen(false)}
+              aria-hidden="true"
+            />
+            <div className="relative w-72 max-w-[82vw] bg-white h-full p-4 flex flex-col justify-between z-10 overflow-y-auto">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#e9e4d9]">
+                  <BrandLogo />
+                  <button
+                    type="button"
+                    aria-label="Close navigation menu"
+                    onClick={() => setDrawerOpen(false)}
+                    className="p-1.5 rounded-lg text-[#686274] hover:bg-[#f3efe6]"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <select
+                  aria-label="Mobile Course Filter"
+                  value={activeCourse}
+                  onChange={(e) => setActiveCourse(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-xs font-medium"
+                >
+                  <option value="All Courses">All Courses</option>
+                  {(store.preferences?.courses || []).map((course) => (
+                    <option key={course} value={course}>
+                      {course}
+                    </option>
+                  ))}
+                </select>
+
+                <div className="space-y-1">
+                  {[...coreNav, ...planningNav, { to: "/settings/billing", label: "Billing & Settings", icon: Settings }].map(
+                    ({ to, label, icon: Icon }) => (
+                      <NavLink
+                        key={to}
+                        to={to}
+                        onClick={() => setDrawerOpen(false)}
+                        className={({ isActive }) =>
+                          `flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium ${
+                            isActive ? "bg-[#7c3aed] text-white" : "text-[#3e3a47] hover:bg-[#efe9fd]/60"
+                          }`
+                        }
+                      >
+                        <Icon className="w-4 h-4" />
+                        <span>{label}</span>
+                      </NavLink>
+                    )
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full mt-4 py-2.5 px-3 rounded-xl border border-[#e9e4d9] text-sm font-medium text-[#1c1926] inline-flex items-center justify-center gap-2"
+              >
+                <LogOut className="w-4 h-4" />
+                Sign Out
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Main Workspace Content + Global Banner + Synced Footer */}
+        <main className="flex-1 px-4 md:px-8 pt-5 pb-24 md:pb-8 max-w-[1240px] w-full mx-auto">
+          <GlobalErrorBanner />
           <Outlet />
+
+          <footer className="mt-10 pt-5 border-t border-[#e9e4d9] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#686274]">
+            <span>StudeQ Workspace · © 2026 StudeQ Inc.</span>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link to="/error-studio" className="hover:text-[#1c1926]">
+                Help &amp; Shortcuts
+              </Link>
+              <Link to="/onboarding" className="hover:text-[#1c1926]">
+                Setup Wizard
+              </Link>
+              <Link to="/settings/billing" className="text-[#7c3aed] font-semibold hover:underline">
+                Upgrade Plan
+              </Link>
+            </div>
+          </footer>
         </main>
+
+        {/* Mobile Fixed 5-Tab Bottom Navigation Bar */}
+        {!isBattleArena && (
+          <nav
+            aria-label="Mobile Bottom Navigation"
+            className="md:hidden fixed bottom-0 inset-x-0 z-30 h-[60px] bg-white/95 backdrop-blur-md border-t border-[#e9e4d9] grid grid-cols-5 items-center px-2"
+          >
+            {mobileTabs.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) =>
+                  `flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+                    isActive ? "text-[#7c3aed] font-semibold" : "text-[#686274]"
+                  }`
+                }
+              >
+                <Icon className="w-4 h-4" />
+                <span>{label}</span>
+              </NavLink>
+            ))}
+          </nav>
+        )}
       </div>
-    </>
 
+      {/* Global Interactive Modals & Motion-Graphic Synthesis Overlay */}
+      <CaptureCommandModal />
+      <SynthesisMotionOverlay />
+      <PaywallModal />
+    </div>
   );
-};
-
-export default AppShell;
+}

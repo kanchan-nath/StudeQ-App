@@ -94,17 +94,17 @@ export default function PublicNavbar() {
         </nav>
 
         <div className={styles.rightCluster}>
-          <a href={appHref("/login")} className={styles.loginLink}>
+          <Link href="/login/" className={styles.loginLink}>
             Log in
-          </a>
-          <a
-            href={appHref("/register")}
+          </Link>
+          <Link
+            href="/register/"
             className={styles.ctaPill}
             data-testid="navbar-start-free"
           >
             <span>Start Free</span>
             <ArrowRight size={14} aria-hidden="true" />
-          </a>
+          </Link>
 
           <button
             type="button"
@@ -157,20 +157,22 @@ export default function PublicNavbar() {
             About
           </Link>
           <div className={styles.mobileActions}>
-            <a
-              href={appHref("/login")}
+            <Link
+              href="/login/"
               className="btn-secondary"
               style={{ flex: 1 }}
+              onClick={() => setMobileOpen(false)}
             >
               Log in
-            </a>
-            <a
-              href={appHref("/register")}
+            </Link>
+            <Link
+              href="/register/"
               className="btn-primary"
               style={{ flex: 1 }}
+              onClick={() => setMobileOpen(false)}
             >
               Start Free
-            </a>
+            </Link>
           </div>
         </div>
       )}

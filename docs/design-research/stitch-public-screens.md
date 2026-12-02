@@ -19,6 +19,8 @@
 | About (/about) | StudeQ — About Us & Mission \| Evidence-Based Cognitive Study Studio | `3bb7aac32f8249e69e2f59b11938b91d` | `projects/738777610540963450/files/951e61d15241403e81e9774bc5e9fea1` | `projects/738777610540963450/files/745e23651677455d84d744906d1b6e8b` |
 | Our Mission (/our-mission) | StudeQ — Our Mission & Academic Equity Manifesto | `ff9b66bf2a05495d851ef240f41bee6d` | `projects/738777610540963450/files/7d33efa9f5b4409b9850c7080274c2b6` | `projects/738777610540963450/files/0f6cb52d85c042279f92f79310fb6775` |
 | Privacy, Trust & Contact (/privacy-policy, /terms, /contact) | StudeQ Privacy Policy, Trust & Student Data Commitment | `3fa1b2101df545f884b08c87656b417b` | `projects/738777610540963450/files/bf25834bc9cf4dbc8ec2d9e27c1f74a9` | `projects/738777610540963450/files/e7a3f4a192e14c59aad584eff7c2d7e7` |
+| Login (/login) | StudeQ Desktop Login — Welcome Back to Your Study Studio | `2715d271226f4dda83608cb0e5c384a4` | `projects/738777610540963450/files/efe08a51a3cf4435a5043fffa5f3a61b` | `projects/738777610540963450/files/acfaef91dc9946ee9f56ceb3e86fc091` |
+| Register (/register) | StudeQ Desktop Register — Create Your Scholar Account | `f4ab806342f24ad998abf33b40cbe115` | `projects/738777610540963450/files/5ba4a03d8a8a4cf193073c56313335a3` | `projects/738777610540963450/files/2927c784391d4d4c949a6a80d8a29408` |
 
 ## Synchronized Mobile Screens (`MOBILE`, `780px` @ 2x / `390px` viewport)
 
@@ -36,3 +38,5 @@
 | About (/about) | `89dc73a09d7b4033afac7284ee487723` | `projects/738777610540963450/files/f952b4ea940c4d318c4493021b159c43` | Verified via `edit_screens` Batch 3 |
 | Our Mission (/our-mission) | `dd0e3d6b730b42f7a91f72912f2f2149` | `projects/738777610540963450/files/468ef54443fa4a3fbd322b307f50dc0a` | Verified via `edit_screens` Batch 3 |
 | Privacy, Trust & Contact (/privacy-policy, /terms, /contact) | `5982365c2d4644e69dd294a46a49ded0` | `projects/738777610540963450/files/0c146a0578ee474a9af960950d30cb1a` | Verified via `edit_screens` Batch 3 |
+| Login (/login) | `689f93248e334c50b472e2da010f9f84` | `projects/738777610540963450/files/a712230bfc2844cca7170c40642bf07f` | `projects/738777610540963450/files/a57f79d2dc894c98adb30af9689da874` |
+| Register (/register) | `f61e53b0b5d44642969d7b6431743829` | `projects/738777610540963450/files/bce3824ece78426c8896c0b6fa2dbbc0` | `projects/738777610540963450/files/858b6244dcb14110b19ce19a5bae53df` |

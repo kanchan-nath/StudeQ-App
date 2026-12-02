@@ -36,9 +36,25 @@ const UserProvider = ({ children }) => {
   useEffect(() => {
     let cancelled = false; // guard against unmount race
 
-    const PUBLIC_PATHS = ["/", "/login", "/register"];
+    const isDevPreview =
+      import.meta.env.DEV &&
+      import.meta.env.MODE !== "test" &&
+      import.meta.env.VITE_BYPASS_AUTH === "true";
+
+    const PUBLIC_PATHS = isDevPreview ? ["/login", "/register"] : ["/", "/login", "/register"];
     if (PUBLIC_PATHS.includes(window.location.pathname)) {
       setStatus(STATUS.UNAUTHENTICATED);
+      return;
+    }
+
+    if (isDevPreview) {
+      setUserInternal({
+        id: "preview-kanchan",
+        name: "Kanchan Nath",
+        email: "kanchan@studeq.app",
+        planId: "free",
+      });
+      setStatus(STATUS.SUCCESS);
       return;
     }
     

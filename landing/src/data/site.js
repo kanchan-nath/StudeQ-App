@@ -55,7 +55,8 @@ export const FOOTER_COLUMNS = [
       { label: "AI for Study", href: "/ai-for-study/" },
       { label: "Best Free AI Tools", href: "/best-free-ai-tools/" },
       { label: "Pricing Plans", href: "/pricing/" },
-      { label: "Log In", href: appHref("/login"), external: true },
+      { label: "Log In", href: "/login/" },
+      { label: "Start Free", href: "/register/" },
     ],
   },
   {

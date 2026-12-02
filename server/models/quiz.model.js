@@ -1,62 +1,46 @@
 import mongoose from "mongoose"
 
-const quizSchema = new mongoose.Schema({
-     userId:{
-        type: Number,
-        required: true
-     },
-     quiz:{
-        title:{
-            type:String,
-            required: true
+const quizQuestionSchema = new mongoose.Schema(
+    {
+        id: { type: String, required: true },
+        topic: { type: String, default: "General" },
+        bloomLevel: {
+            type: String,
+            enum: ["Remember", "Understand", "Apply", "Analyze"],
+            default: "Apply",
         },
-        totalQuestion:{
-            type:Number,
-            required: true
-        },
-        meta:{
-            startedAt:{
-                type: Date,
-                default:null
-            },
-            submittedAt:{
-                type: String,
-                default:null
-            },
-            score:{
-                type: String,
-                default: null
-            }
-        }
-     },
-     questions:[
-        {
-            types:{
-                type: String,
-                required: true
-            },
-            question:{
-                type: String,
-                required: true,
-            },
-            options: {
-                type: [String],
-                required: true
-            },
-            answer:{
-                type: String,
-                required: true
-            },
-            userResponse:{
-                type: String,
-                default: null
-            },
-            isCorrect:{
-                type: Boolean,
-                default:false
-            }
-        }
-     ]
+        prompt: { type: String, required: true },
+        options: { type: [String], required: true },
+        correctOption: { type: Number, required: true },
+        explanation: { type: String, default: "" },
+        citation: { type: String, default: "" },
+    },
+    { _id: false }
+)
 
-},{timestamps:true})
-export const Quiz = mongoose.model("Quiz", quizSchema)
+const quizSchema = new mongoose.Schema(
+    {
+        userId: { type: Number, required: true, index: true },
+        course: { type: String, default: "Organic Chemistry II", index: true },
+        title: { type: String, required: true, trim: true },
+        durationMinutes: { type: Number, default: 15 },
+        lastScore: { type: Number, default: null },
+        questions: { type: [quizQuestionSchema], default: [] },
+        lastAttempt: {
+            totalQuestions: { type: Number, default: 0 },
+            correctCount: { type: Number, default: 0 },
+            percentage: { type: Number, default: 0 },
+            passed: { type: Boolean, default: false },
+            topicBreakdown: { type: [mongoose.Schema.Types.Mixed], default: [] },
+            weakTopics: { type: [mongoose.Schema.Types.Mixed], default: [] },
+            missedQuestionIds: { type: [String], default: [] },
+            results: { type: [mongoose.Schema.Types.Mixed], default: [] },
+            submittedAt: { type: Date, default: null },
+        },
+    },
+    { timestamps: true }
+)
+
+quizSchema.index({ userId: 1, course: 1, createdAt: -1 })
+
+export const Quiz = mongoose.models.Quiz || mongoose.model("Quiz", quizSchema)

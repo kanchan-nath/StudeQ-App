@@ -114,28 +114,27 @@
   --theme-green-dim: rgba(34, 197, 94, 0.12);
 }
 
-/* ── RESET ─────────────────────────────────────────────────── */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+/* ── RESET (layered so Tailwind v4 utilities override cleanly) ── */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 
-html {
-  font-size: 16px;
-  -webkit-font-smoothing: antialiased;
-}
+  html {
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
 
-body {
-  font-family: var(--font-body);
-  background: var(--theme-bg);
-  color: var(--theme-text);
-  line-height: 1.6;
-  /* transition:
-    background 0.3s ease,
-    color 0.3s ease; */
+  body {
+    font-family: var(--font-inter), var(--font-body);
+    background: var(--bg-canvas);
+    color: var(--ink-body);
+    line-height: 1.6;
+  }
 }
 
 a {

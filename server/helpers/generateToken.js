@@ -9,7 +9,7 @@ const generateAccessToken = (user)=>{
         },
         process.env.ACCESS_TOKEN_SECRET,
         {
-            expiresIn: process.env.ACCESS_TOKEN_EXPIRY,
+            expiresIn: process.env.ACCESS_TOKEN_EXPIRY || "15m",
         }
     )
 }
@@ -23,7 +23,7 @@ const generateRefreshToken = (user) => {
         },
         process.env.REFRESH_TOKEN_SECRET,
         {
-            expiresIn: process.env.REFRESH_TOKEN_EXPIRY,
+            expiresIn: process.env.REFRESH_TOKEN_EXPIRY || "7d",
         }
     )
 }

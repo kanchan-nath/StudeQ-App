@@ -1,87 +1,99 @@
 import express from "express"
-import prisma from "./lib/prisma.js"
-import cookieParser from "cookie-parser";
+import cookieParser from "cookie-parser"
 import cors from "cors"
-import { generalLimiter } from "./middlewares/rateLimiter.middleware.js";
 import helmet from "helmet"
-import logger from "./logger/index.js"
+import { generalLimiter } from "./middlewares/rateLimiter.middleware.js"
 import { getAllowedOrigins } from "./configs/cors.js"
 
-const app = express();
-
-app.set("trust proxy", 1)
-app.use(helmet())
-
-const allowOrigins = getAllowedOrigins()
-
-app.use(cors(
-    {
-        origin: allowOrigins.length ? allowOrigins : false,
-        credentials: true
-    }
-))
-
-app.use(express.json({ limit: "20mb" }))
-app.use(express.urlencoded({ extended: true, limit: "20mb" }))
-app.use(cookieParser());
-
-import userRoute from "./routes/auth.route.js"
-import noteRoute from "./routes/note.route.js"
-import tutorRouter from "./routes/tutor.route.js"
-import quizRouter from "./routes/quiz.route.js"
-
-// import studyRoomRouter from "./routes/studyRoom.route.js"
-// import imageAnalysisRouter from "./routes/imageAnalysis.route.js"
-// import pdfAnalysisRouter from "./routes/pdfAnalysis.route.js"
-
-import schedulerRouter from "./routes/scheduler.route.js"
-import filesRagRouter from "./routes/filesRag.route.js"
-
-import searchAPIRouter from "./routes/searchAPI.route.js"
 import healthRouter from "./routes/health.route.js"
-import statsRouter from "./routes/stats.route.js"
-import paymentRouter from "./routes/payment.route.js"
 import webhookRouter from "./routes/webhook.route.js"
+import authRouter from "./routes/auth.route.js"
+import workspaceCoreRouter from "./routes/workspaceCore.route.js"
+import notesRouter from "./routes/notes.route.js"
+import ragRouter from "./routes/rag.route.js"
+import podcastsRouter from "./routes/podcasts.route.js"
+import flashcardsRouter from "./routes/flashcards.route.js"
+import quizzesRouter from "./routes/quizzes.route.js"
+import planningRouter from "./routes/planning.route.js"
+import roomsRouter from "./routes/rooms.route.js"
+import billingRouter from "./routes/billing.route.js"
 
-app.use(generalLimiter)
-app.use("/api/auth", userRoute)
-app.use("/api/user", userRoute)
-app.use("/api", noteRoute)
-app.use("/api/tutor", tutorRouter)
-app.use("/api/quiz", quizRouter)
-// app.use("/api", studyRoomRouter)
+/**
+ * Constructs Express application with strict webhook raw-body ordering before express.json().
+ * Supports injecting custom test or feature mount hooks without side-effect pollution.
+ */
+export const createApp = ({
+    mountFeatureRoutes = null,
+    rawWebhookRouter = webhookRouter,
+    mountDefaults = true,
+} = {}) => {
+    const app = express()
 
-// app.use("/api/image", imageAnalysisRouter)
-// app.use("/api/pdf", pdfAnalysisRouter)
+    app.set("trust proxy", 1)
+    app.use(helmet())
 
-app.use("/api", schedulerRouter)
-app.use("/api/documents", filesRagRouter)
-app.use("/api", searchAPIRouter)
-app.use("/api/health", healthRouter)
-app.use("/api/stats", statsRouter)
-app.use("/api", paymentRouter)
-app.use('/api', webhookRouter);
-app.use((req, res) => {
-    res.status(404)
-        .json(
-            {
-                success: false,
-                message: "Route not found"
-            }
-        )
-})
-app.use((err, req, res, next) => {
-    const statusCode = err.statusCode || 500
+    const allowOrigins = getAllowedOrigins()
+    app.use(
+        cors({
+            origin: allowOrigins.length ? allowOrigins : false,
+            credentials: true,
+        })
+    )
 
-    console.error(err)
-    res.status(statusCode)
-        .json(
-            {
-                success: false,
-                message: err.message || "Internal Server Error",
-                ...(process.env.NODE_ENV === "development" && { stack: err.stack })
-            }
-        )
-})
+    // Raw body webhooks MUST mount before express.json() so HMAC signature hashes exact bytes
+    if (rawWebhookRouter) {
+        app.use("/api", rawWebhookRouter)
+    }
 
+    app.use(express.json({ limit: "20mb" }))
+    app.use(express.urlencoded({ extended: true, limit: "20mb" }))
+    app.use(cookieParser())
+    app.use(generalLimiter)
+
+    app.use("/api/health", healthRouter)
+
+    if (typeof mountFeatureRoutes === "function") {
+        mountFeatureRoutes(app)
+    }
+
+    if (mountDefaults) {
+        app.use("/api/auth", authRouter)
+        app.use("/api/user", authRouter)
+        app.use("/api", workspaceCoreRouter)
+        app.use("/api", notesRouter)
+        app.use("/api/rag", ragRouter)
+        app.use("/api/documents", ragRouter)
+        app.use("/api/podcasts", podcastsRouter)
+        app.use("/api/flashcards", flashcardsRouter)
+        app.use("/api/quizzes", quizzesRouter)
+        app.use("/api/quiz", quizzesRouter)
+        app.use("/api", planningRouter)
+        app.use("/api/rooms", roomsRouter)
+        app.use("/api/study-room", roomsRouter)
+        app.use("/api/billing", billingRouter)
+        app.use("/api/credits", billingRouter)
+    }
+
+    app.use((req, res) => {
+        res.status(404).json({
+            success: false,
+            message: "Route not found",
+        })
+    })
+
+    app.use((err, req, res, _next) => {
+        const statusCode = err.statusCode || 500
+        res.status(statusCode).json({
+            success: false,
+            ...(err.code ? { code: err.code } : {}),
+            message: err.message || "Internal Server Error",
+            ...(err.errors?.length ? { errors: err.errors } : {}),
+            ...(process.env.NODE_ENV === "development" && { stack: err.stack }),
+        })
+    })
+
+    return app
+}
+
+const app = createApp()
 export { app }

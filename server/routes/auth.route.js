@@ -1,21 +1,30 @@
-import {Router} from "express"
+import { Router } from "express"
 import {
     register,
     login,
+    firebaseLogin,
+    requestOtp,
+    verifyOtp,
+    resetPassword,
+    refreshSession,
     logout,
-    getUserData,
-    verifyMe
-} from "../controllers/user.controller.js"
+    getMe,
+} from "../controllers/auth.controller.js"
 import { verifyJWT } from "../middlewares/auth.middleware.js"
-import { generalLimiter, authLimiter, aiLimiter } from "../middlewares/rateLimiter.middleware.js";
+import { authLimiter } from "../middlewares/rateLimiter.middleware.js"
 
-const router  = Router()
+const router = Router()
 
 router.route("/register").post(authLimiter, register)
-router.route("/login").post( authLimiter, login)
+router.route("/login").post(authLimiter, login)
+router.route("/firebase").post(authLimiter, firebaseLogin)
+router.route("/request-otp").post(authLimiter, requestOtp)
+router.route("/verify-otp").post(authLimiter, verifyOtp)
+router.route("/forgot-password").post(authLimiter, requestOtp)
+router.route("/reset-password").post(authLimiter, resetPassword)
+router.route("/refresh-token").post(refreshSession)
 router.route("/logout").post(authLimiter, verifyJWT, logout)
-router.route("/userinfo").get(verifyJWT, getUserData)
-router.route("/me").get(verifyJWT, verifyMe)
-
+router.route("/me").get(verifyJWT, getMe)
+router.route("/userinfo").get(verifyJWT, getMe)
 
 export default router

@@ -1,52 +1,66 @@
-import crypto from 'crypto';
-import redisClient from "../lib/redisClient.js"
-import { paymentQueue } from '../queue/payment.queue.js';
-import logger  from '../logger/index.js';
-import { asyncHandler } from '../utils/asyncHandler.js';
-import { ApiError, ApiResponse } from '../utils/Async.js';
+import defaultRedisAdapter from "../adapters/cache/redisAdapter.js"
+import defaultPaymentGateway from "../adapters/billing/paymentGateway.js"
+import { paymentQueue as defaultPaymentQueue } from "../queue/payment.queue.js"
+import logger from "../logger/index.js"
+import { asyncHandler } from "../utils/asyncHandler.js"
+import { ApiError, ApiResponse } from "../utils/Async.js"
 
-const razorpayWebhookHandler = asyncHandler(async (req, res) => {
-    const signature = req.headers["x-razorpay-signature"]
+/**
+ * Verifies Razorpay raw-body HMAC signature, deduplicates via Redis NX lock,
+ * and enqueues verified events into BullMQ without blocking webhook delivery.
+ */
+export const createWebhookController = ({
+    gateway = defaultPaymentGateway,
+    cache = defaultRedisAdapter,
+    queue = defaultPaymentQueue,
+} = {}) => {
+    const razorpayWebhookHandler = asyncHandler(async (req, res) => {
+        const signature = req.headers["x-razorpay-signature"]
+        const rawBody = req.body
 
-    const rawBody = req.body
+        if (!signature) {
+            throw new ApiError(400, "Missing signature header")
+        }
+        if (!Buffer.isBuffer(rawBody) && typeof rawBody !== "string") {
+            throw new ApiError(400, "Raw webhook payload required")
+        }
 
-    if (!signature) {
-        throw new ApiError(400, "Missing signature header")
-    }
+        const isValid = gateway.verifyWebhookSignature({ rawBody, signature })
+        if (!isValid) {
+            logger.warn("Invalid razorpay webhook signature", { ip: req.ip })
+            throw new ApiError(400, "Invalid webhook signature")
+        }
 
-    const expected = crypto
-        .createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET)
-        .update(rawBody)
-        .digest('hex');
+        let event
+        try {
+            event = JSON.parse(rawBody.toString())
+        } catch {
+            throw new ApiError(400, "Malformed webhook JSON payload")
+        }
 
-    const isValid =
-        expected.length === signature.length &&
-        crypto.timingSafeEqual(Buffer.from(expected, 'utf8'), Buffer.from(signature, 'utf8'));
+        const paymentId = event.payload?.payment?.entity?.id || "na"
+        const eventId =
+            req.headers["x-razorpay-event-id"] ||
+            `${event.event || "unknown"}:${paymentId}:${event.created_at || 0}`
 
-    if (!isValid) {
-        logger.warn('Invalid razorpay webhook signature', { ip: req.ip });
-        throw new ApiError(400, "Invalid webhook signature")
-    }
+        const dedupeKey = `webhook:razorpay:${eventId}`
+        const acquired = await cache.acquireLockNX(dedupeKey, 86400)
+        if (!acquired) {
+            return res
+                .status(200)
+                .json(new ApiResponse(200, { status: "duplicate_ignored", eventId }, "Duplicate webhook ignored"))
+        }
 
-    let event;
-    try {
-        event = JSON.parse(rawBody.toString())
-    } catch (error) {
-        throw new ApiError(400, "Malformed payload")
-    }
+        await queue.add("razorpay-webhook", { eventId, event })
 
-    const eventId = req.headers['x-razorpay-event-id'] ??
-        `${event.event}:${event.payload?.payment?.entity?.id}:${event.created_at}`;
+        return res
+            .status(200)
+            .json(new ApiResponse(200, { status: "queued", eventId }, "Webhook queued"))
+    })
 
-    const dedupeKey = `webhook:razorpay:${eventId}`;
-    
-    const firstSeen = await redisClient.set(dedupeKey, '1', 'EX', 60*60*24, "NX")
+    return { razorpayWebhookHandler }
+}
 
-    if(!firstSeen){
-        throw new ApiError(200, "duplicate_ignored")
-    }
-
-    
-})
-
-export { razorpayWebhookHandler }
+const defaultCtrl = createWebhookController()
+export const { razorpayWebhookHandler } = defaultCtrl
+export default razorpayWebhookHandler

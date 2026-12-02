@@ -29,6 +29,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.js"],
+    include: ["src/test/**/*.{test,spec}.{js,jsx,ts,tsx}"],
     globals: true,
   },
   minify: 'esbuild',

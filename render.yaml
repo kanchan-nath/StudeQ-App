@@ -11,6 +11,8 @@ services:
     envVars:
       - key: NEXT_PUBLIC_APP_URL
         value: https://app-studeq.onrender.com
+      - key: NEXT_PUBLIC_API_URL
+        value: https://studeq-api.onrender.com
 
   # 2. Authenticated Study Application (Vite React SPA — Free Tier, Zero Cold Start)
   - type: web
@@ -40,7 +42,7 @@ services:
     rootDir: server
     branch: main
     autoDeploy: true
-    buildCommand: npm ci --legacy-peer-deps && npx prisma generate
+    buildCommand: npm ci --legacy-peer-deps && npx prisma generate && npx prisma db push
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:

@@ -74,4 +74,22 @@ describe("Client Routing & Cross-Site Links", () => {
 
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
   });
+
+  it("Legacy aliases (/quiz, /notebook, /study-room, /tutor) resolve cleanly without ComingSoon blockers", async () => {
+    for (const path of ["/quiz", "/notebook", "/study-room", "/tutor"]) {
+      const { unmount } = render(
+        <LoaderProvider>
+          <UserContext.Provider value={{ user: { id: "u1", name: "Kanchan" }, loading: false, status: "success" }}>
+            <MemoryRouter initialEntries={[path]}>
+              <App />
+            </MemoryRouter>
+          </UserContext.Provider>
+        </LoaderProvider>
+      );
+
+      expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
+      expect(screen.queryByText(/Coming Soon/i)).not.toBeInTheDocument();
+      unmount();
+    }
+  });
 });

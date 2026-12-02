@@ -1,0 +1,333 @@
+import { useState, useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  FileText,
+  Camera,
+  Video,
+  Mic,
+  Clipboard,
+  Tag,
+  Sparkles,
+  CheckCircle2,
+  ArrowRight,
+  Brain,
+  Hourglass,
+  Award,
+} from "lucide-react";
+import useUser from "../../ContextApi/useUser.js";
+import useWorkspace from "../../ContextApi/useWorkspace.js";
+import { calculateExamReadiness } from "../../lib/workspaceEngine.js";
+
+const CAPTURE_SOURCES = [
+  { id: "PDF", label: "PDF", icon: FileText },
+  { id: "Photo OCR", label: "Photo OCR", icon: Camera },
+  { id: "YouTube", label: "YouTube", icon: Video },
+  { id: "Audio Rec", label: "Audio Rec", icon: Mic },
+  { id: "Paste", label: "Paste", icon: Clipboard },
+  { id: "Topic", label: "Topic", icon: Tag },
+];
+
+export default function DashboardPage() {
+  const { user } = useUser();
+  const { store, activeCourse, totalDueCards, synthesizeMaterial } = useWorkspace();
+  const navigate = useNavigate();
+
+  const [sourceType, setSourceType] = useState("PDF");
+  const [promptInput, setPromptInput] = useState("");
+  const [activityFilter, setActivityFilter] = useState("All");
+
+  const firstName = (user?.name || "Kanchan").split(" ")[0];
+  const readiness = useMemo(
+    () => calculateExamReadiness(store.examPlan?.tasks, store.examPlan?.daysRemaining),
+    [store.examPlan]
+  );
+
+  const activityItems = useMemo(() => {
+    const raw = [
+      ...store.notes.map((n) => ({
+        id: n.id,
+        kind: "Notes",
+        title: n.title,
+        course: n.course,
+        time: n.updatedAt,
+        summary: n.summary,
+        metricLabel: "Retention Score",
+        metricValue: `${n.retentionScore}% retention`,
+        to: `/notes/${n.id}`,
+        badgeClass: "bg-[#eff6ff] text-[#2563eb]",
+      })),
+      ...store.quizzes.map((q) => ({
+        id: q.id,
+        kind: "Quizzes",
+        title: q.title,
+        course: q.course,
+        time: "Yesterday",
+        summary: `${q.questions.length} Bloom-leveled checkpoint questions with rationales.`,
+        metricLabel: "Last Score",
+        metricValue: q.lastScore !== null ? `${q.lastScore}%` : "Ready",
+        to: `/quizzes/${q.id}/run`,
+        badgeClass: "bg-[#ecfdf5] text-[#059669]",
+      })),
+      ...store.decks.map((d) => ({
+        id: d.id,
+        kind: "Flashcards",
+        title: d.title,
+        course: d.course,
+        time: "2d ago",
+        summary: `${d.cards.length} cards synchronized with FSRS spacing.`,
+        metricLabel: "Deck Status",
+        metricValue: `${d.dueCount} cards due`,
+        to: `/flashcards/${d.id}/study`,
+        badgeClass: "bg-[#efe9fd] text-[#7c3aed]",
+      })),
+      ...store.ragDocs.map((r) => ({
+        id: r.id,
+        kind: "Notebooks",
+        title: r.title,
+        course: r.course,
+        time: r.updatedAt,
+        summary: `${r.pages} indexed pages with interactive [p.N] citation chips.`,
+        metricLabel: "Vectors",
+        metricValue: `${r.vectors} chunks`,
+        to: `/rag/${r.id}`,
+        badgeClass: "bg-[#fffbeb] text-[#d97706]",
+      })),
+    ];
+
+    return raw.filter((item) => {
+      const courseMatch = activeCourse === "All Courses" || item.course === activeCourse;
+      const filterMatch = activityFilter === "All" || item.kind === activityFilter;
+      return courseMatch && filterMatch;
+    });
+  }, [store, activeCourse, activityFilter]);
+
+  const handleSynthesize = async (e) => {
+    e.preventDefault();
+    const out = await synthesizeMaterial({
+      sourceType,
+      title: promptInput.trim() || `${sourceType} Mastery Module`,
+      rawText: promptInput.trim(),
+      course: activeCourse,
+    });
+    if (out?.id) {
+      setPromptInput("");
+      navigate(`/notes/${out.id}`);
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Main Left Workspace Column */}
+      <div className="lg:col-span-8 space-y-6">
+        <div className="space-y-1">
+          <h1 className="font-display-serif text-2xl md:text-3xl font-semibold text-[#1c1926]">
+            What are we mastering today, <span className="italic text-[#7c3aed]">{firstName}?</span>
+          </h1>
+          <p className="text-sm text-[#686274]">
+            Select a source format or drop materials below to generate notes, FSRS cards, and quizzes.
+          </p>
+        </div>
+
+        {/* Universal Capture Card */}
+        <form onSubmit={handleSynthesize} className="card-paper p-5 space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {CAPTURE_SOURCES.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setSourceType(id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                  sourceType === id
+                    ? "bg-[#efe9fd] text-[#5b21b6] border-[#d9ccf8]"
+                    : "bg-[#fbfaf6] text-[#3e3a47] border-[#e9e4d9] hover:border-[#d9d2c2]"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <textarea
+            rows={3}
+            value={promptInput}
+            onChange={(e) => setPromptInput(e.target.value)}
+            placeholder="Drop your syllabus, paste notes link, or type a topic (e.g., Quantum Chemistry Chapter 4)..."
+            className="w-full px-4 py-3 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm text-[#1c1926] placeholder:text-[#686274] focus:outline-none focus:border-[#7c3aed]"
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-[#686274]">
+              <span className="inline-flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5 text-[#7c3aed]" />
+                AI Auto-Tagging Enabled
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#059669]" />
+                Source citations active
+              </span>
+            </div>
+
+            <button type="submit" className="btn-violet px-5 py-2.5 text-sm inline-flex items-center gap-2">
+              Synthesize
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </form>
+
+        {/* Recent Activity Feed */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display-serif text-xl font-semibold text-[#1c1926]">
+              Recent Activity
+            </h2>
+            <div className="flex flex-wrap gap-1.5 bg-[#f3efe6] p-1 rounded-xl">
+              {["All", "Notes", "Quizzes", "Flashcards", "Notebooks"].map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setActivityFilter(tab)}
+                  className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
+                    activityFilter === tab
+                      ? "bg-white text-[#1c1926] shadow-xs font-semibold"
+                      : "text-[#686274] hover:text-[#1c1926]"
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {activityItems.map((item) => (
+              <Link
+                key={`${item.kind}-${item.id}`}
+                to={item.to}
+                className="card-paper p-5 flex flex-col justify-between gap-4 hover:border-[#d9ccf8] transition-colors"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className={`px-2.5 py-0.5 rounded-full font-semibold ${item.badgeClass}`}>
+                      {item.kind}
+                    </span>
+                    <span className="text-[#686274]">{item.time}</span>
+                  </div>
+                  <h3 className="font-display-serif text-base font-semibold text-[#1c1926] line-clamp-1">
+                    {item.title}
+                  </h3>
+                  <p className="text-xs text-[#3e3a47] line-clamp-2">{item.summary}</p>
+                </div>
+                <div className="pt-3 border-t border-[#e9e4d9] flex items-center justify-between text-xs">
+                  <span className="text-[#686274]">{item.metricLabel}</span>
+                  <span className="font-code-mono font-semibold text-[#1c1926]">
+                    {item.metricValue}
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* Right Insights Column */}
+      <aside className="lg:col-span-4 space-y-5">
+        {/* Flashcards Due Today */}
+        <div className="card-paper p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="font-display-serif text-base font-semibold text-[#1c1926] inline-flex items-center gap-2">
+              <Brain className="w-4 h-4 text-[#7c3aed]" />
+              Flashcards Due Today
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#7c3aed] text-white text-xs font-code-mono font-semibold">
+              {totalDueCards} due
+            </span>
+          </div>
+          <div className="flex justify-between text-xs text-[#686274]">
+            <span>FSRS Queue Optimized</span>
+            <span className="font-code-mono">100% Ready</span>
+          </div>
+          <div className="h-2 rounded-full bg-[#efe9fd] overflow-hidden">
+            <div className="h-full w-full bg-[#7c3aed] rounded-full" />
+          </div>
+          <p className="text-xs text-[#3e3a47]">
+            Your spaced repetition interval scheduler predicts peak memory gain right now.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/flashcards")}
+            className="w-full py-2.5 rounded-xl bg-[#efe9fd] text-[#5b21b6] font-semibold text-sm hover:bg-[#d9ccf8]/50 inline-flex items-center justify-center gap-1.5"
+          >
+            Start Review
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Exam Countdown Butter Highlight Card */}
+        <div className="rounded-2xl p-5 bg-[#fff4cb]/70 border border-[#f5d061] space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="font-display-serif text-base font-semibold text-[#1c1926] inline-flex items-center gap-2">
+              <Hourglass className="w-4 h-4 text-[#d97706]" />
+              {store.examPlan?.examName}
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-white text-[#1c1926] text-xs font-code-mono font-semibold">
+              {store.examPlan?.daysRemaining} Days
+            </span>
+          </div>
+          <div className="bg-white/80 rounded-xl p-3 space-y-1.5">
+            <div className="flex justify-between text-xs font-semibold text-[#1c1926]">
+              <span>Study Readiness Score</span>
+              <span className="font-code-mono text-[#7c3aed]">{readiness}%</span>
+            </div>
+            <div className="h-1.5 rounded-full bg-[#efe9fd] overflow-hidden">
+              <div className="h-full bg-[#7c3aed] rounded-full" style={{ width: `${readiness}%` }} />
+            </div>
+          </div>
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-[#3e3a47]">Target: {store.examPlan?.targetScore}%+</span>
+            <Link to="/exam-plan" className="font-semibold text-[#7c3aed] hover:underline">
+              View Exam Plan →
+            </Link>
+          </div>
+        </div>
+
+        {/* Scholar Level + 7-Day Activity Heatmap */}
+        <div className="card-paper p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-[11px] font-code-mono uppercase tracking-wider text-[#686274]">
+                Scholar Level
+              </p>
+              <p className="font-display-serif text-lg font-bold text-[#1c1926]">
+                {store.xp.toLocaleString()} XP · Level {store.level}
+              </p>
+            </div>
+            <span className="w-9 h-9 rounded-full bg-[#efe9fd] text-[#7c3aed] inline-flex items-center justify-center">
+              <Award className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-xs text-[#686274]">
+            <span>7-Day Activity Heatmap</span>
+            <span>Streak: {store.streakDays} days</span>
+          </div>
+          <div className="grid grid-cols-7 gap-1.5">
+            {[
+              { d: "M", tone: "bg-emerald-200" },
+              { d: "T", tone: "bg-emerald-300" },
+              { d: "W", tone: "bg-[#7c3aed]" },
+              { d: "T", tone: "bg-[#059669]" },
+              { d: "F", tone: "bg-emerald-200" },
+              { d: "S", tone: "bg-[#efe9fd]" },
+              { d: "S", tone: "bg-[#7c3aed]" },
+            ].map((cell, i) => (
+              <div key={i} className="text-center space-y-1">
+                <div className={`h-7 rounded-md ${cell.tone}`} />
+                <span className="text-[10px] font-code-mono text-[#686274] block">{cell.d}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </aside>
+    </div>
+  );
+}

@@ -1,12 +1,28 @@
 import { QueueEvents } from "bullmq"
 import { Redis } from "ioredis"
-import { ApiError } from "../utils/Async.js"
-import { titleExtract } from "../controllers/note.controller.js"
 import { Note } from "../models/note.model.js"
 import logger from "../logger/index.js"
 
 let connection = null
 let queueEvent = null
+
+const deriveNoteTitle = (text = "") => {
+    const firstLine = String(text || "")
+        .split("\n")
+        .map((s) => s.replace(/^#+\s*/, "").trim())
+        .find(Boolean)
+    return (firstLine || "AI Synthesized Note").slice(0, 100)
+}
+
+export const emitToUserSockets = (userSocketMap, io, userId, eventName, payload) => {
+    const sockets = userSocketMap?.get(Number(userId)) || userSocketMap?.get(userId)
+    if (!sockets) return 0
+    const targets = sockets instanceof Set ? Array.from(sockets) : [sockets]
+    for (const socketId of targets) {
+        io.to(socketId).emit(eventName, payload)
+    }
+    return targets.length
+}
 
 const aiQueueEvents = async (userSocketMap, io) => {
     if (!process.env.REDIS_URL) {
@@ -21,28 +37,33 @@ const aiQueueEvents = async (userSocketMap, io) => {
 
     queueEvent = new QueueEvents("ai-response-handler", { connection })
 
+    queueEvent.on("progress", ({ jobId, data }) => {
+        if (data?.userId) {
+            emitToUserSockets(userSocketMap, io, data.userId, "ai-progress", { jobId, ...data })
+        }
+    })
+
     queueEvent.on("completed", async (event) => {
-        console.log("Job Id Finished with ID:", event.jobId)
-        const { result, userId, content } = event.returnvalue
-        const title = titleExtract(result)
+        try {
+            const { result, userId, content } = event.returnvalue || {}
+            if (!result || !userId) return
 
-        const responseData = await Note.create({
-            userId,
-            title,
-            content,
-            summary: result,
-        })
+            const responseData = await Note.create({
+                userId: Number(userId),
+                title: deriveNoteTitle(result),
+                summary: typeof result === "string" ? result : JSON.stringify(result),
+                sections: [{ heading: "Key Synthesis", body: String(content || result) }],
+                keyTakeaway: deriveNoteTitle(result),
+            })
 
-        if (!responseData) {
-            throw new ApiError(404, "Data not saved")
+            emitToUserSockets(userSocketMap, io, userId, "ai-response", responseData)
+        } catch (err) {
+            logger.error("QueueEvents completed handler failed:", err.message)
         }
+    })
 
-        const socketId = userSocketMap.get(userId)
-        if (!socketId) {
-            throw new ApiError(404, "Invalid Socket Id")
-        }
-
-        io.to(socketId).emit("ai-response", responseData)
+    queueEvent.on("failed", (event) => {
+        logger.error("AI queue job failed:", event?.failedReason || "unknown")
     })
 
     return queueEvent

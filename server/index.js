@@ -8,12 +8,13 @@ import { ApiError } from "./utils/Async.js"
 import { initSocket } from "./lib/socket.js"
 import { aiQueueEvents, closeAIQueueEvents } from "./services/queueEvents.js"
 import { startAIWorker, stopAIWorker } from "./services/worker.js"
+import { startPaymentWorker, stopPaymentWorker } from "./services/paymentWorker.js"
+import { registerSocketHandlers } from "./services/socketHandler.js"
 import logger from "./logger/index.js"
 import { shutdownRedis } from "./lib/redisClient.js"
 import { closeAIResponseQueue } from "./services/queue.js"
 import { disconnectPrisma } from "./lib/prisma.js"
 import cookie from "cookie"
-import { seedPlansData } from "./controllers/payment.controller.js"
 
 const isProd = process.env.NODE_ENV || "production"
 
@@ -39,59 +40,14 @@ io.use((socket, next) => {
         }
 
         socket.data.userId = decodedToken.userId
+        socket.data.userName = decodedToken.name || decodedToken.email || `Scholar ${decodedToken.userId}`
         next()
     } catch (error) {
         next(new Error(`Unauthorized: ${error.message}`))
     }
 })
 
-io.on("connection", (socket) => {
-    const { userId } = socket.data
-
-    if (isProd !== "production") {
-        logger.info(`User Id ${userId} is connected - ${socket.id}`);
-    }
-
-    if (!userSocketMap.has(userId)) {
-        userSocketMap.set(userId, new Set())
-    }
-
-    userSocketMap.get(userId).add(socket.id)
-
-    socket.on("join_room", async (data) => {
-        try {
-            //Membership deltetion 
-            await socket.join(data.roomId)
-            socket.data.roomId = data.roomId
-            socket.to(data.roomId).emit("join_room_notice", { userId, roomId: data.roomId })
-        } catch (error) {
-            socket.emit("error", { message: "Failed to join room" })
-        }
-    })
-
-    socket.on("send_message", (data) => {
-        if (!socket.rooms.has(data.roomId)) {
-            socket.emit("error", { message: "Not in this room" })
-            return
-        }
-
-        io.to(data.roomId).emit("send_message", data)
-
-        if (isProd !== "production") {
-            logger.info(`Room Id: ${data.roomId}`);
-        }
-
-    })
-    socket.on("disconnect", () => {
-        const sockets = userSocketMap.get(userId)
-
-        if (sockets) {
-            sockets.delete(socket.id)
-            if (sockets.size === 0) userSocketMap.delete(userId)
-        }
-    })
-
-})
+registerSocketHandlers(io, userSocketMap)
 
 const getAvailablePort = (preferredPort) => {
     return new Promise((resolve, reject) => {
@@ -128,12 +84,11 @@ if (!preferredPort) {
 let httpServer
 connectDB()
     .then(async () => {
-        console.log("[BOOT] DB ok, seeding...")
-        await seedPlansData()
-        console.log("[BOOT] Seed ok, binding", preferredPort)
+        console.log("[BOOT] DB ok, binding", preferredPort)
 
         if (process.env.RUN_EMBEDDED_WORKER === "true") {
             startAIWorker()
+            startPaymentWorker()
         }
 
         httpServer = server.listen(preferredPort, '0.0.0.0', () => {
@@ -155,6 +110,7 @@ const shutdown = async (signal) => {
 
     io.close(() => logger.info(`Socket.io closed`))
     await stopAIWorker()
+    await stopPaymentWorker()
     await closeAIQueueEvents()
     await shutdownRedis()
     await closeAIResponseQueue()
