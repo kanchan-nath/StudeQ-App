@@ -14,6 +14,9 @@ const getAIResponseQueue = () => {
         tls: process.env.REDIS_URL?.startsWith("rediss://") ? {} : undefined,
         lazyConnect: true,
     })
+    connection.on("error", (err) => {
+        logger.error("AI Queue Redis error:", err.message)
+    })
 
     aiResponseQueueInstance = new Queue("ai-response-handler", { connection })
     return aiResponseQueueInstance

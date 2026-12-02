@@ -34,7 +34,7 @@ const connectDB = async () => {
         )
     } catch (error) {
         console.error("MONGODB connection FAILED ", error.message)
-        process.exit(1)
+        throw error
     }
 }
 

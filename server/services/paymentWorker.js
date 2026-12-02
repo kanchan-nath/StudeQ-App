@@ -71,6 +71,9 @@ export const startPaymentWorker = ({ WorkerClass = Worker, RedisClass = Redis } 
         maxRetriesPerRequest: null,
         tls: redisUrl.startsWith("rediss://") ? {} : undefined,
     })
+    workerConnection?.on?.("error", (err) => {
+        logger.error("Payment Worker Redis error:", err.message)
+    })
 
     paymentWorker = new WorkerClass(
         "payment-events",
@@ -83,6 +86,9 @@ export const startPaymentWorker = ({ WorkerClass = Worker, RedisClass = Redis } 
     })
     paymentWorker.on("failed", (job, err) => {
         logger.error(`>>> PAYMENT WORKER FAILED: ${job?.id} ${err.message}`)
+    })
+    paymentWorker.on("error", (err) => {
+        logger.error("Payment Worker runtime error:", err.message)
     })
 
     return paymentWorker

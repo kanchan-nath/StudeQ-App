@@ -27,6 +27,9 @@ export const startAIWorker = ({ WorkerClass = Worker, RedisClass = Redis } = {})
         maxRetriesPerRequest: null,
         tls: redisUrl.startsWith("rediss://") ? {} : undefined,
     })
+    workerConnection?.on?.("error", (err) => {
+        logger.error("AI Worker Redis error:", err.message)
+    })
 
     aiResponseWorker = new WorkerClass("ai-response-handler", processAIJob, {
         connection: workerConnection,
@@ -40,6 +43,9 @@ export const startAIWorker = ({ WorkerClass = Worker, RedisClass = Redis } = {})
     })
     aiResponseWorker.on("failed", (job, err) => {
         logger.error(`>>> FAILED: ${job?.id} ${err.message}`)
+    })
+    aiResponseWorker.on("error", (err) => {
+        logger.error("AI Worker runtime error:", err.message)
     })
 
     logger.info("BullMQ AI worker started")

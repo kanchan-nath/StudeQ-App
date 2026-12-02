@@ -34,8 +34,14 @@ const aiQueueEvents = async (userSocketMap, io) => {
         maxRetriesPerRequest: null,
         tls: process.env.REDIS_URL?.startsWith("rediss://") ? {} : undefined,
     })
+    connection.on("error", (err) => {
+        logger.error("AI QueueEvents Redis error:", err.message)
+    })
 
     queueEvent = new QueueEvents("ai-response-handler", { connection })
+    queueEvent.on("error", (err) => {
+        logger.error("AI QueueEvents error:", err.message)
+    })
 
     queueEvent.on("progress", ({ jobId, data }) => {
         if (data?.userId) {
