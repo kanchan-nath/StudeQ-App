@@ -20,7 +20,7 @@ export default function PublicNavbar() {
   return (
     <header className={styles.headerWrap} data-testid="public-navbar">
       <div className={styles.pill}>
-        <BrandLogo size={30} />
+        <BrandLogo size={28} />
 
         <nav aria-label="Main navigation">
           <ul className={styles.navList}>
@@ -93,36 +93,48 @@ export default function PublicNavbar() {
           </ul>
         </nav>
 
-        <div className={styles.actions}>
+        <div className={styles.rightCluster}>
           <a href={appHref("/login")} className={styles.loginLink}>
             Log in
           </a>
-          <a href={appHref("/register")} className={styles.ctaPill}>
+          <a
+            href={appHref("/register")}
+            className={styles.ctaPill}
+            data-testid="navbar-start-free"
+          >
             <span>Start Free</span>
-            <ArrowRight size={15} aria-hidden="true" />
+            <ArrowRight size={14} aria-hidden="true" />
           </a>
-        </div>
 
-        <button
-          type="button"
-          className={styles.menuBtn}
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
-          aria-expanded={mobileOpen}
-          onClick={() => setMobileOpen((prev) => !prev)}
-        >
-          {mobileOpen ? <X size={18} /> : <Menu size={18} />}
-        </button>
+          <button
+            type="button"
+            className={styles.menuBtn}
+            data-testid="mobile-menu-toggle"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen((prev) => !prev)}
+          >
+            {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
       </div>
 
       {mobileOpen && (
-        <div className={styles.mobileDrawer}>
-          <Link
-            href="/features/"
-            className={styles.mobileLink}
-            onClick={() => setMobileOpen(false)}
-          >
-            Features
-          </Link>
+        <div className={styles.mobileDrawer} data-testid="mobile-drawer">
+          <div className={styles.mobileGroupTitle}>Features</div>
+          <div className={styles.mobileSubGrid}>
+            {FEATURE_DROPDOWN_LINKS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={styles.mobileSubLink}
+                onClick={() => setMobileOpen(false)}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+
           <Link
             href="/pricing/"
             className={styles.mobileLink}

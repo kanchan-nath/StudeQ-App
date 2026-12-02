@@ -20,9 +20,29 @@
 
 .group {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
   align-items: center;
   gap: 6px;
+}
+
+.group::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .group {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+.chip,
+.modeBtn {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .groupLabel {

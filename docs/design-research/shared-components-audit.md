@@ -1,7 +1,7 @@
 # Cross-Screen Audit of 12 Stitch Public Pages
 
-**Audited:** All 12 generated HTML files in Stitch project `projects/738777610540963450`.
-**Stitch Sync Status:** Synchronized inside Stitch via `edit_screens` (`DomOperationEvent` patches applied across all 12 screens: unified logo, 4-link navbar without `person` icon, subpage breadcrumbs, and 4-column `© 2026 StudeQ Inc.` footer).
+**Audited:** All 12 generated desktop HTML files and all 12 mobile (`780px`) HTML files in Stitch project `projects/738777610540963450`.
+**Stitch Sync Status:** Synchronized inside Stitch via `edit_screens` across all 12 desktop and 12 mobile screens: unified BrandLogo, synced header (`Start Free ->` + mobile hamburger drawer on `<860px`, inline nav + `Log in` + `Start Free ->` on desktop), zero mobile bottom tab bars, zero fabricated stats (`45,000+` removed), subpage breadcrumbs, and 4-column `© 2026 StudeQ Inc.` footer (`2x2` grid on mobile).
 
 ---
 
