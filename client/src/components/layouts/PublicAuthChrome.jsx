@@ -71,16 +71,16 @@ export default function PublicAuthChrome({
             <a href={`${LANDING_URL}/about/`} className="hover:text-[#7c3aed]">About</a>
           </nav>
 
-          <div className="flex items-center gap-3">
-            <Link to="/login" className="hidden sm:inline-flex text-sm font-semibold text-[#1c1926] hover:text-[#7c3aed]">
+          <div className="flex items-center gap-3 shrink-0">
+            <Link to="/login" className="hidden sm:inline-flex whitespace-nowrap text-sm font-semibold !text-[#1c1926] hover:!text-[#7c3aed]">
               Log in
             </Link>
             <Link
               to="/register"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#7c3aed] hover:bg-[#6d28d9] text-white text-xs sm:text-sm font-semibold px-4 py-2 shadow-[0_3px_0_#5b21b6] active:translate-y-0.5 transition"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full !bg-[#7c3aed] hover:!bg-[#6d28d9] !text-white text-xs sm:text-sm font-semibold px-4 py-2 shadow-[0_3px_0_#5b21b6] active:translate-y-0.5 transition"
             >
               <span>Start Free</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             </Link>
             <button
               type="button"
@@ -184,22 +184,57 @@ export default function PublicAuthChrome({
         </div>
       </main>
 
-      {/* Synchronized Public Footer Strip */}
-      <footer className="border-t border-[#e9e4d9] bg-white/80 py-6 px-5 sm:px-8" data-testid="synced-public-footer">
-        <div className="mx-auto max-w-[1160px] flex flex-wrap items-center justify-between gap-4 text-xs text-[#686274]">
-          <div className="flex items-center gap-2">
-            <span className="font-[Besley,Georgia,serif] font-semibold text-sm text-[#1c1926]">
-              Stude<span className="text-[#7c3aed]">Q</span>
-            </span>
-            <span>·</span>
-            <span>© 2026 StudeQ Inc. Evidence-based academic technology.</span>
+      {/* Synchronized 4-Column Public Footer */}
+      <footer className="border-t border-[#e9e4d9] bg-white py-10 px-5 sm:px-8" data-testid="synced-public-footer">
+        <div className="mx-auto max-w-[1160px] space-y-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-xs">
+            <div className="space-y-2.5">
+              <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#1c1926]">Features</h2>
+              <ul className="space-y-1.5 text-[#686274]">
+                <li><a href={`${LANDING_URL}/features/note/`} className="hover:text-[#7c3aed]">AI Smart Notes</a></li>
+                <li><a href={`${LANDING_URL}/features/quiz/`} className="hover:text-[#7c3aed]">Adaptive Quiz Maker</a></li>
+                <li><a href={`${LANDING_URL}/features/flashcard/`} className="hover:text-[#7c3aed]">SM-2 Flashcards</a></li>
+                <li><a href={`${LANDING_URL}/features/notebook/`} className="hover:text-[#7c3aed]">Cited RAG Notebook</a></li>
+              </ul>
+            </div>
+            <div className="space-y-2.5">
+              <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#1c1926]">Study Guides</h2>
+              <ul className="space-y-1.5 text-[#686274]">
+                <li><a href={`${LANDING_URL}/blog/ai-study-faster/`} className="hover:text-[#7c3aed]">AI Study Faster</a></li>
+                <li><a href={`${LANDING_URL}/blog/10-20-70-rule-of-ai/`} className="hover:text-[#7c3aed]">10/20/70 Rule of AI</a></li>
+                <li><a href={`${LANDING_URL}/blog/quiz-from-notes/`} className="hover:text-[#7c3aed]">Quiz from Notes</a></li>
+                <li><a href={`${LANDING_URL}/blog/`} className="hover:text-[#7c3aed]">All Blog Guides</a></li>
+              </ul>
+            </div>
+            <div className="space-y-2.5">
+              <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#1c1926]">Resources</h2>
+              <ul className="space-y-1.5 text-[#686274]">
+                <li><a href={`${LANDING_URL}/ai-for-study/`} className="hover:text-[#7c3aed]">AI for Study</a></li>
+                <li><a href={`${LANDING_URL}/pricing/`} className="hover:text-[#7c3aed]">Pricing Plans</a></li>
+                <li><Link to="/login" className="hover:text-[#7c3aed]">Log In</Link></li>
+                <li><Link to="/register" className="hover:text-[#7c3aed]">Start Free</Link></li>
+              </ul>
+            </div>
+            <div className="space-y-2.5">
+              <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#1c1926]">Company &amp; Legal</h2>
+              <ul className="space-y-1.5 text-[#686274]">
+                <li><a href={`${LANDING_URL}/about/`} className="hover:text-[#7c3aed]">About Us</a></li>
+                <li><a href={`${LANDING_URL}/our-mission/`} className="hover:text-[#7c3aed]">Our Mission</a></li>
+                <li><a href={`${LANDING_URL}/privacy-policy/`} className="hover:text-[#7c3aed]">Privacy Policy</a></li>
+                <li><a href={`${LANDING_URL}/terms/`} className="hover:text-[#7c3aed]">Terms of Service</a></li>
+              </ul>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-4 font-medium">
-            <a href={`${LANDING_URL}/features/`} className="hover:text-[#7c3aed]">Features</a>
-            <a href={`${LANDING_URL}/pricing/`} className="hover:text-[#7c3aed]">Pricing</a>
-            <a href={`${LANDING_URL}/privacy-policy/`} className="hover:text-[#7c3aed]">Privacy</a>
-            <a href={`${LANDING_URL}/terms/`} className="hover:text-[#7c3aed]">Terms</a>
-            <a href={`${LANDING_URL}/contact/`} className="hover:text-[#7c3aed]">Contact</a>
+
+          <div className="pt-6 border-t border-[#e9e4d9] flex flex-wrap items-center justify-between gap-4 text-xs text-[#686274]">
+            <div className="flex items-center gap-2">
+              <span className="font-[Besley,Georgia,serif] font-semibold text-sm text-[#1c1926]">
+                Stude<span className="text-[#7c3aed]">Q</span>
+              </span>
+              <span>·</span>
+              <span>© 2026 StudeQ Inc. Evidence-based academic technology.</span>
+            </div>
+            <a href={`${LANDING_URL}/contact/`} className="font-medium hover:text-[#7c3aed]">Contact Support</a>
           </div>
         </div>
       </footer>

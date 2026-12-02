@@ -1,30 +1,21 @@
-import React from "react";
-import { Link, Outlet } from "react-router-dom";
-import styles from "./AuthLayout.module.css";
+import { Outlet } from "react-router-dom";
 
-const LANDING_URL = import.meta.env.VITE_LANDING_URL || "https://studeq.onrender.com";
+const LANDING_URL = (import.meta.env.VITE_LANDING_URL || "https://studeq.onrender.com").replace(/\/+$/, "");
 
 const AuthLayout = () => {
-    return (
-        <div className={styles.layout}>
-            <header className={styles.header}>
-                <a href={LANDING_URL} className={styles.logo}>
-                    Stude<span>Q</span>
-                </a>
-                <a href={`${LANDING_URL}/`} className={styles.backLink}>
-                    ← Back to home
-                </a>
-            </header>
-
-            <main className={styles.main}>
-                <Outlet />
-            </main>
-
-            <footer className={styles.footer}>
-                <p className={styles.footerText}>© 2026 StudeQ Inc.</p>
-            </footer>
-        </div>
-    );
+  return (
+    <div className="min-h-screen bg-[#fbfaf6]">
+      <div className="mx-auto max-w-[1160px] px-5 pt-2 flex justify-end">
+        <a
+          href={`${LANDING_URL}/`}
+          className="text-xs font-medium text-[#686274] hover:text-[#7c3aed] transition"
+        >
+          ← Back to home
+        </a>
+      </div>
+      <Outlet />
+    </div>
+  );
 };
 
 export default AuthLayout;
