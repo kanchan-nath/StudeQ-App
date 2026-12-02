@@ -1,4 +1,4 @@
-name: Keep Render Awake
+name: Keep Render API Awake
 
 on:
   schedule:
@@ -10,5 +10,5 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Ping Render
-        run: curl -L https://studeq.onrender.com
+      - name: Ping Render API Health Endpoint
+        run: curl -sS -o /dev/null -w "status=%{http_code}\n" https://studeq-api.onrender.com/api/health || true

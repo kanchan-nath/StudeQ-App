@@ -1,35 +1,63 @@
-import { Worker } from "bullmq";
-import { summarizeText } from "../lib/groq/summarizer.js"
-import { Note } from "../models/note.model.js";
-import logger from "../logger/index.js";
-
-const host = process.env.REDIS_HOST
-logger.info(`Worker started, listening on ${host}`);
-
+import { Worker } from "bullmq"
 import { Redis } from "ioredis"
-const connection = new Redis(process.env.REDIS_URL, {
-    maxRetriesPerRequest: null,
-    tls: process.env.REDIS_URL?.startsWith("rediss://") ? {} : undefined,
-})
-const processJob = async (job) => {
+import { pathToFileURL } from "url"
+import { summarizeText } from "../lib/groq/summarizer.js"
+import logger from "../logger/index.js"
+
+let workerConnection = null
+let aiResponseWorker = null
+
+export const processAIJob = async (job) => {
     const { data, userId } = job.data
     const result = await summarizeText(data)
-
     const content = job.data.data
-    
-    return { result, userId,content }
-
+    return { result, userId, content }
 }
 
-const AIResponseQueueWorker = new Worker("ai-response-handler", processJob, { connection })
+export const startAIWorker = ({ WorkerClass = Worker, RedisClass = Redis } = {}) => {
+    if (aiResponseWorker) return aiResponseWorker
 
+    const redisUrl = process.env.REDIS_URL
+    if (!redisUrl) {
+        logger.warn("REDIS_URL not set — embedded AI worker disabled")
+        return null
+    }
 
-AIResponseQueueWorker.on('active', (job) => {
-    logger.info(`>>> ACTIVE: ${job.id}`);
-})
-AIResponseQueueWorker.on('completed', (job, result) => {
-    console.log(">>>COMPLETED: ", result);
-})
-AIResponseQueueWorker.on('failed', (job, err) => {
-    console.log(">>> FAILED:", err.message);
-})
+    workerConnection = new RedisClass(redisUrl, {
+        maxRetriesPerRequest: null,
+        tls: redisUrl.startsWith("rediss://") ? {} : undefined,
+    })
+
+    aiResponseWorker = new WorkerClass("ai-response-handler", processAIJob, {
+        connection: workerConnection,
+    })
+
+    aiResponseWorker.on("active", (job) => {
+        logger.info(`>>> ACTIVE: ${job.id}`)
+    })
+    aiResponseWorker.on("completed", (job, result) => {
+        logger.info(`>>> COMPLETED: ${job.id}`, { userId: result?.userId })
+    })
+    aiResponseWorker.on("failed", (job, err) => {
+        logger.error(`>>> FAILED: ${job?.id} ${err.message}`)
+    })
+
+    logger.info("BullMQ AI worker started")
+    return aiResponseWorker
+}
+
+export const stopAIWorker = async () => {
+    if (aiResponseWorker) {
+        await aiResponseWorker.close()
+        aiResponseWorker = null
+    }
+    if (workerConnection) {
+        workerConnection.disconnect()
+        workerConnection = null
+    }
+}
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+if (isMain) {
+    startAIWorker()
+}

@@ -5,16 +5,12 @@ import { Plan } from "../models/plan.model.js"
 import sharedFeaturesSeed from "../constants/sharedFeatures.constant.js"
 import { SharedFeature } from "../models/sharedFeature.model.js"
 import mongoose from "mongoose"
-import { razorpay } from "../lib/razorpay.js"
+import { getRazorpay } from "../lib/razorpay.js"
 import Payment from "../models/payment.model.js"
 import { verifyPaymentValidator } from "../validators/payment.validator.js"
 import crypto from "crypto"
 import logger from "../logger/index.js"
 import prisma from "../lib/prisma.js"
-
-if (!process.env.RAZORPAY_KEY_SECRET || !process.env.RAZORPAY_KEY_ID) {
-    throw new Error("Missing required env vars: RAZORPAY_KEY_SECRET, RAZORPAY_KEY_ID")
-}
 
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id)
 
@@ -74,7 +70,7 @@ const createOrder = asyncHandler(async (req, res) => {
         ? plan.priceYearly * 100
         : plan.priceMonthly * 100
 
-    const order = await razorpay.orders.create(
+    const order = await getRazorpay().orders.create(
         {
             amount,
             currency: "INR",
@@ -111,6 +107,10 @@ const verifyOrder = asyncHandler(async (req, res) => {
 
     if (!payment) {
         throw new ApiError(403, "Order does not belong to this user")
+    }
+
+    if (!process.env.RAZORPAY_KEY_SECRET) {
+        throw new ApiError(500, "Razorpay configuration missing")
     }
 
     const expected = crypto

@@ -1,0 +1,24 @@
+{
+  "name": "studeq-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StudeQ AI Study Platform — Static Landing, React SPA Client, and Express API",
+  "scripts": {
+    "dev:landing": "npm --prefix landing run dev",
+    "dev:client": "npm --prefix client run dev",
+    "dev:server": "npm --prefix server run dev",
+    "dev:worker": "npm --prefix server run dev-worker",
+    "build": "npm --prefix landing run build && npm --prefix client run build",
+    "build:landing": "npm --prefix landing run build",
+    "build:client": "npm --prefix client run build",
+    "lint": "npm --prefix landing run lint && npm --prefix client run lint",
+    "test": "npm --prefix server test && npm --prefix client test && npm --prefix landing test",
+    "test:server": "npm --prefix server test",
+    "test:client": "npm --prefix client test",
+    "test:landing": "npm --prefix landing test"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  }
+}

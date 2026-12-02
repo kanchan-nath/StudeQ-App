@@ -1,5 +1,6 @@
 import { Server } from "socket.io"
 import logger from "../logger/index.js"
+import { getAllowedOrigins } from "../configs/cors.js"
 
 let io
 
@@ -9,10 +10,7 @@ const initSocket = (httpServer)=>{
         logger.warn("initSocket called more than once — returning existing instance")
         return io
     }
-    const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173")
-        .split(",")
-        .map(o => o.trim())
-        .filter(Boolean)
+    const allowedOrigins = getAllowedOrigins()
 
     io = new Server(httpServer, {
         cors: {

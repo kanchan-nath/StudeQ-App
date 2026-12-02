@@ -16,7 +16,7 @@ const SuspenseLoader = () => {
 
 import "../src/index.css";
 import "./pages/styles/global.css";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 // Eager (needed immediately / layout-level)
 import Register from "./pages/Register.jsx";
@@ -61,6 +61,7 @@ const App = () => {
       {/* {showNavbar && <Navbar/>} */}
       <Suspense fallback={<SuspenseLoader />}>
         <Routes>
+          <Route path="/" element={<Navigate to="/login" replace />} />
           <Route element={<AuthLayout />}>
             <Route path="/register" element={<Register />} />
             <Route path="/login" element={<Login />} />

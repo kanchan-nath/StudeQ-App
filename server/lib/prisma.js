@@ -1,31 +1,48 @@
-import { PrismaClient } from '@prisma/client'
-import { PrismaPg } from '@prisma/adapter-pg'
-import pg from "pg"
 import logger from "../logger/index.js"
 
-if (!process.env.POSTGRES_URL) {
+const isTestWithoutDb = process.env.NODE_ENV === "test" && !process.env.POSTGRES_URL
+
+if (!process.env.POSTGRES_URL && !isTestWithoutDb) {
     throw new Error("Missing required env var: POSTGRES_URL")
 }
 
-const pool = new pg.Pool({
-    connectionString: process.env.POSTGRES_URL,
-    max: Number(process.env.DB_POOL_MAX) || 10,
-    idleTimeoutMillis: 30_000, 
-    connectionTimeoutMillis: 5_000,
-})
+let pool = null
+let prisma
 
-const adapter = new PrismaPg(pool)
-const prisma = new PrismaClient({ 
-    adapter,
-    log: process.env.NODE_ENV === "development"
-        ? ["query", "warn", "error"]
-        : ["warn", "error"]
- })
+if (isTestWithoutDb) {
+    prisma = {
+        $queryRaw: async () => [{ "?column?": 1 }],
+        $disconnect: async () => {},
+    }
+} else {
+    const [{ PrismaClient }, { PrismaPg }, { default: pg }] = await Promise.all([
+        import("@prisma/client"),
+        import("@prisma/adapter-pg"),
+        import("pg"),
+    ])
+
+    pool = new pg.Pool({
+        connectionString: process.env.POSTGRES_URL,
+        max: Number(process.env.DB_POOL_MAX) || 10,
+        idleTimeoutMillis: 30_000,
+        connectionTimeoutMillis: 5_000,
+    })
+
+    const adapter = new PrismaPg(pool)
+    prisma = new PrismaClient({
+        adapter,
+        log: process.env.NODE_ENV === "development"
+            ? ["query", "warn", "error"]
+            : ["warn", "error"],
+    })
+}
 
 export const disconnectPrisma = async () => {
     logger.info("Prisma Disconnected successfully")
     await prisma.$disconnect()
-    await pool.end()
+    if (pool) {
+        await pool.end()
+    }
 }
 
 export default prisma

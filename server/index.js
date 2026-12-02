@@ -6,7 +6,8 @@ import net from "net"
 import jwt from "jsonwebtoken"
 import { ApiError } from "./utils/Async.js"
 import { initSocket } from "./lib/socket.js"
-import { aiQueueEvents } from "./services/queueEvents.js"
+import { aiQueueEvents, closeAIQueueEvents } from "./services/queueEvents.js"
+import { startAIWorker, stopAIWorker } from "./services/worker.js"
 import logger from "./logger/index.js"
 import { shutdownRedis } from "./lib/redisClient.js"
 import { closeAIResponseQueue } from "./services/queue.js"
@@ -131,6 +132,10 @@ connectDB()
         await seedPlansData()
         console.log("[BOOT] Seed ok, binding", preferredPort)
 
+        if (process.env.RUN_EMBEDDED_WORKER === "true") {
+            startAIWorker()
+        }
+
         httpServer = server.listen(preferredPort, '0.0.0.0', () => {
             console.log(`Server is running at ${preferredPort}`)
         })
@@ -149,6 +154,8 @@ const shutdown = async (signal) => {
     logger.info(`${signal} received, shutting down gracefully...`)
 
     io.close(() => logger.info(`Socket.io closed`))
+    await stopAIWorker()
+    await closeAIQueueEvents()
     await shutdownRedis()
     await closeAIResponseQueue()
     await disconnectPrisma()

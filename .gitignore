@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build & cache artifacts
+dist/
+out/
+.next/
+build/
+coverage/
+
+# Logs & OS files
+logs/
+*.log
+.DS_Store
+repomix-output.xml

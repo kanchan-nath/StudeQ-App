@@ -23,5 +23,4 @@ dist-ssr
 *.sln
 *.sw?
 repomix-output.xml
-src/test
 !public/sitemap.xml

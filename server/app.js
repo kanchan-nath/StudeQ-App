@@ -5,13 +5,14 @@ import cors from "cors"
 import { generalLimiter } from "./middlewares/rateLimiter.middleware.js";
 import helmet from "helmet"
 import logger from "./logger/index.js"
+import { getAllowedOrigins } from "./configs/cors.js"
 
 const app = express();
 
 app.set("trust proxy", 1)
 app.use(helmet())
 
-const allowOrigins = (process.env.CORS_ORIGINS || "").split(",").filter(Boolean)
+const allowOrigins = getAllowedOrigins()
 
 app.use(cors(
     {

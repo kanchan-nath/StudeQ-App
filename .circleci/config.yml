@@ -11,7 +11,7 @@ jobs:
       - run:
           name: Build and test all projects
           command: |
-            for dir in server client app-studeq; do
+            for dir in server client landing; do
               echo "========================"
               echo "Processing $dir"
               echo "========================"

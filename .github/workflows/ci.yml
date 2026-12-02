@@ -1,0 +1,62 @@
+name: StudeQ CI
+
+on:
+  push:
+    branches: [main, devmode]
+  pull_request:
+    branches: [main, devmode]
+
+jobs:
+  landing:
+    name: Landing (Static Export & Tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: landing
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: landing/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  client:
+    name: Client (Vite Build & Vitest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  server:
+    name: Server (Prisma Generate & Jest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci --legacy-peer-deps
+      - name: Generate Prisma Client
+        env:
+          POSTGRES_URL: postgresql://dummy:dummy@localhost:5432/dummy
+        run: npx prisma generate
+      - run: npm test

@@ -1,29 +1,40 @@
 import { Queue } from "bullmq"
-import crypto from "crypto";
-import logger from "../logger/index.js"
+import crypto from "crypto"
 import { Redis } from "ioredis"
-const connection = new Redis(process.env.REDIS_URL, {
-    maxRetriesPerRequest: null,
-    tls: process.env.REDIS_URL?.startsWith("rediss://") ? {} : undefined,
-})
+import logger from "../logger/index.js"
 
-const aiResponseQueueInstance = new Queue("ai-response-handler", { connection })
+let connection = null
+let aiResponseQueueInstance = null
+
+const getAIResponseQueue = () => {
+    if (aiResponseQueueInstance) return aiResponseQueueInstance
+
+    connection = new Redis(process.env.REDIS_URL || "redis://localhost:6379", {
+        maxRetriesPerRequest: null,
+        tls: process.env.REDIS_URL?.startsWith("rediss://") ? {} : undefined,
+        lazyConnect: true,
+    })
+
+    aiResponseQueueInstance = new Queue("ai-response-handler", { connection })
+    return aiResponseQueueInstance
+}
 
 const AIResponseQueue = async (userId, data) => {
-    const jobId = crypto
-    .createHash("sha256")
-    .update(userId + JSON.stringify(data))
-    .digest("hex");
-    logger.info('Queue created:', aiResponseQueueInstance.name);
-
     if (!userId) {
         throw new Error("AIResponseQueue: userId is required")
     }
 
+    const queue = getAIResponseQueue()
+    logger.info("Queue created:", queue.name)
+
     const jobData = { userId, data }
+    const jobId = crypto
+        .createHash("sha256")
+        .update(userId + JSON.stringify(data))
+        .digest("hex")
 
     try {
-        await aiResponseQueueInstance.add("ai-response-handler", jobData, {
+        await queue.add("ai-response-handler", jobData, {
             attempts: 3,
             backoff: {
                 type: "exponential",
@@ -32,22 +43,25 @@ const AIResponseQueue = async (userId, data) => {
             removeOnComplete: true,
             removeOnFail: {
                 age: 24 * 3600,
-                count: 1000
+                count: 1000,
             },
-            jobId: crypto
-                .createHash("sha256")
-                .update(userId + JSON.stringify(data))
-                .digest("hex"),
+            jobId,
         })
     } catch (error) {
         logger.error(`Failed to queue AI response job for user ${userId}:`, error)
         throw error
     }
 }
+
 export const closeAIResponseQueue = async () => {
-    await aiResponseQueueInstance.close()
+    if (aiResponseQueueInstance) {
+        await aiResponseQueueInstance.close()
+        aiResponseQueueInstance = null
+    }
+    if (connection) {
+        connection.disconnect()
+        connection = null
+    }
 }
 
-export {
-    AIResponseQueue
-}
+export { AIResponseQueue }

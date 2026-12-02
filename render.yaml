@@ -1,0 +1,92 @@
+services:
+  # 1. Public Marketing & SEO Site (Next.js Static Export — Free Tier, Zero Cold Start)
+  - type: web
+    name: studeq
+    runtime: static
+    rootDir: landing
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci && npm run build
+    staticPublishPath: out
+    envVars:
+      - key: NEXT_PUBLIC_APP_URL
+        value: https://app-studeq.onrender.com
+
+  # 2. Authenticated Study Application (Vite React SPA — Free Tier, Zero Cold Start)
+  - type: web
+    name: app-studeq
+    runtime: static
+    rootDir: client
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://studeq-api.onrender.com
+      - key: VITE_LANDING_URL
+        value: https://studeq.onrender.com
+
+  # 3. Express + Socket.io API Server (Free Web Service + Embedded BullMQ Worker)
+  - type: web
+    name: studeq-api
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: server
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci --legacy-peer-deps && npx prisma generate
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: RUN_EMBEDDED_WORKER
+        value: "true"
+      - key: CORS_ORIGINS
+        value: https://studeq.onrender.com,https://app-studeq.onrender.com
+      - key: POSTGRES_URL
+        sync: false
+      - key: MONGO_URI
+        sync: false
+      - key: MONGO_DB_NAME
+        value: studeq
+      - key: REDIS_URL
+        sync: false
+      - key: ACCESS_TOKEN_SECRET
+        sync: false
+      - key: ACCESS_TOKEN_EXPIRY
+        value: 15m
+      - key: REFRESH_TOKEN_SECRET
+        sync: false
+      - key: REFRESH_TOKEN_EXPIRY
+        value: 7d
+      - key: BCRYPT_SALT_ROUNDS
+        value: "12"
+      - key: REFRESH_TOKEN_SALT_ROUNDS
+        value: "10"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: PINECONE_API_KEY
+        sync: false
+      - key: PINECONE_INDEX_NAME
+        sync: false
+      - key: PINECONE_NAMESPACE
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_APP_PASSWORD
+        sync: false
+      - key: SERP_API_KEY
+        sync: false

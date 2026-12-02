@@ -1,5 +1,3 @@
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs"
-
 /**
  * Single source of truth for PDF text extraction.
  * Swap engine here only — callers never touch the lib directly.
@@ -7,6 +5,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs"
  * @returns {Promise<{ text: string, numpages: number }>}
  */
 export const extractPdfText = async (input) => {
+    const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs")
     const uint8Array = input instanceof Uint8Array ? input : new Uint8Array(input)
     const loadingTask = getDocument({ data: uint8Array })
     const pdf = await loadingTask.promise
