@@ -26,6 +26,7 @@ export const startAIWorker = ({ WorkerClass = Worker, RedisClass = Redis } = {})
     workerConnection = new RedisClass(redisUrl, {
         maxRetriesPerRequest: null,
         tls: redisUrl.startsWith("rediss://") ? {} : undefined,
+        retryStrategy: (times) => Math.min(times * 2000, 30000),
     })
     workerConnection?.on?.("error", (err) => {
         logger.error("AI Worker Redis error:", err.message)

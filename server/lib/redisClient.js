@@ -6,6 +6,7 @@ const redisClient = new Redis(process.env.REDIS_URL || "redis://localhost:6379",
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
     lazyConnect: true,
+    retryStrategy: (times) => Math.min(times * 2000, 30000),
 });
 
 redisClient.on("connect", () => logger.info("Redis connected"))

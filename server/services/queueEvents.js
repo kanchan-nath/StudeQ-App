@@ -33,6 +33,7 @@ const aiQueueEvents = async (userSocketMap, io) => {
     connection = new Redis(process.env.REDIS_URL, {
         maxRetriesPerRequest: null,
         tls: process.env.REDIS_URL?.startsWith("rediss://") ? {} : undefined,
+        retryStrategy: (times) => Math.min(times * 2000, 30000),
     })
     connection.on("error", (err) => {
         logger.error("AI QueueEvents Redis error:", err.message)

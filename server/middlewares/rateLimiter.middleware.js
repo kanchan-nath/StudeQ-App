@@ -8,7 +8,12 @@ const shouldUseRedisStore = () =>
 const createLimiter = ({ windowMs, limit, prefix }) => {
     const store = shouldUseRedisStore()
         ? new RedisStore({
-              sendCommand: (...args) => redisClient.call(...args),
+              sendCommand: async (...args) => {
+                  if (redisClient.status !== "ready") {
+                      throw new Error("Redis unavailable")
+                  }
+                  return redisClient.call(...args)
+              },
               prefix: `rl:${prefix}:`,
           })
         : undefined
@@ -19,6 +24,7 @@ const createLimiter = ({ windowMs, limit, prefix }) => {
         statusCode: 429,
         standardHeaders: "draft-8",
         legacyHeaders: false,
+        passOnStoreError: true,
         ...(store ? { store } : {}),
         handler: (req, res) => {
             res.status(429).json({
