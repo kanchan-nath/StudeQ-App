@@ -82,28 +82,30 @@ if (!preferredPort) {
 }
 
 let httpServer
-connectDB()
-    .then(async () => {
-        console.log("[BOOT] DB ok, binding", preferredPort)
+const connectMongoWithRetry = async () => {
+    try {
+        await connectDB()
+        console.log("[BOOT] MongoDB connected")
+    } catch (error) {
+        logger.error("MONGO db connection failed (retrying in 30s):", error.message)
+        const timer = setTimeout(connectMongoWithRetry, 30000)
+        timer.unref()
+    }
+}
 
-        if (process.env.RUN_EMBEDDED_WORKER === "true") {
-            startAIWorker()
-            startPaymentWorker()
-        }
+httpServer = server.listen(preferredPort, "0.0.0.0", () => {
+    console.log(`Server is running at ${preferredPort}`)
+    if (process.env.RUN_EMBEDDED_WORKER === "true") {
+        startAIWorker()
+        startPaymentWorker()
+    }
+    connectMongoWithRetry()
+})
 
-        httpServer = server.listen(preferredPort, '0.0.0.0', () => {
-            console.log(`Server is running at ${preferredPort}`)
-        })
-
-        httpServer.on("error", (error) => {
-            console.error("HTTP server failed to start", error)
-            process.exit(1)
-        })
-    })
-    .catch((error) => {
-        console.error("MONGO db connection failed !!! ", error)
-        process.exit(1)
-    })
+httpServer.on("error", (error) => {
+    console.error("HTTP server failed to start", error)
+    process.exit(1)
+})
 
 const shutdown = async (signal) => {
     logger.info(`${signal} received, shutting down gracefully...`)
