@@ -1,4 +1,4 @@
-import { apiFetch } from "./api.js";
+import { apiFetch, clearAccessToken } from "./api.js";
 import { disConnectSocket } from "./socket.js";
 
 const logout = async (setUser, navigate) => {
@@ -8,6 +8,7 @@ const logout = async (setUser, navigate) => {
     } catch (err){
         console.warn("Logout API failed:", err.message);
     }
+    clearAccessToken();
     setUser(null);
     navigate("/login");
 };

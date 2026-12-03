@@ -30,7 +30,38 @@ return {1, dailyRemaining - takeDaily, bonusAvail - takeBonus, takeDaily, takeBo
 `
 
 export const createRedisAdapter = (client = redisClient) => {
+    // Process-local TTL fallback prevents ioredis offline-queue hangs when Redis is down
+    const memStore = new Map()
+    let connectStarted = false
+
+    const isRedisReady = () => {
+        if (typeof client?.status !== "string") return true
+        if (client.status === "ready") return true
+        if (!connectStarted && client.status === "wait" && typeof client.connect === "function") {
+            connectStarted = true
+            client.connect().catch(() => {})
+        }
+        return false
+    }
+
+    const memGet = (key) => {
+        const entry = memStore.get(key)
+        if (!entry) return null
+        if (entry.expiresAt && entry.expiresAt <= Date.now()) {
+            memStore.delete(key)
+            return null
+        }
+        return entry.value
+    }
+
+    const memSet = (key, value, ttlSeconds = 300) => {
+        const expiresAt = ttlSeconds > 0 ? Date.now() + ttlSeconds * 1000 : 0
+        memStore.set(key, { value: String(value), expiresAt })
+        return true
+    }
+
     const get = async (key) => {
+        if (!isRedisReady()) return memGet(key)
         try {
             return await client.get(key)
         } catch (err) {
@@ -40,6 +71,7 @@ export const createRedisAdapter = (client = redisClient) => {
     }
 
     const set = async (key, value, ttlSeconds = 300) => {
+        if (!isRedisReady()) return memSet(key, value, ttlSeconds)
         try {
             if (ttlSeconds > 0) {
                 await client.set(key, String(value), "EX", ttlSeconds)
@@ -70,6 +102,9 @@ export const createRedisAdapter = (client = redisClient) => {
     const del = async (...keys) => {
         const clean = keys.filter(Boolean)
         if (!clean.length) return 0
+        if (!isRedisReady()) {
+            return clean.reduce((count, k) => count + (memStore.delete(k) ? 1 : 0), 0)
+        }
         try {
             return await client.del(...clean)
         } catch (err) {
@@ -79,7 +114,18 @@ export const createRedisAdapter = (client = redisClient) => {
     }
 
     const delByPrefix = async (prefix) => {
-        if (!prefix || typeof client.scan !== "function") return 0
+        if (!prefix) return 0
+        if (!isRedisReady()) {
+            let deleted = 0
+            for (const key of Array.from(memStore.keys())) {
+                if (key.startsWith(prefix)) {
+                    memStore.delete(key)
+                    deleted += 1
+                }
+            }
+            return deleted
+        }
+        if (typeof client.scan !== "function") return 0
         let cursor = "0"
         let deleted = 0
         try {
@@ -97,6 +143,10 @@ export const createRedisAdapter = (client = redisClient) => {
     }
 
     const acquireLockNX = async (key, ttlSeconds = 86400) => {
+        if (!isRedisReady()) {
+            if (memGet(key) !== null) return false
+            return memSet(key, "1", ttlSeconds)
+        }
         try {
             const res = await client.set(key, "1", "EX", ttlSeconds, "NX")
             return res === "OK"
@@ -107,6 +157,16 @@ export const createRedisAdapter = (client = redisClient) => {
     }
 
     const incr = async (key, ttlSeconds = 0) => {
+        if (!isRedisReady()) {
+            const next = Number(memGet(key) || 0) + 1
+            const existing = memStore.get(key)
+            const expiresAt =
+                next === 1 && ttlSeconds > 0
+                    ? Date.now() + ttlSeconds * 1000
+                    : existing?.expiresAt || 0
+            memStore.set(key, { value: String(next), expiresAt })
+            return next
+        }
         try {
             const val = await client.incr(key)
             if (ttlSeconds > 0 && val === 1) {
@@ -120,6 +180,9 @@ export const createRedisAdapter = (client = redisClient) => {
     }
 
     const consumeCreditsAtomic = async ({ dailyKey, dailyLimit, cost, bonusAvail, ttlSeconds = 86400 }) => {
+        if (!isRedisReady()) {
+            throw new Error("Redis unavailable")
+        }
         const res = await client.eval(
             CONSUME_CREDITS_LUA,
             1,

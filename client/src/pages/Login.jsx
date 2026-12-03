@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
-import { apiFetch } from "../lib/api.js";
+import { apiFetch, setAccessToken } from "../lib/api.js";
 import { signInWithFirebaseProvider } from "../lib/firebase.js";
 import { connectSocket } from "../lib/socket.js";
 import useUser from "../ContextApi/useUser.js";
@@ -32,6 +32,9 @@ export default function Login() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         return setError(data.message || "Login failed");
+      }
+      if (data.data?.accessToken) {
+        setAccessToken(data.data.accessToken);
       }
       setUser(data.data?.user ?? data.data);
       connectSocket();

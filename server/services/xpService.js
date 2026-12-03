@@ -1,5 +1,5 @@
 import prisma from "../lib/prisma.js"
-import redisClient from "../lib/redisClient.js"
+import defaultRedisAdapter from "../adapters/cache/redisAdapter.js"
 import { ApiError } from "../utils/Async.js"
 import logger from "../logger/index.js"
 
@@ -37,7 +37,7 @@ const calcStreak = (currentStreak, lastStudyDate) =>{
 
 const invalidateUserCache = async (userId)=> {
   try {
-    await redisClient.del(`user-cache:${userId}`)
+    await defaultRedisAdapter.del(`user-cache:${userId}`)
   } catch (err) {
     logger.error("Redis invalidate failed:", err.message)
   }

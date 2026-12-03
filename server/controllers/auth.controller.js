@@ -30,7 +30,6 @@ const getCookieOptions = () => {
         httpOnly: true,
         secure: isProd,
         sameSite: isProd ? "none" : "lax",
-        partitioned: isProd,
     }
 }
 
@@ -125,7 +124,7 @@ export const createAuthController = ({
             .status(200)
             .cookie("accessToken", accessToken, cookies)
             .cookie("refreshToken", refreshToken, cookies)
-            .json(new ApiResponse(200, { user: safeUser }, "Login successful"))
+            .json(new ApiResponse(200, { user: safeUser, accessToken }, "Login successful"))
     })
 
     const refreshSession = asyncHandler(async (req, res) => {
@@ -154,7 +153,7 @@ export const createAuthController = ({
             .status(200)
             .cookie("accessToken", accessToken, cookies)
             .cookie("refreshToken", refreshToken, cookies)
-            .json(new ApiResponse(200, { user: fullUser }, "Session refreshed"))
+            .json(new ApiResponse(200, { user: fullUser, accessToken }, "Session refreshed"))
     })
 
     const logout = asyncHandler(async (req, res) => {
@@ -232,7 +231,7 @@ export const createAuthController = ({
             .status(200)
             .cookie("accessToken", accessToken, cookies)
             .cookie("refreshToken", refreshToken, cookies)
-            .json(new ApiResponse(200, { user: account, provider: fb.provider }, "Firebase OAuth verified"))
+            .json(new ApiResponse(200, { user: account, provider: fb.provider, accessToken }, "Firebase OAuth verified"))
     })
 
     const requestOtp = asyncHandler(async (req, res) => {

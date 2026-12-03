@@ -41,7 +41,9 @@ const UserProvider = ({ children }) => {
       import.meta.env.MODE !== "test" &&
       import.meta.env.VITE_BYPASS_AUTH === "true";
 
-    const PUBLIC_PATHS = isDevPreview ? ["/login", "/register"] : ["/", "/login", "/register"];
+    const PUBLIC_PATHS = isDevPreview
+      ? ["/login", "/register", "/verify-email", "/reset-password"]
+      : ["/", "/login", "/register", "/verify-email", "/reset-password"];
     if (PUBLIC_PATHS.includes(window.location.pathname)) {
       setStatus(STATUS.UNAUTHENTICATED);
       return;

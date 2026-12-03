@@ -45,13 +45,34 @@ describe("apiFetch", () => {
     expect(options.credentials).toBe("include");
   });
 
-  it("triggers registered unauthorized handler on 401", async () => {
+  it("triggers registered unauthorized handler on 401 when refresh fails", async () => {
     const onUnauth = vi.fn();
     registerUnauthorizedHandler(onUnauth);
-    fetch.mockResolvedValueOnce({ status: 401, ok: false });
+    fetch.mockResolvedValue({ status: 401, ok: false });
 
     const res = await apiFetch("/api/auth/me");
     expect(res.status).toBe(401);
     expect(onUnauth).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes access token on 401 and retries request once", async () => {
+    const onUnauth = vi.fn();
+    registerUnauthorizedHandler(onUnauth);
+    fetch
+      .mockResolvedValueOnce({ status: 401, ok: false })
+      .mockResolvedValueOnce({
+        status: 200,
+        ok: true,
+        json: async () => ({ data: { accessToken: "new-token-123" } }),
+      })
+      .mockResolvedValueOnce({
+        status: 200,
+        ok: true,
+        json: async () => ({ data: { id: 1 } }),
+      });
+
+    const res = await apiFetch("/api/auth/me");
+    expect(res.status).toBe(200);
+    expect(onUnauth).not.toHaveBeenCalled();
   });
 });
