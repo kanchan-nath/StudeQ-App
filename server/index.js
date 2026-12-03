@@ -27,7 +27,10 @@ aiQueueEvents(userSocketMap, io)
 io.use((socket, next) => {
     try {
         const rawCookie = socket.handshake.headers.cookie || ""
-        const token = cookie.parse(rawCookie).accessToken
+        const token =
+            socket.handshake.auth?.token ||
+            socket.handshake.headers.authorization?.replace(/^Bearer\s+/i, "") ||
+            cookie.parse(rawCookie).accessToken
 
         if (!token) {
             return next(new Error("Unauthorized: no token"))

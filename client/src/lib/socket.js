@@ -1,13 +1,15 @@
 import { io } from "socket.io-client";
-import BASE_URL from "./api.js";
+import BASE_URL, { getAccessToken } from "./api.js";
 
 let socket = null;
 
 const connectSocket = () => {
   if (socket?.connected) return;
+  const token = getAccessToken();
 
   socket = io(BASE_URL, {
-    withCredentials: true, 
+    withCredentials: true,
+    ...(token ? { auth: { token } } : {}),
   });
 
   socket.on("connect", () => {
