@@ -17,7 +17,7 @@ export const createRealtimeRoomService = ({
 
     const listMyRooms = (userId) => repo.listForUser(userId)
 
-    const createRoom = async ({ userId, name, course = "Organic Chemistry II" }) => {
+    const createRoom = async ({ userId, name, course = "General" }) => {
         const suffix = crypto.randomBytes(3).toString("hex").toUpperCase()
         const roomKey = `room-${suffix.toLowerCase()}`
         const inviteCode = `STQ-${suffix}`

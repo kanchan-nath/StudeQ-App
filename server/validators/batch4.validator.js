@@ -2,7 +2,7 @@ import { z } from "zod"
 
 export const createTimetableSchema = z.object({
     title: z.string().trim().min(1, "Block title is required").max(120),
-    course: z.string().trim().max(80).default("Organic Chemistry II"),
+    course: z.string().trim().max(80).default("General"),
     day: z.enum(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]).default("Mon"),
     time: z.string().trim().max(16).default("09:00"),
     durationMin: z.coerce.number().int().min(10).max(360).default(50),
@@ -19,7 +19,7 @@ export const createExamTaskSchema = z.object({
 
 export const generateExamPlanSchema = z.object({
     examName: z.string().trim().max(120).optional(),
-    course: z.string().trim().max(80).optional().default("Organic Chemistry II"),
+    course: z.string().trim().max(80).optional().default("General"),
     daysRemaining: z.coerce.number().int().min(1).max(60).default(7),
     hoursPerDay: z.coerce.number().min(0.5).max(12).default(2),
     topics: z.array(z.string().trim().min(1)).min(1).max(30),
@@ -35,7 +35,7 @@ export const pinDoiSchema = z.object({
 
 export const createRoomSchema = z.object({
     name: z.string().trim().min(2, "Room name required").max(100),
-    course: z.string().trim().max(80).optional().default("Organic Chemistry II"),
+    course: z.string().trim().max(80).optional().default("General"),
 })
 
 export const sendRoomMessageSchema = z.object({

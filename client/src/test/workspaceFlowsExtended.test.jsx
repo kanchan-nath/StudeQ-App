@@ -10,7 +10,7 @@ function renderAppAt(route) {
   return render(
     <LoaderProvider>
       <UserContext.Provider
-        value={{ user: { id: "u1", name: "Kanchan Nath" }, setUser: vi.fn(), loading: false, status: "success" }}
+        value={{ user: { id: "u1", name: "Trial Task", isTrial: true }, setUser: vi.fn(), loading: false, status: "success" }}
       >
         <MemoryRouter initialEntries={[route]}>
           <App />
@@ -62,10 +62,10 @@ describe("Extended Workspace Flows: Capture, Card Builder, Study Room Chat, Bill
     const msgInput = await screen.findByPlaceholderText(/Share a deck, ask a doubt/i);
     fireEvent.change(msgInput, { target: { value: "Ready for timed Ch.7 drill!" } });
     fireEvent.click(screen.getByLabelText("Send Room Message"));
-    expect(screen.getByText("Ready for timed Ch.7 drill!")).toBeInTheDocument();
+    expect(await screen.findByText("Ready for timed Ch.7 drill!")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Start Group Focus/i }));
-    expect(screen.getByRole("button", { name: /Pause Synced Timer/i })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Pause Synced Timer/i })).toBeInTheDocument();
   });
 
   it("7C Billing toggles INR/USD & Monthly/Yearly and upgrades user plan cleanly", async () => {

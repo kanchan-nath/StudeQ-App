@@ -167,12 +167,16 @@ export const createPlanningService = ({
         const scoredQuizzes = quizzes.filter((q) => typeof q.lastScore === "number")
         const meanQuizScore = scoredQuizzes.length
             ? Math.round(scoredQuizzes.reduce((s, q) => s + q.lastScore, 0) / scoredQuizzes.length)
-            : 90
+            : user?.isTrial
+              ? 90
+              : 0
 
         const totalCards = decks.reduce((s, d) => s + (d.cards?.length || 0), 0)
         const meanRetention = decks.length
-            ? Math.round(decks.reduce((s, d) => s + Number(d.retention || 92), 0) / decks.length)
-            : 92
+            ? Math.round(decks.reduce((s, d) => s + Number(d.retention || 0), 0) / decks.length)
+            : user?.isTrial
+              ? 92
+              : 0
 
         const summary = {
             meanRetention,

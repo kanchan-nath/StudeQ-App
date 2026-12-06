@@ -13,33 +13,31 @@ import {
 import useWorkspace from "../../ContextApi/useWorkspace.js";
 import { parseClozeDeletions } from "../../lib/workspaceEngine.js";
 
-/**
- * Unified Batch 4 Module covering:
- * - 4A: FSRS Due Queue & Decks Hub (/flashcards)
- * - 4B: Flashcard Creation Studio with Cloze [[...]] Brackets (/flashcards/new, /flashcards/create*)
- * - 4C: Distraction-Free 3D Flip FSRS Runner (/flashcards/:id/study, /flashcards/viewer/:id)
- * - 4D: Image Occlusion Mask Editor & Self-Test (/flashcards/occlusion)
- */
 export default function FlashcardsStudioPage({ forceView = null }) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { store, activeCourse, totalDueCards, gradeFlashcard, createDeck } = useWorkspace();
+  const { store, activeCourse, totalDueCards, gradeFlashcard, createDeck, deleteDeck, addOcclusionMask } = useWorkspace();
 
   const [cardIndex, setCardIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
-  // Builder state (4B)
   const [deckTitle, setDeckTitle] = useState("");
   const [cardMode, setCardMode] = useState("cloze");
   const [clozeInput, setClozeInput] = useState(
-    "SN2 reaction proceeds with [[100% Walden inversion]] via [[backside attack]]."
+    store.isTrialMode ? "SN2 reaction proceeds with [[100% Walden inversion]] via [[backside attack]]." : ""
   );
   const [frontInput, setFrontInput] = useState("");
   const [backInput, setBackInput] = useState("");
 
-  // Occlusion state (4D)
-  const [masks, setMasks] = useState(store.occlusionDecks[0]?.masks || []);
+  const activeOcclusion = store.occlusionDecks[0] || null;
+  const [masks, setMasks] = useState(activeOcclusion?.masks || []);
   const [newMaskLabel, setNewMaskLabel] = useState("");
+
+  useEffect(() => {
+    if (activeOcclusion?.masks) {
+      setMasks(activeOcclusion.masks);
+    }
+  }, [activeOcclusion?.id, activeOcclusion?.masks?.length]);
 
   const filteredDecks = useMemo(
     () =>
@@ -81,7 +79,7 @@ export default function FlashcardsStudioPage({ forceView = null }) {
             <div>
               <span className="text-xs font-code-mono text-[#7c3aed]">IMAGE OCCLUSION STUDIO</span>
               <h1 className="font-display-serif text-2xl font-semibold text-[#1c1926]">
-                SN2 Transition State Diagram Masking
+                {activeOcclusion?.title || "Diagram Occlusion Masking"}
               </h1>
             </div>
           </div>
@@ -107,7 +105,7 @@ export default function FlashcardsStudioPage({ forceView = null }) {
 
         <div className="card-paper p-5 space-y-4">
           <p className="text-xs text-[#686274]">
-            Click any violet occlusion box below to reveal or conceal the anatomical / chemical structure.
+            Click any violet occlusion box below to reveal or conceal the structure.
           </p>
           <div className="relative w-full h-72 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] overflow-hidden">
             <svg viewBox="0 0 100 100" className="w-full h-full" preserveAspectRatio="none" aria-hidden="true">
@@ -137,21 +135,23 @@ export default function FlashcardsStudioPage({ forceView = null }) {
           </div>
 
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               if (!newMaskLabel.trim()) return;
-              setMasks((prev) => [
-                ...prev,
-                {
-                  id: `m-${Date.now()}`,
-                  label: newMaskLabel.trim(),
-                  x: 20 + (prev.length * 14) % 55,
-                  y: 66,
-                  w: 22,
-                  h: 16,
-                  revealed: false,
-                },
-              ]);
+              const nextX = 20 + (masks.length * 14) % 55;
+              const saved = await addOcclusionMask({
+                occId: activeOcclusion?.id || null,
+                title: activeOcclusion?.title || "Study Diagram",
+                course: activeCourse,
+                label: newMaskLabel.trim(),
+                x: nextX,
+                y: 66,
+                w: 22,
+                h: 16,
+              });
+              if (saved?.masks) {
+                setMasks(saved.masks);
+              }
               setNewMaskLabel("");
             }}
             className="flex gap-2"
@@ -175,32 +175,35 @@ export default function FlashcardsStudioPage({ forceView = null }) {
   if (isBuilderView) {
     const clozePreview = parseClozeDeletions(clozeInput);
 
-    const handleSave = (e) => {
+    const handleSave = async (e) => {
       e.preventDefault();
+      if (cardMode === "cloze" && !clozeInput.trim()) return;
+      if (cardMode === "manual" && (!frontInput.trim() || !backInput.trim())) return;
+
       const cards =
         cardMode === "cloze"
           ? [
               {
                 front: clozePreview.maskedText,
-                back: clozePreview.clozes.join(" · ") || "Complete cloze target",
+                back: clozePreview.clozes.join(" · ") || clozeInput.trim(),
                 clozeTemplate: clozeInput,
                 topic: "Cloze Recall",
               },
             ]
           : [
               {
-                front: frontInput.trim() || "What triggers Walden inversion?",
-                back: backInput.trim() || "Concerted 180-degree SN2 backside nucleophilic attack.",
+                front: frontInput.trim(),
+                back: backInput.trim(),
                 topic: "Manual Card",
               },
             ];
 
-      const deck = createDeck({
-        title: deckTitle.trim() || "Custom High-Yield Deck",
+      const deck = await createDeck({
+        title: deckTitle.trim() || "Custom Study Deck",
         course: activeCourse,
         cards,
       });
-      navigate(`/flashcards/${deck.id}/study`);
+      if (deck?.id) navigate(`/flashcards/${deck.id}/study`);
     };
 
     return (
@@ -222,7 +225,7 @@ export default function FlashcardsStudioPage({ forceView = null }) {
             type="text"
             value={deckTitle}
             onChange={(e) => setDeckTitle(e.target.value)}
-            placeholder="Deck Title (e.g., Reagents & Mechanisms)"
+            placeholder="Deck Title (e.g., Core Definitions & Formulas)"
             className="w-full px-3.5 py-2.5 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm"
           />
 
@@ -250,11 +253,12 @@ export default function FlashcardsStudioPage({ forceView = null }) {
                 rows={3}
                 value={clozeInput}
                 onChange={(e) => setClozeInput(e.target.value)}
+                placeholder="Type a fact with [[double brackets]] around terms to hide..."
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm"
               />
               <div className="p-4 rounded-xl bg-[#efe9fd]/50 border border-[#d9ccf8] space-y-1">
                 <p className="text-[11px] font-code-mono text-[#5b21b6] uppercase">Live Cloze Preview</p>
-                <p className="text-sm font-medium text-[#1c1926]">{clozePreview.maskedText}</p>
+                <p className="text-sm font-medium text-[#1c1926]">{clozePreview.maskedText || "Enter text above to preview"}</p>
                 <p className="text-xs text-[#059669]">
                   Hidden targets: {clozePreview.clozes.join(", ") || "None"}
                 </p>
@@ -339,7 +343,6 @@ export default function FlashcardsStudioPage({ forceView = null }) {
           </span>
         </div>
 
-        {/* 3D Flip Card */}
         <div className="perspective-1000">
           <div
             onClick={() => setFlipped((f) => !f)}
@@ -397,7 +400,6 @@ export default function FlashcardsStudioPage({ forceView = null }) {
     );
   }
 
-  /* 4A: FSRS Due Queue & Decks Hub */
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -429,34 +431,60 @@ export default function FlashcardsStudioPage({ forceView = null }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filteredDecks.map((deck) => (
-          <div key={deck.id} className="card-paper p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#efe9fd] text-[#5b21b6] font-semibold">
-                  {deck.course}
-                </span>
-                <span className="font-code-mono text-[#7c3aed] font-semibold">
-                  {deck.dueCount} due · {deck.retention}% retention
-                </span>
+      {filteredDecks.length === 0 ? (
+        <div className="card-paper p-8 text-center space-y-3">
+          <p className="font-display-serif text-lg font-semibold text-[#1c1926]">No flashcard decks yet</p>
+          <p className="text-xs text-[#686274]">
+            Create your first Cloze or Q&amp;A deck to start FSRS spaced repetition scheduling.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/flashcards/new")}
+            className="btn-violet px-4 py-2 text-xs inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Create First Deck
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filteredDecks.map((deck) => (
+            <div key={deck.id} className="card-paper p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#efe9fd] text-[#5b21b6] font-semibold">
+                    {deck.course}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-code-mono text-[#7c3aed] font-semibold">
+                      {deck.dueCount} due · {deck.retention}% retention
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => deleteDeck(deck.id)}
+                      className="text-[11px] font-code-mono text-rose-600 hover:underline"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+                <h2 className="font-display-serif text-lg font-semibold text-[#1c1926]">
+                  {deck.title}
+                </h2>
+                <p className="text-xs text-[#686274]">{deck.cards.length} cards in deck</p>
               </div>
-              <h2 className="font-display-serif text-lg font-semibold text-[#1c1926]">
-                {deck.title}
-              </h2>
-              <p className="text-xs text-[#686274]">{deck.cards.length} cards in deck</p>
+              <button
+                type="button"
+                onClick={() => navigate(`/flashcards/${deck.id}/study`)}
+                className="btn-violet py-2.5 px-4 text-xs inline-flex items-center justify-center gap-1.5"
+              >
+                <Layers className="w-4 h-4" />
+                Study Due Queue →
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate(`/flashcards/${deck.id}/study`)}
-              className="btn-violet py-2.5 px-4 text-xs inline-flex items-center justify-center gap-1.5"
-            >
-              <Layers className="w-4 h-4" />
-              Study Due Queue →
-            </button>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

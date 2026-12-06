@@ -243,16 +243,19 @@ export default function QuizzesStudioPage({ forceView = null }) {
     );
   }
 
-  const handleLaunchCustom = (e) => {
+  const handleLaunchCustom = async (e) => {
     e.preventDefault();
-    const quiz = addCustomQuiz({
+    const quiz = await addCustomQuiz({
       title: newTitle.trim() || "Adaptive Bloom Practice Set",
+      topic: newTitle.trim() || "Core Concepts",
       course: activeCourse,
       questionCount,
       difficulty: bloomLevel,
     });
-    setNewTitle("");
-    navigate(`/quizzes/${quiz.id}/run`);
+    if (quiz?.id) {
+      setNewTitle("");
+      navigate(`/quizzes/${quiz.id}/run`);
+    }
   };
 
   /* 5A: Adaptive Quiz Configurator & Library */
@@ -312,42 +315,51 @@ export default function QuizzesStudioPage({ forceView = null }) {
         </div>
       </form>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filteredQuizzes.map((quiz) => (
-          <div key={quiz.id} className="card-paper p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#ecfdf5] text-[#059669] font-semibold">
-                  {quiz.course}
-                </span>
-                <span className="font-code-mono text-[#686274]">
-                  {quiz.questions.length} Qs · {quiz.lastScore !== null ? `${quiz.lastScore}% best` : "New"}
-                </span>
+      {filteredQuizzes.length === 0 ? (
+        <div className="card-paper p-8 text-center space-y-2">
+          <p className="font-display-serif text-lg font-semibold text-[#1c1926]">No quizzes yet</p>
+          <p className="text-xs text-[#686274]">
+            Enter a topic above and click &ldquo;Launch Exam&rdquo; to generate an adaptive Bloom-leveled quiz from the server.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filteredQuizzes.map((quiz) => (
+            <div key={quiz.id} className="card-paper p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#ecfdf5] text-[#059669] font-semibold">
+                    {quiz.course}
+                  </span>
+                  <span className="font-code-mono text-[#686274]">
+                    {quiz.questions.length} Qs · {quiz.lastScore !== null ? `${quiz.lastScore}% best` : "New"}
+                  </span>
+                </div>
+                <h3 className="font-display-serif text-lg font-semibold text-[#1c1926]">
+                  {quiz.title}
+                </h3>
               </div>
-              <h3 className="font-display-serif text-lg font-semibold text-[#1c1926]">
-                {quiz.title}
-              </h3>
+              <div className="flex gap-2 pt-3 border-t border-[#e9e4d9]">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/quizzes/${quiz.id}/run`)}
+                  className="flex-1 btn-violet py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5"
+                >
+                  <HelpCircle className="w-3.5 h-3.5" />
+                  Start Simulator
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/quizzes/${quiz.id}/results`)}
+                  className="py-2 px-3 rounded-xl bg-[#f3efe6] text-xs font-semibold text-[#1c1926]"
+                >
+                  Diagnostics
+                </button>
+              </div>
             </div>
-            <div className="flex gap-2 pt-3 border-t border-[#e9e4d9]">
-              <button
-                type="button"
-                onClick={() => navigate(`/quizzes/${quiz.id}/run`)}
-                className="flex-1 btn-violet py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5"
-              >
-                <HelpCircle className="w-3.5 h-3.5" />
-                Start Simulator
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate(`/quizzes/${quiz.id}/results`)}
-                className="py-2 px-3 rounded-xl bg-[#f3efe6] text-xs font-semibold text-[#1c1926]"
-              >
-                Diagnostics
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

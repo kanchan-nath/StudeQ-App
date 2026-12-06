@@ -2,7 +2,7 @@ import { z } from "zod"
 
 export const createManualNoteSchema = z.object({
     title: z.string().trim().min(1, "Title is required").max(160),
-    course: z.string().trim().max(80).default("Organic Chemistry II"),
+    course: z.string().trim().max(80).default("General"),
     summary: z.string().trim().max(1000).optional().default(""),
     content: z.string().trim().max(80000).optional().default(""),
     cues: z.array(z.string().trim()).optional().default([]),
@@ -27,7 +27,7 @@ export const togglePinSchema = z.object({
 
 export const ragUploadBodySchema = z.object({
     title: z.string().trim().max(160).optional(),
-    course: z.string().trim().max(80).default("Organic Chemistry II"),
+    course: z.string().trim().max(80).default("General"),
     rawText: z.string().trim().max(120000).optional(),
 })
 
@@ -40,7 +40,7 @@ export const generatePodcastSchema = z.object({
     docId: z.string().trim().optional(),
     noteId: z.string().trim().optional(),
     topic: z.string().trim().max(200).optional(),
-    course: z.string().trim().max(80).default("Organic Chemistry II"),
+    course: z.string().trim().max(80).default("General"),
 })
 
 export const interruptPodcastSchema = z.object({

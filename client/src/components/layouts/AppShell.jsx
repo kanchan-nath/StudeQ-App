@@ -121,13 +121,15 @@ export default function AppShell() {
     return "Dashboard";
   }, [location.pathname]);
 
-  const userName = user?.name || "Kanchan";
-  const initials = userName
-    .split(" ")
-    .map((s) => s[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const userName = user?.name || "Student";
+  const initials =
+    userName
+      .split(" ")
+      .filter(Boolean)
+      .map((s) => s[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "ST";
 
   const handleLogout = async () => {
     disConnectSocket?.();

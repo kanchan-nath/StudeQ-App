@@ -34,6 +34,7 @@ model User {
   referralCode  String?             @unique
   referredById  Int?
   emailVerified Boolean             @default(false)
+  isTrial       Boolean             @default(false)
   onboardingGoal String?
   dailyMinutes  Int                 @default(45)
   preferredFormat String            @default("cornell")

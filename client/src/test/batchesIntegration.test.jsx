@@ -10,7 +10,7 @@ function renderAppAt(route) {
   return render(
     <LoaderProvider>
       <UserContext.Provider
-        value={{ user: { id: "u1", name: "Kanchan Nath" }, setUser: vi.fn(), loading: false, status: "success" }}
+        value={{ user: { id: "u1", name: "Trial Task", isTrial: true }, setUser: vi.fn(), loading: false, status: "success" }}
       >
         <MemoryRouter initialEntries={[route]}>
           <App />
@@ -79,7 +79,7 @@ describe("Integration Flow Suite: Batches 1 through 8 End-to-End", () => {
     const askInput = screen.getByPlaceholderText(/Interrupt hosts/i);
     fireEvent.change(askInput, { target: { value: "Why DMSO over water?" } });
     fireEvent.click(screen.getByRole("button", { name: /Ask Host/i }));
-    expect(screen.getByText(/Why DMSO over water\?/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Why DMSO over water\?/i)).toBeInTheDocument();
   });
 
   it("Batch 4 (FSRS Flashcards & Image Occlusion): flips card, grades Good, and toggles occlusion mask", async () => {
@@ -118,7 +118,7 @@ describe("Integration Flow Suite: Batches 1 through 8 End-to-End", () => {
 
     renderAppAt("/exam-plan");
     fireEvent.click(await screen.findByRole("button", { name: /Generate AI Study Plan/i }));
-    expect(screen.getByText(/Day 1/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Day 1/i)).length).toBeGreaterThanOrEqual(1);
 
     renderAppAt("/analytics");
     expect(await screen.findByText(/DOI Citation Search/i)).toBeInTheDocument();

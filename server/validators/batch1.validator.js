@@ -32,7 +32,7 @@ export const captureSynthesizeSchema = z.object({
     title: z.string().trim().max(140).optional(),
     rawText: z.string().trim().max(80000).optional(),
     sourceUrl: z.string().trim().url().optional(),
-    course: z.string().trim().max(80).default("Organic Chemistry II"),
+    course: z.string().trim().max(80).default("General"),
 })
 
 export const searchQuerySchema = z.object({

@@ -4,7 +4,7 @@ const timetableEventSchema = new mongoose.Schema(
     {
         userId: { type: Number, required: true, index: true },
         title: { type: String, required: true, trim: true },
-        course: { type: String, default: "Organic Chemistry II" },
+        course: { type: String, default: "General" },
         day: { type: String, enum: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], default: "Mon" },
         time: { type: String, default: "09:00" },
         durationMin: { type: Number, default: 50 },
@@ -30,7 +30,7 @@ const examPlanSchema = new mongoose.Schema(
     {
         userId: { type: Number, required: true, unique: true, index: true },
         examName: { type: String, default: "Midterm & Final Prep" },
-        course: { type: String, default: "Organic Chemistry II" },
+        course: { type: String, default: "General" },
         daysRemaining: { type: Number, default: 14 },
         targetScore: { type: Number, default: 90 },
         tasks: { type: [examTaskSchema], default: [] },
@@ -68,7 +68,7 @@ const roomTranscriptSchema = new mongoose.Schema(
     {
         roomKey: { type: String, required: true, unique: true, index: true },
         name: { type: String, required: true },
-        course: { type: String, default: "Organic Chemistry II" },
+        course: { type: String, default: "General" },
         inviteCode: { type: String, required: true, unique: true },
         createdById: { type: Number, required: true },
         memberIds: { type: [Number], default: [] },

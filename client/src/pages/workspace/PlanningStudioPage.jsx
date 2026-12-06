@@ -10,28 +10,25 @@ import {
   Search,
   Sparkles,
   BookMarked,
+  Trash2,
 } from "lucide-react";
 import useWorkspace from "../../ContextApi/useWorkspace.js";
 import {
   generateIcsCalendar,
   calculateExamReadiness,
-  generateExamDayPlan,
 } from "../../lib/workspaceEngine.js";
 
-/**
- * Unified Batch 6 Module covering:
- * - 6A: Study Timetable & .ics Export Hub (/timetable, /time-table)
- * - 6B: AI Exam Plan Generator & Syllabus Tasks (/exam-plan, /event-scheduling/*)
- * - 6C: Mastery Analytics & Academic DOI Search (/analytics)
- */
 export default function PlanningStudioPage({ activeSection = "timetable" }) {
   const navigate = useNavigate();
   const {
     store,
     activeCourse,
     addTimetableEvent,
+    deleteTimetableEvent,
     toggleExamTask,
     addExamTask,
+    generateAiExamPlan,
+    searchAcademicDois,
     togglePinDoi,
     toggleTimer,
   } = useWorkspace();
@@ -42,12 +39,17 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
   const [icsPreviewOpen, setIcsPreviewOpen] = useState(false);
 
   const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [generatedDays, setGeneratedDays] = useState([]);
+  const [planTopicsInput, setPlanTopicsInput] = useState("");
   const [doiQuery, setDoiQuery] = useState("");
 
+  const examTasks = store.examPlan?.tasks || [];
+  const generatedDays = store.examPlan?.generatedDays || [];
   const readiness = useMemo(
-    () => calculateExamReadiness(store.examPlan?.tasks, store.examPlan?.daysRemaining),
-    [store.examPlan]
+    () =>
+      examTasks.length
+        ? store.examPlan?.readiness ?? calculateExamReadiness(examTasks, store.examPlan?.daysRemaining || 14)
+        : 0,
+    [store.examPlan, examTasks]
   );
 
   const icsString = useMemo(
@@ -80,6 +82,27 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
   };
 
   if (activeSection === "exam-plan") {
+    const handleGeneratePlan = async () => {
+      const parsedTopics = planTopicsInput
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const fallbackTopics = examTasks.map((t) => t.title).slice(0, 6);
+      const topics = parsedTopics.length
+        ? parsedTopics
+        : fallbackTopics.length
+          ? fallbackTopics
+          : ["Core Foundations", "Key Mechanisms", "Practice Problems", "Timed Mock Exam"];
+
+      await generateAiExamPlan({
+        examName: store.examPlan?.examName || "Upcoming Exam Plan",
+        course: activeCourse,
+        daysRemaining: store.examPlan?.daysRemaining || 7,
+        hoursPerDay: 2.5,
+        topics,
+      });
+    };
+
     return (
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -88,26 +111,29 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
               AI Exam Plan &amp; <span className="italic text-[#7c3aed]">Syllabus Tasks</span>
             </h1>
             <p className="text-sm text-[#686274]">
-              {store.examPlan.examName} · {store.examPlan.daysRemaining} days remaining
+              {store.examPlan?.examName || "Create your exam roadmap"} ·{" "}
+              {store.examPlan?.daysRemaining ? `${store.examPlan.daysRemaining} days remaining` : "No exam date set yet"}
             </p>
           </div>
 
           <button
             type="button"
-            onClick={() =>
-              setGeneratedDays(
-                generateExamDayPlan(
-                  ["SN1 vs SN2 Kinetics", "Solvent Effects", "E1/E2 Eliminations", "IR & NMR Spectroscopy"],
-                  5,
-                  2.5
-                )
-              )
-            }
+            onClick={handleGeneratePlan}
             className="btn-violet px-4 py-2 text-xs inline-flex items-center gap-1.5"
           >
             <Sparkles className="w-4 h-4" />
             Generate AI Study Plan
           </button>
+        </div>
+
+        <div className="card-paper p-4">
+          <input
+            type="text"
+            value={planTopicsInput}
+            onChange={(e) => setPlanTopicsInput(e.target.value)}
+            placeholder="Optional comma-separated exam topics (e.g., Sorting Algorithms, Graphs, Dynamic Programming)..."
+            className="w-full px-3.5 py-2 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm"
+          />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -125,34 +151,40 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
               <div className="h-full bg-[#7c3aed] transition-all" style={{ width: `${readiness}%` }} />
             </div>
 
-            <div className="space-y-2">
-              {store.examPlan.tasks.map((task) => (
-                <button
-                  key={task.id}
-                  type="button"
-                  onClick={() => toggleExamTask(task.id)}
-                  className="w-full p-3 rounded-xl bg-[#fbfaf6] border border-[#e9e4d9] flex items-center justify-between gap-3 text-left"
-                >
-                  <span className="flex items-center gap-2.5 text-sm">
-                    {task.done ? (
-                      <CheckSquare className="w-4 h-4 text-[#059669] shrink-0" />
-                    ) : (
-                      <Square className="w-4 h-4 text-[#686274] shrink-0" />
-                    )}
-                    <span className={task.done ? "line-through text-[#686274]" : "text-[#1c1926] font-medium"}>
-                      {task.title}
+            {examTasks.length === 0 ? (
+              <p className="text-xs text-[#686274] py-4 text-center">
+                No syllabus tasks yet. Add your first milestone below.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {examTasks.map((task) => (
+                  <button
+                    key={task.id}
+                    type="button"
+                    onClick={() => toggleExamTask(task.id)}
+                    className="w-full p-3 rounded-xl bg-[#fbfaf6] border border-[#e9e4d9] flex items-center justify-between gap-3 text-left"
+                  >
+                    <span className="flex items-center gap-2.5 text-sm">
+                      {task.done ? (
+                        <CheckSquare className="w-4 h-4 text-[#059669] shrink-0" />
+                      ) : (
+                        <Square className="w-4 h-4 text-[#686274] shrink-0" />
+                      )}
+                      <span className={task.done ? "line-through text-[#686274]" : "text-[#1c1926] font-medium"}>
+                        {task.title}
+                      </span>
                     </span>
-                  </span>
-                  <span className="text-xs font-code-mono text-[#686274]">{task.due}</span>
-                </button>
-              ))}
-            </div>
+                    <span className="text-xs font-code-mono text-[#686274]">{task.due}</span>
+                  </button>
+                ))}
+              </div>
+            )}
 
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 if (!newTaskTitle.trim()) return;
-                addExamTask(newTaskTitle);
+                await addExamTask(newTaskTitle);
                 setNewTaskTitle("");
               }}
               className="flex gap-2 pt-2"
@@ -186,7 +218,7 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
                       <span>Day {d.day} · {d.focusMode}</span>
                       <span className="font-code-mono text-[#5b21b6]">{d.allocatedHours}h</span>
                     </div>
-                    <p className="text-[#3e3a47]">{d.topics.join(" · ")}</p>
+                    <p className="text-[#3e3a47]">{(d.topics || []).join(" · ")}</p>
                   </div>
                 ))}
               </div>
@@ -198,6 +230,9 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
   }
 
   if (activeSection === "analytics") {
+    const meanRetention = store.analytics?.meanRetention ?? 0;
+    const cardsStabilized = store.analytics?.cardsStabilized ?? 0;
+
     return (
       <div className="space-y-6">
         <div>
@@ -211,9 +246,24 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {[
-            { label: "Mean Retention", val: "92%", sub: "+6% vs last week", cls: "text-[#059669]" },
-            { label: "Cards Stabilized", val: "148", sub: "SM-2 / FSRS v4", cls: "text-[#7c3aed]" },
-            { label: "XP Mastery", val: `${store.xp}`, sub: `Level ${store.level} Scholar`, cls: "text-[#1c1926]" },
+            {
+              label: "Mean Retention",
+              val: `${meanRetention}%`,
+              sub: store.decks.length ? `Across ${store.decks.length} deck(s)` : "No reviews logged yet",
+              cls: "text-[#059669]",
+            },
+            {
+              label: "Cards Stabilized",
+              val: `${cardsStabilized}`,
+              sub: "SM-2 / FSRS v4",
+              cls: "text-[#7c3aed]",
+            },
+            {
+              label: "XP Mastery",
+              val: `${store.xp}`,
+              sub: `Level ${store.level} Scholar`,
+              cls: "text-[#1c1926]",
+            },
           ].map((stat) => (
             <div key={stat.label} className="card-paper p-5 space-y-1">
               <p className="text-xs font-code-mono uppercase text-[#686274]">{stat.label}</p>
@@ -228,57 +278,73 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
             <h2 className="font-display-serif text-lg font-semibold text-[#1c1926]">
               Academic Citation &amp; DOI Lookup
             </h2>
-            <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-[#686274] absolute left-3 top-2.5" />
-              <input
-                type="search"
-                value={doiQuery}
-                onChange={(e) => setDoiQuery(e.target.value)}
-                placeholder="Search DOI or paper title..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-xs"
-              />
-            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await searchAcademicDois(doiQuery);
+              }}
+              className="flex gap-2 w-full sm:w-auto"
+            >
+              <div className="relative flex-1 sm:w-72">
+                <Search className="w-4 h-4 text-[#686274] absolute left-3 top-2.5" />
+                <input
+                  type="search"
+                  value={doiQuery}
+                  onChange={(e) => setDoiQuery(e.target.value)}
+                  placeholder="Search DOI or paper title..."
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-xs"
+                />
+              </div>
+              <button type="submit" className="px-3 py-2 rounded-xl bg-[#efe9fd] text-[#5b21b6] text-xs font-semibold">
+                Search
+              </button>
+            </form>
           </div>
 
-          <div className="space-y-3">
-            {filteredDois.map((paper) => (
-              <div key={paper.doi} className="p-4 rounded-xl bg-[#fbfaf6] border border-[#e9e4d9] flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-1 max-w-xl">
-                  <p className="text-sm font-semibold text-[#1c1926]">{paper.title}</p>
-                  <p className="text-xs font-code-mono text-[#686274]">
-                    {paper.journal} ({paper.year}) · DOI: {paper.doi} · {paper.citationsCount} citations
-                  </p>
+          {filteredDois.length === 0 ? (
+            <p className="text-xs text-[#686274] py-4 text-center">
+              No saved citations yet. Search Crossref/OpenAlex DOIs above to pin papers to your RAG workspace.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {filteredDois.map((paper) => (
+                <div key={paper.doi} className="p-4 rounded-xl bg-[#fbfaf6] border border-[#e9e4d9] flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1 max-w-xl">
+                    <p className="text-sm font-semibold text-[#1c1926]">{paper.title}</p>
+                    <p className="text-xs font-code-mono text-[#686274]">
+                      {paper.journal} ({paper.year}) · DOI: {paper.doi} · {paper.citationsCount} citations
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => togglePinDoi(paper)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 ${
+                        paper.pinned
+                          ? "bg-[#7c3aed] text-white"
+                          : "bg-[#efe9fd] text-[#5b21b6]"
+                      }`}
+                    >
+                      <BookMarked className="w-3.5 h-3.5" />
+                      {paper.pinned ? "Pinned to RAG" : "Pin to RAG"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate("/rag")}
+                      className="px-3 py-1.5 rounded-xl bg-white border border-[#e9e4d9] text-xs font-semibold"
+                    >
+                      Open RAG
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => togglePinDoi(paper.doi)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 ${
-                      paper.pinned
-                        ? "bg-[#7c3aed] text-white"
-                        : "bg-[#efe9fd] text-[#5b21b6]"
-                    }`}
-                  >
-                    <BookMarked className="w-3.5 h-3.5" />
-                    {paper.pinned ? "Pinned to RAG" : "Pin to RAG"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate("/rag")}
-                    className="px-3 py-1.5 rounded-xl bg-white border border-[#e9e4d9] text-xs font-semibold"
-                  >
-                    Open RAG
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     );
   }
 
-  /* 6A: Study Timetable & .ics Export Hub */
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -312,12 +378,12 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
       </div>
 
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           if (!evTitle.trim()) return;
-          addTimetableEvent({
+          await addTimetableEvent({
             title: evTitle.trim(),
-            course: activeCourse === "All Courses" ? "Organic Chemistry II" : activeCourse,
+            course: activeCourse,
             day: evDay,
             time: evTime,
             durationMin: 45,
@@ -347,23 +413,42 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
         </button>
       </form>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {store.timetableEvents.map((ev) => (
-          <div key={ev.id} className="card-paper p-5 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="px-2.5 py-0.5 rounded-full bg-[#efe9fd] text-[#5b21b6] font-code-mono font-semibold">
-                {ev.day} · {ev.time}
-              </span>
-              <span className="text-[#686274] font-code-mono">{ev.durationMin}m</span>
+      {store.timetableEvents.length === 0 ? (
+        <div className="card-paper p-8 text-center space-y-2">
+          <p className="font-display-serif text-lg font-semibold text-[#1c1926]">No study blocks scheduled yet</p>
+          <p className="text-xs text-[#686274]">
+            Add your first study block above to build your weekly timetable and export to .ics.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {store.timetableEvents.map((ev) => (
+            <div key={ev.id} className="card-paper p-5 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#efe9fd] text-[#5b21b6] font-code-mono font-semibold">
+                  {ev.day} · {ev.time}
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[#686274] font-code-mono">{ev.durationMin}m</span>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${ev.title}`}
+                    onClick={() => deleteTimetableEvent(ev.id)}
+                    className="text-rose-500 hover:text-rose-700"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+              <h2 className="font-display-serif text-base font-semibold text-[#1c1926]">{ev.title}</h2>
+              <p className="text-xs text-[#686274] flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5" />
+                {ev.course}
+              </p>
             </div>
-            <h2 className="font-display-serif text-base font-semibold text-[#1c1926]">{ev.title}</h2>
-            <p className="text-xs text-[#686274] flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5" />
-              {ev.course}
-            </p>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {icsPreviewOpen && (
         <pre

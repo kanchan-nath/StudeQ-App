@@ -1,18 +1,39 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import WorkspaceContext from "./WorkspaceContext.js";
+import useUser from "./useUser.js";
 import {
   loadWorkspaceStore,
   saveWorkspaceStore,
   createInitialWorkspaceStore,
+  createEmptyWorkspaceStore,
+  hydrateWorkspaceFromServer,
   syncWithServerOrLocal,
   applyCardGradeToStore,
+  normalizeNote,
+  normalizeDeck,
+  normalizeOcclusion,
+  normalizeQuiz,
+  normalizeRagDoc,
+  normalizePodcast,
+  normalizeTimetableEvent,
+  normalizeExamPlan,
+  normalizeRoom,
+  normalizeDoi,
 } from "../lib/workspaceApi.js";
-import { scoreQuizSubmission } from "../lib/workspaceEngine.js";
+import { apiFetch } from "../lib/api.js";
+import { scoreQuizSubmission, generateExamDayPlan } from "../lib/workspaceEngine.js";
 
 const DEFAULT_FOCUS_SECONDS = 25 * 60;
 
 export default function WorkspaceProvider({ children, initialStore = null }) {
-  const [store, setStore] = useState(() => initialStore || loadWorkspaceStore());
+  const userCtx = useUser();
+  const user = userCtx?.user || null;
+  const isTrialUser = Boolean(user?.isTrial);
+
+  const [store, setStore] = useState(() => {
+    if (initialStore) return initialStore;
+    return loadWorkspaceStore(isTrialUser, user);
+  });
   const [activeCourse, setActiveCourse] = useState("All Courses");
   const [captureOpen, setCaptureOpen] = useState(false);
   const [paywallState, setPaywallState] = useState({ open: false, reason: "" });
@@ -23,8 +44,51 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   const [lastQuizResult, setLastQuizResult] = useState(null);
   const synthesisTimerRef = useRef(null);
 
+  const refreshWorkspace = useCallback(async () => {
+    if (initialStore) return;
+    if (!user) {
+      setStore(createEmptyWorkspaceStore(null));
+      return;
+    }
+    if (user.isTrial) {
+      setStore(loadWorkspaceStore(true, user));
+      return;
+    }
+    setStore((prev) => ({
+      ...(prev.isTrialMode ? createEmptyWorkspaceStore(user) : prev),
+      isTrialMode: false,
+      hydrating: true,
+    }));
+    const hydrated = await hydrateWorkspaceFromServer(user);
+    setStore(hydrated);
+  }, [user, initialStore]);
+
+  // Hydrate cleanly whenever authenticated user changes
   useEffect(() => {
-    saveWorkspaceStore(store);
+    if (initialStore) return;
+    let active = true;
+    if (!user) {
+      setStore(createEmptyWorkspaceStore(null));
+      setActiveCourse("All Courses");
+      return undefined;
+    }
+    if (user.isTrial) {
+      setStore(loadWorkspaceStore(true, user));
+      return undefined;
+    }
+    setStore({ ...createEmptyWorkspaceStore(user), hydrating: true });
+    hydrateWorkspaceFromServer(user).then((hydrated) => {
+      if (active) setStore(hydrated);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, user?.isTrial, initialStore]);
+
+  useEffect(() => {
+    if (store?.isTrialMode) {
+      saveWorkspaceStore(store);
+    }
   }, [store]);
 
   useEffect(() => {
@@ -72,15 +136,27 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     setTimerSeconds(DEFAULT_FOCUS_SECONDS);
   }, []);
 
+  const resolveCourse = useCallback(
+    (course) => {
+      if (course && course !== "All Courses") return course;
+      if (store.preferences?.courses?.length) return store.preferences.courses[0];
+      return "General";
+    },
+    [store.preferences?.courses]
+  );
+
+  // --- Section 1: Dashboard & Universal Capture ---
   const synthesizeMaterial = useCallback(
-    async ({ sourceType = "PDF", title = "", rawText = "", course = "Organic Chemistry II" }) => {
+    async ({ sourceType = "PDF", title = "", rawText = "", course = "All Courses" }) => {
+      const targetCourse = resolveCourse(course);
       if (
+        store.isTrialMode &&
         store.quota.planId === "free" &&
         store.quota.quizzesUsed >= store.quota.quizzesLimit
       ) {
         setPaywallState({
           open: true,
-          reason: `Free Tier monthly limit reached (${store.quota.quizzesUsed}/${store.quota.quizzesLimit} syntheses used). Upgrade to unlock unlimited AI generation.`,
+          reason: `Free Tier limit reached (${store.quota.quizzesUsed}/${store.quota.quizzesLimit} syntheses used). Upgrade to unlock unlimited AI generation.`,
         });
         return { blockedByQuota: true };
       }
@@ -92,63 +168,56 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       setSynthesisJob({
         title: cleanTitle,
         sourceType,
-        course,
+        course: targetCourse,
         stage: 1,
         progress: 28,
         background: false,
       });
 
-      const createdNoteId = `note-${Date.now()}`;
-      const finishSynthesis = () => {
-        setStore((prev) => ({
-          ...prev,
-          xp: prev.xp + 30,
-          quota: {
-            ...prev.quota,
-            quizzesUsed: prev.quota.quizzesUsed + 1,
+      const localNoteId = `note-${Date.now()}`;
+      const localNote = {
+        id: localNoteId,
+        title: cleanTitle,
+        course: targetCourse,
+        updatedAt: "Just now",
+        retentionScore: 95,
+        isPinned: false,
+        summary:
+          rawText.trim() ||
+          `AI-synthesized ${sourceType} study guide with Cornell cues, bionic highlights, and linked recall questions.`,
+        cues: [`Core thesis of ${cleanTitle}?`, "Key mechanisms & exceptions?"],
+        sections: [
+          {
+            heading: "Synthesized Overview",
+            body:
+              rawText.trim() ||
+              `${cleanTitle} organized for high-yield active recall with grounded evidence chips.`,
+            highlight: cleanTitle.split(" ")[0] || "Overview",
           },
-          notes: [
-            {
-              id: createdNoteId,
-              title: cleanTitle,
-              course: course === "All Courses" ? "Organic Chemistry II" : course,
-              updatedAt: "Just now",
-              retentionScore: 95,
-              summary:
-                rawText.trim() ||
-                `AI-synthesized ${sourceType} study guide with Cornell cues, bionic highlights, and linked recall questions.`,
-              cues: [`Core thesis of ${cleanTitle}?`, "Key mechanisms & exceptions?"],
-              sections: [
-                {
-                  heading: "Synthesized Overview",
-                  body:
-                    rawText.trim() ||
-                    `${cleanTitle} organized for high-yield active recall with grounded evidence chips.`,
-                  highlight: cleanTitle.split(" ")[0] || "Overview",
-                },
-              ],
-              keyTakeaway: `${cleanTitle} ready for active recall and FSRS scheduling.`,
-              mindMap: {
-                center: cleanTitle,
-                nodes: [
-                  { id: "n-a", label: "Core Principle", branch: "Foundation", detail: "Primary concept extracted automatically." },
-                  { id: "n-b", label: "Exam Trap", branch: "Remediation", detail: "Watch boundary conditions and rate limits." },
-                ],
-              },
-            },
-            ...prev.notes,
+        ],
+        keyTakeaway: `${cleanTitle} ready for active recall and FSRS scheduling.`,
+        mindMap: {
+          center: cleanTitle,
+          nodes: [
+            { id: "n-a", label: "Core Principle", branch: "Foundation", detail: "Primary concept extracted automatically." },
+            { id: "n-b", label: "Exam Trap", branch: "Remediation", detail: "Watch boundary conditions and rate limits." },
           ],
-        }));
-        setSynthesisJob(null);
+        },
       };
 
       const res = await syncWithServerOrLocal(
-        "/api/notes",
+        "/api/capture/synthesize",
         {
           method: "POST",
-          body: JSON.stringify({ title: cleanTitle, sourceType, content: rawText, course }),
+          body: JSON.stringify({
+            title: cleanTitle,
+            sourceType,
+            rawText: rawText.trim() || cleanTitle,
+            course: targetCourse,
+          }),
         },
-        () => ({ id: createdNoteId })
+        () => ({ note: localNote }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
 
       if (res.quotaExceeded) {
@@ -157,189 +226,886 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         return { blockedByQuota: true };
       }
 
-      await new Promise((resolve) => {
-        synthesisTimerRef.current = setTimeout(() => {
-          finishSynthesis();
-          resolve();
-        }, 450);
-      });
+      if (!res.ok) {
+        setSynthesisJob(null);
+        setErrorState({ code: res.status || "ERROR", title: "Synthesis Failed", message: res.message });
+        return { error: res.message };
+      }
 
-      return { id: createdNoteId };
+      const normalized = res.fromServer
+        ? normalizeNote(res.data?.note || res.data)
+        : localNote;
+
+      const applyNote = () => {
+        setStore((prev) => ({
+          ...prev,
+          xp: prev.xp + 30,
+          quota: {
+            ...prev.quota,
+            quizzesUsed: prev.quota.quizzesUsed + 1,
+          },
+          notes: [normalized, ...prev.notes.filter((n) => n.id !== normalized.id)],
+        }));
+        setSynthesisJob(null);
+      };
+
+      if (res.fromServer) {
+        applyNote();
+      } else {
+        await new Promise((resolve) => {
+          synthesisTimerRef.current = setTimeout(() => {
+            applyNote();
+            resolve();
+          }, 300);
+        });
+      }
+
+      return { id: normalized.id, note: normalized };
     },
-    [store.quota]
+    [store.isTrialMode, store.quota, resolveCourse, initialStore]
   );
 
-  const gradeFlashcard = useCallback((deckId, cardId, rating) => {
-    setStore((prev) => applyCardGradeToStore(prev, deckId, cardId, rating));
-  }, []);
+  // --- Section 2: Notes & Mind Maps ---
+  const togglePinNote = useCallback(
+    async (noteId) => {
+      const target = store.notes.find((n) => n.id === noteId);
+      if (!target) return;
+      const nextPinned = !target.isPinned;
 
-  const createDeck = useCallback(({ title, course, cards }) => {
-    const newDeck = {
-      id: `deck-${Date.now()}`,
-      title,
-      course: course === "All Courses" ? "Organic Chemistry II" : course,
-      dueCount: cards.length,
-      retention: 100,
-      cards: cards.map((c, idx) => ({
-        id: `fc-new-${Date.now()}-${idx}`,
-        front: c.front,
-        back: c.back,
-        clozeTemplate: c.clozeTemplate || "",
-        topic: c.topic || "Custom",
-        intervalDays: 0,
-        easeFactor: 2.5,
-        reps: 0,
-        lapses: 0,
-        dueNow: true,
-      })),
-    };
-    setStore((prev) => ({ ...prev, decks: [newDeck, ...prev.decks] }));
-    return newDeck;
-  }, []);
+      const res = await syncWithServerOrLocal(
+        `/api/notes/${noteId}/pin`,
+        { method: "PATCH", body: JSON.stringify({ isPinned: nextPinned }) },
+        () => ({ ...target, isPinned: nextPinned }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return;
+      const updated = res.fromServer ? normalizeNote(res.data) : { ...target, isPinned: nextPinned };
+      setStore((prev) => ({
+        ...prev,
+        notes: prev.notes.map((n) => (n.id === noteId ? updated : n)),
+      }));
+    },
+    [store.notes, store.isTrialMode, initialStore]
+  );
 
-  const createQuizAndSubmit = useCallback((quizId, answers) => {
-    const quiz = store.quizzes.find((q) => q.id === quizId) || store.quizzes[0];
-    if (!quiz) return null;
-    const summary = scoreQuizSubmission(quiz.questions, answers);
-    setLastQuizResult({ quizId: quiz.id, title: quiz.title, ...summary });
-    setStore((prev) => ({
-      ...prev,
-      xp: prev.xp + 40,
-      quizzes: prev.quizzes.map((q) =>
-        q.id === quiz.id ? { ...q, lastScore: summary.percentage } : q
-      ),
-    }));
-    return summary;
-  }, [store.quizzes]);
+  const deleteNote = useCallback(
+    async (noteId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/notes/${noteId}`,
+        { method: "DELETE" },
+        () => ({}),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return false;
+      setStore((prev) => ({
+        ...prev,
+        notes: prev.notes.filter((n) => n.id !== noteId),
+      }));
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
 
-  const addCustomQuiz = useCallback(({ title, course, questionCount = 3, difficulty = "Apply" }) => {
-    const templateQuestions = store.quizzes[0]?.questions || [];
-    const newQuiz = {
-      id: `quiz-${Date.now()}`,
-      title: title || "Custom Adaptive Quiz",
-      course: course === "All Courses" ? "Organic Chemistry II" : course,
-      durationMinutes: Number(questionCount) * 2,
-      lastScore: null,
-      questions: templateQuestions.slice(0, Math.min(templateQuestions.length, Number(questionCount) || 3)).map((q, i) => ({
-        ...q,
-        id: `q-${Date.now()}-${i}`,
-        bloomLevel: difficulty,
-      })),
-    };
-    setStore((prev) => ({ ...prev, quizzes: [newQuiz, ...prev.quizzes] }));
-    return newQuiz;
-  }, [store.quizzes]);
+  const generateNoteMindMap = useCallback(
+    async (noteId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/notes/${noteId}/mindmap`,
+        { method: "POST" },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (res.quotaExceeded) {
+        setPaywallState({ open: true, reason: "Credits exhausted for Mind Map generation." });
+        return null;
+      }
+      if (res.ok && res.fromServer && res.data) {
+        const updated = normalizeNote(res.data);
+        setStore((prev) => ({
+          ...prev,
+          notes: prev.notes.map((n) => (n.id === noteId ? updated : n)),
+        }));
+        return updated;
+      }
+      return null;
+    },
+    [store.isTrialMode, initialStore]
+  );
 
-  const addTimetableEvent = useCallback((ev) => {
-    const newEv = {
-      id: `tt-${Date.now()}`,
-      ...ev,
-      startIso: ev.startIso || "2026-12-10T10:00:00Z",
-      endIso: ev.endIso || "2026-12-10T10:50:00Z",
-    };
-    setStore((prev) => ({ ...prev, timetableEvents: [...prev.timetableEvents, newEv] }));
-    return newEv;
-  }, []);
+  // --- Section 4: Flashcards & Image Occlusion ---
+  const gradeFlashcard = useCallback(
+    async (deckId, cardId, rating) => {
+      setStore((prev) => applyCardGradeToStore(prev, deckId, cardId, rating));
+      if (!store.isTrialMode && !initialStore) {
+        const res = await syncWithServerOrLocal(
+          `/api/flashcards/${deckId}/cards/${cardId}/review`,
+          { method: "POST", body: JSON.stringify({ rating }) },
+          null,
+          { allowFallback: false }
+        );
+        if (res.ok && res.data?.deck) {
+          const updatedDeck = normalizeDeck(res.data.deck);
+          setStore((prev) => ({
+            ...prev,
+            decks: prev.decks.map((d) => (d.id === deckId ? updatedDeck : d)),
+          }));
+        }
+      }
+    },
+    [store.isTrialMode, initialStore]
+  );
 
-  const toggleExamTask = useCallback((taskId) => {
-    setStore((prev) => ({
-      ...prev,
-      examPlan: {
-        ...prev.examPlan,
-        tasks: prev.examPlan.tasks.map((t) =>
-          t.id === taskId ? { ...t, done: !t.done } : t
-        ),
-      },
-    }));
-  }, []);
+  const createDeck = useCallback(
+    async ({ title, course, cards }) => {
+      const targetCourse = resolveCourse(course);
+      const localDeck = {
+        id: `deck-${Date.now()}`,
+        title,
+        course: targetCourse,
+        dueCount: cards.length,
+        retention: 100,
+        cards: cards.map((c, idx) => ({
+          id: `fc-new-${Date.now()}-${idx}`,
+          front: c.front,
+          back: c.back,
+          clozeTemplate: c.clozeTemplate || "",
+          topic: c.topic || "Custom",
+          intervalDays: 0,
+          easeFactor: 2.5,
+          reps: 0,
+          lapses: 0,
+          dueNow: true,
+        })),
+      };
 
-  const addExamTask = useCallback((title, due = "Dec 14") => {
-    if (!title?.trim()) return;
-    setStore((prev) => ({
-      ...prev,
-      examPlan: {
-        ...prev.examPlan,
-        tasks: [
-          ...prev.examPlan.tasks,
-          { id: `task-${Date.now()}`, title: title.trim(), due, weight: 2, done: false },
-        ],
-      },
-    }));
-  }, []);
+      const res = await syncWithServerOrLocal(
+        "/api/flashcards",
+        {
+          method: "POST",
+          body: JSON.stringify({ title, course: targetCourse, cards }),
+        },
+        () => localDeck,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
 
-  const sendRagPrompt = useCallback((docId, prompt) => {
-    const clean = prompt.trim();
-    if (!clean) return;
-    setStore((prev) => ({
-      ...prev,
-      ragDocs: prev.ragDocs.map((doc) => {
-        if (doc.id !== docId) return doc;
-        const firstPage = Number(Object.keys(doc.pageExcerpts || { 14: "" })[0] || 14);
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "Deck Save Failed", message: res.message });
+        return null;
+      }
+
+      const saved = res.fromServer ? normalizeDeck(res.data) : localDeck;
+      setStore((prev) => ({ ...prev, decks: [saved, ...prev.decks] }));
+      return saved;
+    },
+    [resolveCourse, store.isTrialMode, initialStore]
+  );
+
+  const deleteDeck = useCallback(
+    async (deckId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/flashcards/${deckId}`,
+        { method: "DELETE" },
+        () => ({}),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return false;
+      setStore((prev) => ({
+        ...prev,
+        decks: prev.decks.filter((d) => d.id !== deckId),
+      }));
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const addOcclusionMask = useCallback(
+    async ({ occId = null, title = "Study Diagram", course = "All Courses", label, x, y, w = 22, h = 16 }) => {
+      const targetCourse = resolveCourse(course);
+      const path = occId ? `/api/flashcards/occlusion/${occId}/masks` : "/api/flashcards/occlusion";
+      const res = await syncWithServerOrLocal(
+        path,
+        {
+          method: "POST",
+          body: JSON.stringify({ title, course: targetCourse, label, x, y, w, h }),
+        },
+        () => ({
+          id: occId || `occ-${Date.now()}`,
+          title,
+          course: targetCourse,
+          masks: [{ id: `m-${Date.now()}`, label, x, y, w, h, revealed: false }],
+        }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      const saved = res.fromServer ? normalizeOcclusion(res.data) : res.data;
+      setStore((prev) => {
+        const exists = prev.occlusionDecks.some((o) => o.id === saved.id);
         return {
-          ...doc,
+          ...prev,
+          occlusionDecks: exists
+            ? prev.occlusionDecks.map((o) => (o.id === saved.id ? saved : o))
+            : [saved, ...prev.occlusionDecks],
+        };
+      });
+      return saved;
+    },
+    [resolveCourse, store.isTrialMode, initialStore]
+  );
+
+  // --- Section 3: Adaptive Quizzes ---
+  const createQuizAndSubmit = useCallback(
+    async (quizId, answers) => {
+      const quiz = store.quizzes.find((q) => q.id === quizId) || store.quizzes[0];
+      if (!quiz) return null;
+
+      const localSummary = scoreQuizSubmission(quiz.questions, answers);
+      const res = await syncWithServerOrLocal(
+        `/api/quizzes/${quiz.id}/submit`,
+        { method: "POST", body: JSON.stringify({ answers }) },
+        () => localSummary,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+
+      const summary = res.ok && res.data ? res.data : localSummary;
+      setLastQuizResult({ quizId: quiz.id, title: quiz.title, ...summary });
+      setStore((prev) => ({
+        ...prev,
+        xp: prev.xp + 40,
+        quizzes: prev.quizzes.map((q) =>
+          q.id === quiz.id ? { ...q, lastScore: summary.percentage } : q
+        ),
+      }));
+      return summary;
+    },
+    [store.quizzes, store.isTrialMode, initialStore]
+  );
+
+  const addCustomQuiz = useCallback(
+    async ({ title, topic = "", course, questionCount = 3, difficulty = "Apply" }) => {
+      const targetCourse = resolveCourse(course);
+      const cleanTitle = title?.trim() || "Adaptive Practice Quiz";
+      const cleanTopic = topic?.trim() || cleanTitle;
+
+      const templateQuestions = store.quizzes[0]?.questions || [];
+      const localQuiz = {
+        id: `quiz-${Date.now()}`,
+        title: cleanTitle,
+        course: targetCourse,
+        durationMinutes: Number(questionCount) * 2,
+        lastScore: null,
+        questions: templateQuestions
+          .slice(0, Math.min(templateQuestions.length, Number(questionCount) || 3))
+          .map((q, i) => ({
+            ...q,
+            id: `q-${Date.now()}-${i}`,
+            bloomLevel: difficulty,
+          })),
+      };
+
+      const res = await syncWithServerOrLocal(
+        "/api/quizzes/generate",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            title: cleanTitle,
+            topic: cleanTopic,
+            course: targetCourse,
+            bloomLevel: difficulty,
+            questionCount: Number(questionCount) || 3,
+          }),
+        },
+        () => localQuiz,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+
+      if (res.quotaExceeded) {
+        setPaywallState({ open: true, reason: "Credits exhausted for Quiz generation." });
+        return null;
+      }
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "Quiz Generation Failed", message: res.message });
+        return null;
+      }
+
+      const saved = res.fromServer ? normalizeQuiz(res.data) : localQuiz;
+      setStore((prev) => ({ ...prev, quizzes: [saved, ...prev.quizzes] }));
+      return saved;
+    },
+    [store.quizzes, resolveCourse, store.isTrialMode, initialStore]
+  );
+
+  const remediateQuizMissed = useCallback(
+    async (quizId) => {
+      if (store.isTrialMode || initialStore) return null;
+      const res = await syncWithServerOrLocal(
+        `/api/quizzes/${quizId}/remediate`,
+        { method: "POST" },
+        null,
+        { allowFallback: false }
+      );
+      if (res.ok && res.data) {
+        const deck = normalizeDeck(res.data);
+        setStore((prev) => ({ ...prev, decks: [deck, ...prev.decks] }));
+        return deck;
+      }
+      return null;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  // --- Section 5 & 6: RAG Notebook & Audio Podcasts ---
+  const uploadRagDocument = useCallback(
+    async ({ title = "", rawText = "", file = null, course = "All Courses" }) => {
+      const targetCourse = resolveCourse(course);
+      if (store.isTrialMode || initialStore) {
+        const localDoc = {
+          id: `rag-${Date.now()}`,
+          title: title.trim() || file?.name || "Uploaded Study Source.pdf",
+          course: targetCourse,
+          pages: 1,
+          vectors: 12,
+          updatedAt: "Just now",
+          pageExcerpts: { 1: rawText.trim() || "Indexed study material ready for cited Q&A." },
           messages: [
-            ...(doc.messages || []),
-            { id: `u-${Date.now()}`, role: "user", text: clean },
             {
-              id: `a-${Date.now() + 1}`,
+              id: `msg-${Date.now()}`,
               role: "assistant",
-              text: `Grounded answer for "${clean}": Verified against ${doc.title} — see [p. ${firstPage}] for primary derivation and experimental conditions.`,
-              citations: [firstPage],
+              text: "Indexed source ready. Ask any question to see cited passages [p. 1].",
+              citations: [1],
             },
           ],
         };
-      }),
-    }));
-  }, []);
+        setStore((prev) => ({ ...prev, ragDocs: [localDoc, ...prev.ragDocs] }));
+        return localDoc;
+      }
 
-  const togglePinDoi = useCallback((doi) => {
-    setStore((prev) => ({
-      ...prev,
-      doiCatalog: prev.doiCatalog.map((item) =>
-        item.doi === doi ? { ...item, pinned: !item.pinned } : item
-      ),
-    }));
-  }, []);
+      let options;
+      if (file) {
+        const fd = new FormData();
+        fd.append("file", file);
+        if (title.trim()) fd.append("title", title.trim());
+        fd.append("course", targetCourse);
+        if (rawText.trim()) fd.append("rawText", rawText.trim());
+        options = { method: "POST", body: fd };
+      } else {
+        options = {
+          method: "POST",
+          body: JSON.stringify({
+            title: title.trim() || "Study Source",
+            course: targetCourse,
+            rawText: rawText.trim(),
+          }),
+        };
+      }
 
-  const sendRoomMessage = useCallback((roomId, text, sender = "Kanchan") => {
-    const clean = text.trim();
-    if (!clean) return;
-    setStore((prev) => ({
-      ...prev,
-      studyRooms: prev.studyRooms.map((r) =>
-        r.id === roomId
-          ? {
-              ...r,
+      const res = await syncWithServerOrLocal("/api/rag/upload", options, null, { allowFallback: false });
+      if (res.quotaExceeded) {
+        setPaywallState({ open: true, reason: "Credits exhausted for RAG PDF indexing." });
+        return null;
+      }
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "RAG Upload Failed", message: res.message });
+        return null;
+      }
+      const saved = normalizeRagDoc(res.data);
+      setStore((prev) => ({
+        ...prev,
+        quota: { ...prev.quota, ragDocsUsed: prev.ragDocs.length + 1 },
+        ragDocs: [saved, ...prev.ragDocs],
+      }));
+      return saved;
+    },
+    [resolveCourse, store.isTrialMode, initialStore]
+  );
+
+  const sendRagPrompt = useCallback(
+    async (docId, prompt) => {
+      const clean = prompt.trim();
+      if (!clean) return null;
+
+      if (store.isTrialMode || initialStore) {
+        setStore((prev) => ({
+          ...prev,
+          ragDocs: prev.ragDocs.map((doc) => {
+            if (doc.id !== docId) return doc;
+            const firstPage = Number(Object.keys(doc.pageExcerpts || { 1: "" })[0] || 1);
+            return {
+              ...doc,
               messages: [
-                ...r.messages,
-                { id: `rm-${Date.now()}`, sender, text: clean, time: "Just now" },
+                ...(doc.messages || []),
+                { id: `u-${Date.now()}`, role: "user", text: clean },
+                {
+                  id: `a-${Date.now() + 1}`,
+                  role: "assistant",
+                  text: `Grounded answer for "${clean}": Verified against ${doc.title} — see [p. ${firstPage}] for primary derivation and experimental conditions.`,
+                  citations: [firstPage],
+                },
               ],
-            }
-          : r
-      ),
-    }));
-  }, []);
+            };
+          }),
+        }));
+        return { ok: true };
+      }
 
-  const completeOnboarding = useCallback((prefs) => {
-    setStore((prev) => ({
-      ...prev,
-      onboardingComplete: true,
-      preferences: { ...prev.preferences, ...prefs },
-    }));
-  }, []);
+      // Optimistic user message
+      const tempUserMsgId = `u-${Date.now()}`;
+      setStore((prev) => ({
+        ...prev,
+        ragDocs: prev.ragDocs.map((doc) =>
+          doc.id === docId
+            ? { ...doc, messages: [...(doc.messages || []), { id: tempUserMsgId, role: "user", text: clean }] }
+            : doc
+        ),
+      }));
 
-  const upgradePlan = useCallback((planId = "pro") => {
-    setStore((prev) => ({
-      ...prev,
-      quota: {
-        ...prev.quota,
-        planId,
-        quizzesLimit: planId === "premium" ? 9999 : 999,
-        ragDocsLimit: planId === "premium" ? 9999 : 50,
-      },
-    }));
-    setPaywallState({ open: false, reason: "" });
-  }, []);
+      const res = await syncWithServerOrLocal(
+        `/api/rag/${docId}/ask`,
+        { method: "POST", body: JSON.stringify({ query: clean, mode: "strict" }) },
+        null,
+        { allowFallback: false }
+      );
+
+      if (res.quotaExceeded) {
+        setPaywallState({ open: true, reason: "Credits exhausted for RAG query." });
+        return null;
+      }
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "RAG Query Failed", message: res.message });
+        return null;
+      }
+
+      const answerText = res.data?.answer || res.data?.text || "Answer generated.";
+      const citations = Array.isArray(res.data?.citations) ? res.data.citations : [];
+      setStore((prev) => ({
+        ...prev,
+        ragDocs: prev.ragDocs.map((doc) =>
+          doc.id === docId
+            ? {
+                ...doc,
+                messages: [
+                  ...(doc.messages || []),
+                  {
+                    id: `a-${Date.now()}`,
+                    role: "assistant",
+                    text: answerText,
+                    citations,
+                  },
+                ],
+              }
+            : doc
+        ),
+      }));
+      return res.data;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const generatePodcastEpisode = useCallback(
+    async ({ topic = "", docId = undefined, noteId = undefined, course = "All Courses" }) => {
+      const targetCourse = resolveCourse(course);
+      const res = await syncWithServerOrLocal(
+        "/api/podcasts/generate",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            ...(docId ? { docId } : {}),
+            ...(noteId ? { noteId } : {}),
+            topic: topic.trim() || "Study Overview",
+            course: targetCourse,
+          }),
+        },
+        () => ({
+          id: `pod-${Date.now()}`,
+          title: `${topic.trim() || "Study Topic"} (Dual Host)`,
+          course: targetCourse,
+          durationSec: 360,
+          hosts: ["Dr. Maya", "Leo"],
+          transcript: [
+            { timeSec: 10, speaker: "Maya", line: `Let's unpack ${topic.trim() || "today's topic"} step by step.`, citationPage: 1 },
+          ],
+        }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (res.quotaExceeded) {
+        setPaywallState({ open: true, reason: "Credits exhausted for Podcast generation." });
+        return null;
+      }
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "Podcast Generation Failed", message: res.message });
+        return null;
+      }
+      const saved = res.fromServer ? normalizePodcast(res.data) : res.data;
+      setStore((prev) => ({ ...prev, podcasts: [saved, ...prev.podcasts] }));
+      return saved;
+    },
+    [resolveCourse, store.isTrialMode, initialStore]
+  );
+
+  const interruptPodcastHost = useCallback(
+    async (podcastId, questionText) => {
+      const clean = questionText.trim();
+      if (!clean) return null;
+      const res = await syncWithServerOrLocal(
+        `/api/podcasts/${podcastId}/interrupt`,
+        { method: "POST", body: JSON.stringify({ question: clean }) },
+        () => ({
+          reply: `Maya: Great question about "${clean}" — focus on the core mechanism and boundary conditions.`,
+        }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (res.quotaExceeded) {
+        setPaywallState({ open: true, reason: "Credits exhausted for Host Interrupt." });
+        return null;
+      }
+      if (!res.ok) return null;
+      return res.data?.reply || res.data?.answer || res.data?.text || String(res.data);
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  // --- Section 8, 9, 10: Timetable, Exam Plan, Analytics & DOI ---
+  const addTimetableEvent = useCallback(
+    async (ev) => {
+      const targetCourse = resolveCourse(ev.course);
+      const payload = {
+        ...ev,
+        course: targetCourse,
+        durationMin: Number(ev.durationMin || 45),
+        startIso: ev.startIso || new Date().toISOString(),
+        endIso:
+          ev.endIso ||
+          new Date(Date.now() + Number(ev.durationMin || 45) * 60000).toISOString(),
+      };
+      const res = await syncWithServerOrLocal(
+        "/api/timetable",
+        { method: "POST", body: JSON.stringify(payload) },
+        () => ({ id: `tt-${Date.now()}`, ...payload }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "Timetable Save Failed", message: res.message });
+        return null;
+      }
+      const saved = res.fromServer ? normalizeTimetableEvent(res.data) : res.data;
+      setStore((prev) => ({ ...prev, timetableEvents: [...prev.timetableEvents, saved] }));
+      return saved;
+    },
+    [resolveCourse, store.isTrialMode, initialStore]
+  );
+
+  const deleteTimetableEvent = useCallback(
+    async (eventId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/timetable/${eventId}`,
+        { method: "DELETE" },
+        () => ({}),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return false;
+      setStore((prev) => ({
+        ...prev,
+        timetableEvents: prev.timetableEvents.filter((ev) => ev.id !== eventId),
+      }));
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const toggleExamTask = useCallback(
+    async (taskId) => {
+      setStore((prev) => ({
+        ...prev,
+        examPlan: {
+          ...prev.examPlan,
+          tasks: (prev.examPlan?.tasks || []).map((t) =>
+            t.id === taskId ? { ...t, done: !t.done } : t
+          ),
+        },
+      }));
+      if (!store.isTrialMode && !initialStore) {
+        const res = await syncWithServerOrLocal(
+          `/api/exam-plan/tasks/${taskId}`,
+          { method: "PATCH" },
+          null,
+          { allowFallback: false }
+        );
+        if (res.ok && res.data) {
+          setStore((prev) => ({ ...prev, examPlan: normalizeExamPlan(res.data) }));
+        }
+      }
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const addExamTask = useCallback(
+    async (title, due = "Dec 14", weight = 2) => {
+      if (!title?.trim()) return null;
+      const res = await syncWithServerOrLocal(
+        "/api/exam-plan/tasks",
+        { method: "POST", body: JSON.stringify({ title: title.trim(), due, weight }) },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (res.ok && res.fromServer && res.data) {
+        const normalized = normalizeExamPlan(res.data);
+        setStore((prev) => ({ ...prev, examPlan: normalized }));
+        return normalized;
+      }
+      if (store.isTrialMode || initialStore) {
+        setStore((prev) => ({
+          ...prev,
+          examPlan: {
+            ...prev.examPlan,
+            tasks: [
+              ...(prev.examPlan?.tasks || []),
+              { id: `task-${Date.now()}`, title: title.trim(), due, weight, done: false },
+            ],
+          },
+        }));
+      }
+      return null;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const generateAiExamPlan = useCallback(
+    async ({ examName = "Upcoming Exam", course = "All Courses", daysRemaining = 7, hoursPerDay = 2, topics = [] }) => {
+      const targetCourse = resolveCourse(course);
+      const safeTopics = topics.length ? topics : ["Core Concepts", "Practice Problems", "Timed Review"];
+      const res = await syncWithServerOrLocal(
+        "/api/exam-plan/generate",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            examName,
+            course: targetCourse,
+            daysRemaining: Number(daysRemaining) || 7,
+            hoursPerDay: Number(hoursPerDay) || 2,
+            topics: safeTopics,
+          }),
+        },
+        () => ({
+          ...store.examPlan,
+          examName,
+          course: targetCourse,
+          daysRemaining: Number(daysRemaining) || 7,
+          generatedDays: generateExamDayPlan(safeTopics, daysRemaining, hoursPerDay),
+        }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (res.quotaExceeded) {
+        setPaywallState({ open: true, reason: "Credits exhausted for AI Exam Plan generation." });
+        return null;
+      }
+      if (!res.ok) return null;
+      const normalized = normalizeExamPlan(res.data);
+      setStore((prev) => ({ ...prev, examPlan: normalized }));
+      return normalized;
+    },
+    [resolveCourse, store.examPlan, store.isTrialMode, initialStore]
+  );
+
+  const searchAcademicDois = useCallback(
+    async (q) => {
+      if (store.isTrialMode || initialStore) return store.doiCatalog;
+      const res = await syncWithServerOrLocal(
+        `/api/analytics/doi?q=${encodeURIComponent(q || "")}`,
+        { method: "GET" },
+        () => [],
+        { allowFallback: false }
+      );
+      if (res.ok && Array.isArray(res.data)) {
+        const items = res.data.map(normalizeDoi).filter(Boolean);
+        setStore((prev) => ({ ...prev, doiCatalog: items }));
+        return items;
+      }
+      return [];
+    },
+    [store.isTrialMode, store.doiCatalog, initialStore]
+  );
+
+  const togglePinDoi = useCallback(
+    async (doiOrItem) => {
+      const doiStr = typeof doiOrItem === "string" ? doiOrItem : doiOrItem?.doi;
+      const existing = store.doiCatalog.find((d) => d.doi === doiStr);
+      const item = typeof doiOrItem === "object" ? doiOrItem : existing;
+      if (!item?.doi) return;
+
+      setStore((prev) => ({
+        ...prev,
+        doiCatalog: prev.doiCatalog.map((d) =>
+          d.doi === item.doi ? { ...d, pinned: !d.pinned } : d
+        ),
+      }));
+
+      if (!store.isTrialMode && !initialStore) {
+        await syncWithServerOrLocal(
+          "/api/analytics/doi/pin",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              doi: item.doi,
+              title: item.title,
+              journal: item.journal,
+              year: item.year,
+              citationsCount: item.citationsCount,
+            }),
+          },
+          null,
+          { allowFallback: false }
+        );
+      }
+    },
+    [store.doiCatalog, store.isTrialMode, initialStore]
+  );
+
+  // --- Section 7: Study Rooms & Quiz Battle ---
+  const createStudyRoom = useCallback(
+    async ({ name, course = "All Courses" }) => {
+      const targetCourse = resolveCourse(course);
+      const res = await syncWithServerOrLocal(
+        "/api/rooms",
+        { method: "POST", body: JSON.stringify({ name: name.trim(), course: targetCourse }) },
+        () => ({
+          id: `room-${Date.now()}`,
+          name: name.trim(),
+          course: targetCourse,
+          inviteCode: `STQ-${String(Date.now()).slice(-6)}`,
+          peers: [{ id: "p-self", name: user?.name || "You", initials: (user?.name || "YO").slice(0, 2).toUpperCase(), streak: store.streakDays, status: "Focused" }],
+          messages: [],
+        }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      const saved = res.fromServer ? normalizeRoom(res.data, user?.name || "You") : res.data;
+      setStore((prev) => ({ ...prev, studyRooms: [saved, ...prev.studyRooms] }));
+      return saved;
+    },
+    [resolveCourse, user?.name, store.streakDays, store.isTrialMode, initialStore]
+  );
+
+  const joinStudyRoom = useCallback(
+    async (inviteCode) => {
+      const res = await syncWithServerOrLocal(
+        "/api/rooms/join",
+        { method: "POST", body: JSON.stringify({ inviteCode: inviteCode.trim() }) },
+        null,
+        { allowFallback: false }
+      );
+      if (!res.ok) {
+        setErrorState({ code: res.status || "404", title: "Room Join Failed", message: res.message });
+        return null;
+      }
+      const saved = normalizeRoom(res.data, user?.name || "You");
+      setStore((prev) => ({
+        ...prev,
+        studyRooms: [saved, ...prev.studyRooms.filter((r) => r.id !== saved.id)],
+      }));
+      return saved;
+    },
+    [user?.name]
+  );
+
+  const sendRoomMessage = useCallback(
+    async (roomId, text, sender = null) => {
+      const clean = text.trim();
+      if (!clean) return;
+      const senderName = sender || user?.name || "You";
+
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/messages`,
+        { method: "POST", body: JSON.stringify({ text: clean }) },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+
+      if (res.ok && res.fromServer && res.data) {
+        const updated = normalizeRoom(res.data, user?.name || "You");
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? updated : r)),
+        }));
+        return;
+      }
+
+      if (store.isTrialMode || initialStore) {
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) =>
+            r.id === roomId
+              ? {
+                  ...r,
+                  messages: [
+                    ...r.messages,
+                    { id: `rm-${Date.now()}`, sender: senderName, text: clean, time: "Just now" },
+                  ],
+                }
+              : r
+          ),
+        }));
+      }
+    },
+    [user?.name, store.isTrialMode, initialStore]
+  );
+
+  const submitBattleAnswer = useCallback(
+    async (roomId, questionId, isCorrect) => {
+      if (store.isTrialMode || initialStore) return null;
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/battle/answer`,
+        { method: "POST", body: JSON.stringify({ questionId, isCorrect }) },
+        null,
+        { allowFallback: false }
+      );
+      return res.ok ? res.data : null;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  // --- Section 11: Onboarding & Billing ---
+  const completeOnboarding = useCallback(
+    async (prefs) => {
+      setStore((prev) => ({
+        ...prev,
+        onboardingComplete: true,
+        preferences: { ...prev.preferences, ...prefs },
+      }));
+      if (!store.isTrialMode && !initialStore) {
+        await syncWithServerOrLocal(
+          "/api/onboarding",
+          { method: "POST", body: JSON.stringify(prefs) },
+          null,
+          { allowFallback: false }
+        );
+      }
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const upgradePlan = useCallback(
+    async (planId = "pro", { interval = "yearly", currency = "INR", couponCode = "" } = {}) => {
+      if (!store.isTrialMode && !initialStore && planId !== "free") {
+        try {
+          await apiFetch("/api/billing/checkout/preview", {
+            method: "POST",
+            body: JSON.stringify({ planId, billingCycle: interval, currency, couponCode }),
+          });
+        } catch {
+          // Non-fatal preview
+        }
+      }
+      setStore((prev) => ({
+        ...prev,
+        quota: {
+          ...prev.quota,
+          planId,
+          quizzesLimit: planId === "premium" ? 9999 : planId === "pro" ? 999 : 5,
+          ragDocsLimit: planId === "premium" ? 9999 : planId === "pro" ? 50 : 3,
+        },
+      }));
+      setPaywallState({ open: false, reason: "" });
+    },
+    [store.isTrialMode, initialStore]
+  );
 
   const triggerSimulatedError = useCallback((err) => {
     setErrorState(err);
@@ -348,13 +1114,19 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   const clearSimulatedError = useCallback(() => setErrorState(null), []);
 
   const resetWorkspace = useCallback(() => {
-    const fresh = createInitialWorkspaceStore();
-    setStore(fresh);
-    saveWorkspaceStore(fresh);
-  }, []);
+    if (isTrialUser) {
+      const fresh = createInitialWorkspaceStore();
+      setStore(fresh);
+      saveWorkspaceStore(fresh);
+    } else {
+      refreshWorkspace();
+    }
+  }, [isTrialUser, refreshWorkspace]);
 
   const value = {
     store,
+    isTrialUser,
+    refreshWorkspace,
     activeCourse,
     setActiveCourse,
     totalDueCards,
@@ -373,16 +1145,31 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     resetTimer,
     lastQuizResult,
     synthesizeMaterial,
+    togglePinNote,
+    deleteNote,
+    generateNoteMindMap,
     gradeFlashcard,
     createDeck,
+    deleteDeck,
+    addOcclusionMask,
     createQuizAndSubmit,
     addCustomQuiz,
+    remediateQuizMissed,
+    uploadRagDocument,
+    sendRagPrompt,
+    generatePodcastEpisode,
+    interruptPodcastHost,
     addTimetableEvent,
+    deleteTimetableEvent,
     toggleExamTask,
     addExamTask,
-    sendRagPrompt,
+    generateAiExamPlan,
+    searchAcademicDois,
     togglePinDoi,
+    createStudyRoom,
+    joinStudyRoom,
     sendRoomMessage,
+    submitBattleAnswer,
     completeOnboarding,
     upgradePlan,
     resetWorkspace,

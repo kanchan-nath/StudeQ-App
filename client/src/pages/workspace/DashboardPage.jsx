@@ -36,10 +36,14 @@ export default function DashboardPage() {
   const [promptInput, setPromptInput] = useState("");
   const [activityFilter, setActivityFilter] = useState("All");
 
-  const firstName = (user?.name || "Kanchan").split(" ")[0];
+  const firstName = (user?.name || "Student").split(" ")[0];
+  const hasExamPlan = Boolean(store.examPlan?.examName || store.examPlan?.tasks?.length);
   const readiness = useMemo(
-    () => calculateExamReadiness(store.examPlan?.tasks, store.examPlan?.daysRemaining),
-    [store.examPlan]
+    () =>
+      hasExamPlan
+        ? store.examPlan?.readiness ?? calculateExamReadiness(store.examPlan?.tasks, store.examPlan?.daysRemaining)
+        : 0,
+    [store.examPlan, hasExamPlan]
   );
 
   const activityItems = useMemo(() => {
@@ -61,7 +65,7 @@ export default function DashboardPage() {
         kind: "Quizzes",
         title: q.title,
         course: q.course,
-        time: "Yesterday",
+        time: "Recent",
         summary: `${q.questions.length} Bloom-leveled checkpoint questions with rationales.`,
         metricLabel: "Last Score",
         metricValue: q.lastScore !== null ? `${q.lastScore}%` : "Ready",
@@ -73,7 +77,7 @@ export default function DashboardPage() {
         kind: "Flashcards",
         title: d.title,
         course: d.course,
-        time: "2d ago",
+        time: "Active",
         summary: `${d.cards.length} cards synchronized with FSRS spacing.`,
         metricLabel: "Deck Status",
         metricValue: `${d.dueCount} cards due`,
@@ -117,7 +121,6 @@ export default function DashboardPage() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      {/* Main Left Workspace Column */}
       <div className="lg:col-span-8 space-y-6">
         <div className="space-y-1">
           <h1 className="font-display-serif text-2xl md:text-3xl font-semibold text-[#1c1926]">
@@ -128,7 +131,6 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        {/* Universal Capture Card */}
         <form onSubmit={handleSynthesize} className="card-paper p-5 space-y-4">
           <div className="flex flex-wrap gap-2">
             {CAPTURE_SOURCES.map(({ id, label, icon: Icon }) => (
@@ -175,7 +177,6 @@ export default function DashboardPage() {
           </div>
         </form>
 
-        {/* Recent Activity Feed */}
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display-serif text-xl font-semibold text-[#1c1926]">
@@ -199,40 +200,49 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {activityItems.map((item) => (
-              <Link
-                key={`${item.kind}-${item.id}`}
-                to={item.to}
-                className="card-paper p-5 flex flex-col justify-between gap-4 hover:border-[#d9ccf8] transition-colors"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className={`px-2.5 py-0.5 rounded-full font-semibold ${item.badgeClass}`}>
-                      {item.kind}
-                    </span>
-                    <span className="text-[#686274]">{item.time}</span>
+          {activityItems.length === 0 ? (
+            <div className="card-paper p-8 text-center space-y-2">
+              <p className="font-display-serif text-base font-semibold text-[#1c1926]">
+                Your study studio is clean and ready
+              </p>
+              <p className="text-xs text-[#686274]">
+                Synthesize your first note, quiz, flashcard deck, or RAG document above to see live activity here.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {activityItems.map((item) => (
+                <Link
+                  key={`${item.kind}-${item.id}`}
+                  to={item.to}
+                  className="card-paper p-5 flex flex-col justify-between gap-4 hover:border-[#d9ccf8] transition-colors"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className={`px-2.5 py-0.5 rounded-full font-semibold ${item.badgeClass}`}>
+                        {item.kind}
+                      </span>
+                      <span className="text-[#686274]">{item.time}</span>
+                    </div>
+                    <h3 className="font-display-serif text-base font-semibold text-[#1c1926] line-clamp-1">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-[#3e3a47] line-clamp-2">{item.summary}</p>
                   </div>
-                  <h3 className="font-display-serif text-base font-semibold text-[#1c1926] line-clamp-1">
-                    {item.title}
-                  </h3>
-                  <p className="text-xs text-[#3e3a47] line-clamp-2">{item.summary}</p>
-                </div>
-                <div className="pt-3 border-t border-[#e9e4d9] flex items-center justify-between text-xs">
-                  <span className="text-[#686274]">{item.metricLabel}</span>
-                  <span className="font-code-mono font-semibold text-[#1c1926]">
-                    {item.metricValue}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
+                  <div className="pt-3 border-t border-[#e9e4d9] flex items-center justify-between text-xs">
+                    <span className="text-[#686274]">{item.metricLabel}</span>
+                    <span className="font-code-mono font-semibold text-[#1c1926]">
+                      {item.metricValue}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
       </div>
 
-      {/* Right Insights Column */}
       <aside className="lg:col-span-4 space-y-5">
-        {/* Flashcards Due Today */}
         <div className="card-paper p-5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="font-display-serif text-base font-semibold text-[#1c1926] inline-flex items-center gap-2">
@@ -245,33 +255,34 @@ export default function DashboardPage() {
           </div>
           <div className="flex justify-between text-xs text-[#686274]">
             <span>FSRS Queue Optimized</span>
-            <span className="font-code-mono">100% Ready</span>
+            <span className="font-code-mono">{totalDueCards > 0 ? "100% Ready" : "All caught up"}</span>
           </div>
           <div className="h-2 rounded-full bg-[#efe9fd] overflow-hidden">
-            <div className="h-full w-full bg-[#7c3aed] rounded-full" />
+            <div className="h-full bg-[#7c3aed] rounded-full" style={{ width: totalDueCards > 0 ? "100%" : "0%" }} />
           </div>
           <p className="text-xs text-[#3e3a47]">
-            Your spaced repetition interval scheduler predicts peak memory gain right now.
+            {totalDueCards > 0
+              ? "Your spaced repetition interval scheduler predicts peak memory gain right now."
+              : "Create your first flashcard deck to start FSRS spaced repetition."}
           </p>
           <button
             type="button"
-            onClick={() => navigate("/flashcards")}
+            onClick={() => navigate(totalDueCards > 0 ? "/flashcards" : "/flashcards/new")}
             className="w-full py-2.5 rounded-xl bg-[#efe9fd] text-[#5b21b6] font-semibold text-sm hover:bg-[#d9ccf8]/50 inline-flex items-center justify-center gap-1.5"
           >
-            Start Review
+            {totalDueCards > 0 ? "Start Review" : "Create First Deck"}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Exam Countdown Butter Highlight Card */}
         <div className="rounded-2xl p-5 bg-[#fff4cb]/70 border border-[#f5d061] space-y-3">
           <div className="flex items-center justify-between">
             <span className="font-display-serif text-base font-semibold text-[#1c1926] inline-flex items-center gap-2">
               <Hourglass className="w-4 h-4 text-[#d97706]" />
-              {store.examPlan?.examName}
+              {store.examPlan?.examName || "No Exam Plan Yet"}
             </span>
             <span className="px-2 py-0.5 rounded-full bg-white text-[#1c1926] text-xs font-code-mono font-semibold">
-              {store.examPlan?.daysRemaining} Days
+              {hasExamPlan ? `${store.examPlan?.daysRemaining} Days` : "Setup"}
             </span>
           </div>
           <div className="bg-white/80 rounded-xl p-3 space-y-1.5">
@@ -284,14 +295,15 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[#3e3a47]">Target: {store.examPlan?.targetScore}%+</span>
+            <span className="text-[#3e3a47]">
+              {hasExamPlan ? `Target: ${store.examPlan?.targetScore}%+` : "Plan your syllabus tasks"}
+            </span>
             <Link to="/exam-plan" className="font-semibold text-[#7c3aed] hover:underline">
-              View Exam Plan →
+              {hasExamPlan ? "View Exam Plan →" : "Create Exam Plan →"}
             </Link>
           </div>
         </div>
 
-        {/* Scholar Level + 7-Day Activity Heatmap */}
         <div className="card-paper p-5 space-y-3">
           <div className="flex items-center justify-between">
             <div>
@@ -311,20 +323,21 @@ export default function DashboardPage() {
             <span>Streak: {store.streakDays} days</span>
           </div>
           <div className="grid grid-cols-7 gap-1.5">
-            {[
-              { d: "M", tone: "bg-emerald-200" },
-              { d: "T", tone: "bg-emerald-300" },
-              { d: "W", tone: "bg-[#7c3aed]" },
-              { d: "T", tone: "bg-[#059669]" },
-              { d: "F", tone: "bg-emerald-200" },
-              { d: "S", tone: "bg-[#efe9fd]" },
-              { d: "S", tone: "bg-[#7c3aed]" },
-            ].map((cell, i) => (
-              <div key={i} className="text-center space-y-1">
-                <div className={`h-7 rounded-md ${cell.tone}`} />
-                <span className="text-[10px] font-code-mono text-[#686274] block">{cell.d}</span>
-              </div>
-            ))}
+            {["M", "T", "W", "T", "F", "S", "S"].map((dayLabel, i) => {
+              const activeCount = Math.min(7, Number(store.streakDays || 0));
+              const isActiveDay = i >= 7 - activeCount;
+              const tone = !isActiveDay
+                ? "bg-[#f3efe6]"
+                : i === 6
+                  ? "bg-[#7c3aed]"
+                  : "bg-emerald-300";
+              return (
+                <div key={i} className="text-center space-y-1">
+                  <div className={`h-7 rounded-md ${tone}`} />
+                  <span className="text-[10px] font-code-mono text-[#686274] block">{dayLabel}</span>
+                </div>
+              );
+            })}
           </div>
         </div>
       </aside>

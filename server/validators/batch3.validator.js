@@ -2,7 +2,7 @@ import { z } from "zod"
 
 export const createDeckSchema = z.object({
     title: z.string().trim().min(1, "Deck title is required").max(160),
-    course: z.string().trim().max(80).default("Organic Chemistry II"),
+    course: z.string().trim().max(80).default("General"),
     cards: z
         .array(
             z.object({
@@ -18,7 +18,7 @@ export const createDeckSchema = z.object({
 export const aiGenerateDeckSchema = z.object({
     title: z.string().trim().max(160).optional(),
     topic: z.string().trim().min(2, "Topic or source text required").max(20000),
-    course: z.string().trim().max(80).default("Organic Chemistry II"),
+    course: z.string().trim().max(80).default("General"),
     count: z.coerce.number().int().min(1).max(20).default(5),
 })
 
@@ -28,7 +28,7 @@ export const reviewCardSchema = z.object({
 
 export const addOcclusionMaskSchema = z.object({
     title: z.string().trim().min(1).max(160).optional(),
-    course: z.string().trim().max(80).optional().default("Organic Chemistry II"),
+    course: z.string().trim().max(80).optional().default("General"),
     label: z.string().trim().min(1, "Mask label required").max(120),
     x: z.coerce.number().min(0).max(95),
     y: z.coerce.number().min(0).max(95),
@@ -39,7 +39,7 @@ export const addOcclusionMaskSchema = z.object({
 export const generateQuizSchema = z.object({
     title: z.string().trim().max(160).optional(),
     topic: z.string().trim().min(2, "Topic is required").max(20000),
-    course: z.string().trim().max(80).default("Organic Chemistry II"),
+    course: z.string().trim().max(80).default("General"),
     bloomLevel: z.enum(["Remember", "Understand", "Apply", "Analyze"]).default("Apply"),
     questionCount: z.coerce.number().int().min(1).max(20).default(5),
 })

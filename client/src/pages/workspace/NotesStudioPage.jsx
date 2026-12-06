@@ -28,16 +28,10 @@ function BionicParagraph({ text }) {
   );
 }
 
-/**
- * Unified Batch 2 Module covering:
- * - 2A: Notes & Knowledge Base Directory (/notes)
- * - 2B: Active Note Studio with Cornell / Outline / Bionic Format Switcher (/notes/:id)
- * - 2C: Interactive Concept Mind Map Canvas + Node Drawer (/notes/:id/mindmap)
- */
 export default function NotesStudioPage({ forceView = null }) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { store, activeCourse, setCaptureOpen } = useWorkspace();
+  const { store, activeCourse, setCaptureOpen, togglePinNote, deleteNote, generateNoteMindMap } = useWorkspace();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [formatTab, setFormatTab] = useState(
@@ -95,6 +89,13 @@ export default function NotesStudioPage({ forceView = null }) {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => generateNoteMindMap(currentNote.id)}
+              className="px-3 py-1.5 rounded-xl bg-[#efe9fd] text-[#5b21b6] text-xs font-semibold"
+            >
+              Regenerate Map
+            </button>
             <button
               type="button"
               aria-label="Zoom out mind map"
@@ -240,7 +241,12 @@ export default function NotesStudioPage({ forceView = null }) {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => navigate(`/notes/${currentNote.id}/mindmap`)}
+              onClick={async () => {
+                if (!currentNote.mindMap?.nodes?.length) {
+                  await generateNoteMindMap(currentNote.id);
+                }
+                navigate(`/notes/${currentNote.id}/mindmap`);
+              }}
               className="px-3.5 py-2 rounded-xl bg-white border border-[#e9e4d9] text-xs font-semibold text-[#1c1926] inline-flex items-center gap-1.5 hover:border-[#7c3aed]"
             >
               <Network className="w-4 h-4 text-[#7c3aed]" />
@@ -257,7 +263,6 @@ export default function NotesStudioPage({ forceView = null }) {
           </div>
         </div>
 
-        {/* Format Switcher Tabs: Cornell | Outline | Bionic */}
         <div className="inline-flex bg-[#f3efe6] p-1 rounded-xl gap-1" role="tablist">
           {[
             { id: "cornell", label: "Cornell View" },
@@ -360,7 +365,6 @@ export default function NotesStudioPage({ forceView = null }) {
     );
   }
 
-  /* 2A: Notes & Knowledge Base Directory */
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -393,40 +397,77 @@ export default function NotesStudioPage({ forceView = null }) {
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredNotes.map((note) => (
-          <div key={note.id} className="card-paper p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#2563eb] font-medium">
-                  {note.course}
-                </span>
-                <span className="font-code-mono text-[#059669]">{note.retentionScore}% retained</span>
+      {filteredNotes.length === 0 ? (
+        <div className="card-paper p-8 text-center space-y-3">
+          <p className="font-display-serif text-lg font-semibold text-[#1c1926]">No notes yet</p>
+          <p className="text-xs text-[#686274]">
+            Synthesize your first Cornell note or paste lecture material to generate interactive concept maps.
+          </p>
+          <button
+            type="button"
+            onClick={() => setCaptureOpen(true)}
+            className="btn-violet px-4 py-2 text-xs inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Create Your First Note
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredNotes.map((note) => (
+            <div key={note.id} className="card-paper p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#2563eb] font-medium">
+                    {note.course}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => togglePinNote(note.id)}
+                      className="text-[11px] font-code-mono text-[#7c3aed] hover:underline"
+                    >
+                      {note.isPinned ? "Pinned" : "Pin"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteNote(note.id)}
+                      className="text-[11px] font-code-mono text-rose-600 hover:underline"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+                <h2 className="font-display-serif text-lg font-semibold text-[#1c1926]">{note.title}</h2>
+                <p className="text-xs text-[#3e3a47] line-clamp-2">{note.summary}</p>
               </div>
-              <h2 className="font-display-serif text-lg font-semibold text-[#1c1926]">{note.title}</h2>
-              <p className="text-xs text-[#3e3a47] line-clamp-2">{note.summary}</p>
+              <div className="flex items-center gap-2 pt-3 border-t border-[#e9e4d9]">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/notes/${note.id}`)}
+                  className="flex-1 py-2 px-3 rounded-xl bg-[#7c3aed] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  Open Studio
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!note.mindMap?.nodes?.length) {
+                      await generateNoteMindMap(note.id);
+                    }
+                    navigate(`/notes/${note.id}/mindmap`);
+                  }}
+                  className="py-2 px-3 rounded-xl bg-[#efe9fd] text-[#5b21b6] text-xs font-semibold inline-flex items-center gap-1"
+                >
+                  <Network className="w-3.5 h-3.5" />
+                  Map
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-2 pt-3 border-t border-[#e9e4d9]">
-              <button
-                type="button"
-                onClick={() => navigate(`/notes/${note.id}`)}
-                className="flex-1 py-2 px-3 rounded-xl bg-[#7c3aed] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                Open Studio
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate(`/notes/${note.id}/mindmap`)}
-                className="py-2 px-3 rounded-xl bg-[#efe9fd] text-[#5b21b6] text-xs font-semibold inline-flex items-center gap-1"
-              >
-                <Network className="w-3.5 h-3.5" />
-                Map
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

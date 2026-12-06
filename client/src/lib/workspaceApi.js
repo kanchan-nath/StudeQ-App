@@ -1,15 +1,74 @@
 import { apiFetch } from "./api.js";
 import { scheduleFsrsCard } from "./workspaceEngine.js";
 
-const STORAGE_KEY = "studeq_workspace_v1";
+const TRIAL_STORAGE_KEY = "studeq_workspace_trial_v1";
 
 /**
- * Rich initial dataset mirroring the 50 Stitch private workspace screens
- * so every screen works interactively immediately and syncs seamlessly when
- * live server endpoints respond.
+ * Clean, zero-hardcoded workspace state for all real (non-trial) users.
+ * Every collection starts empty and is hydrated strictly from the live backend/DB.
+ */
+export function createEmptyWorkspaceStore(user = null) {
+  const xp = Number(user?.totalXp || 0);
+  const level = Math.floor(Math.sqrt(Math.max(0, xp) / 100)) + 1;
+  const planId = user?.planId || "free";
+  const isPaid = planId === "pro" || planId === "premium";
+
+  return {
+    isTrialMode: false,
+    hydrating: false,
+    onboardingComplete: Boolean(user?.onboardingGoal),
+    preferences: {
+      goal: user?.onboardingGoal || "",
+      courses: [],
+      dailyMinutesGoal: Number(user?.dailyMinutes || 45),
+      preferredFormat: user?.preferredFormat || "cornell",
+      notifications: { dueReminders: true, examCountdowns: true, weeklyDigest: false },
+    },
+    streakDays: Number(user?.streak || 0),
+    xp,
+    level,
+    quota: {
+      planId,
+      quizzesUsed: 0,
+      quizzesLimit: isPaid ? 999 : 5,
+      ragDocsUsed: 0,
+      ragDocsLimit: isPaid ? 50 : 3,
+      dailyRemaining: user?.credits?.dailyRemaining ?? 5,
+      bonusCredits: Number(user?.bonusCredits || 0),
+    },
+    analytics: {
+      meanRetention: 0,
+      meanQuizScore: 0,
+      cardsStabilized: 0,
+    },
+    notes: [],
+    decks: [],
+    occlusionDecks: [],
+    quizzes: [],
+    ragDocs: [],
+    podcasts: [],
+    timetableEvents: [],
+    examPlan: {
+      examName: "",
+      course: "",
+      daysRemaining: 0,
+      targetScore: 90,
+      tasks: [],
+      generatedDays: [],
+    },
+    studyRooms: [],
+    doiCatalog: [],
+  };
+}
+
+/**
+ * Rich presentation/trial dataset shown ONLY for the dedicated trial user
+ * (trialtask@studeq.app, user.isTrial === true). Never shown to real users.
  */
 export function createInitialWorkspaceStore() {
   return {
+    isTrialMode: true,
+    hydrating: false,
     onboardingComplete: true,
     preferences: {
       goal: "Ace Midterms & Finals",
@@ -32,6 +91,13 @@ export function createInitialWorkspaceStore() {
       quizzesLimit: 5,
       ragDocsUsed: 2,
       ragDocsLimit: 3,
+      dailyRemaining: 2,
+      bonusCredits: 0,
+    },
+    analytics: {
+      meanRetention: 92,
+      meanQuizScore: 85,
+      cardsStabilized: 148,
     },
     notes: [
       {
@@ -40,6 +106,7 @@ export function createInitialWorkspaceStore() {
         course: "Organic Chemistry II",
         updatedAt: "2h ago",
         retentionScore: 94,
+        isPinned: true,
         summary: "Detailed breakdown of SN1, SN2 pathways, stereochemistry inversion, and polar aprotic solvents.",
         cues: [
           "What governs SN2 rate law?",
@@ -75,6 +142,7 @@ export function createInitialWorkspaceStore() {
         course: "Cell Biology & Genetics",
         updatedAt: "Yesterday",
         retentionScore: 89,
+        isPinned: false,
         summary: "G1/S restriction point, Cyclin-CDK phosphorylation cascades, and spindle assembly checkpoint.",
         cues: ["Role of MPF?", "How is anaphase triggered?"],
         sections: [
@@ -99,6 +167,7 @@ export function createInitialWorkspaceStore() {
         course: "Macroeconomics",
         updatedAt: "5d ago",
         retentionScore: 91,
+        isPinned: false,
         summary: "Keynesian spending multipliers, crowding-out mechanics, and liquidity trap boundary cases.",
         cues: ["Spending multiplier formula?", "When is crowding out zero?"],
         sections: [
@@ -123,7 +192,7 @@ export function createInitialWorkspaceStore() {
         id: "deck-chem-fsrs",
         title: "Organic Chemistry — Mechanisms & Reagents",
         course: "Organic Chemistry II",
-        dueCount: 6,
+        dueCount: 3,
         retention: 93,
         cards: [
           {
@@ -167,7 +236,7 @@ export function createInitialWorkspaceStore() {
         id: "deck-bio-fsrs",
         title: "Cell Biology — Mitosis & Signaling",
         course: "Cell Biology & Genetics",
-        dueCount: 6,
+        dueCount: 2,
         retention: 89,
         cards: [
           {
@@ -351,6 +420,7 @@ export function createInitialWorkspaceStore() {
         { id: "task-3", title: "Annotate E1 vs E2 competing base chart", due: "Dec 8", weight: 3, done: false },
         { id: "task-4", title: "Run 30-question timed spectroscopy mock", due: "Dec 12", weight: 3, done: false },
       ],
+      generatedDays: [],
     },
     studyRooms: [
       {
@@ -359,7 +429,7 @@ export function createInitialWorkspaceStore() {
         course: "Organic Chemistry II",
         inviteCode: "ORGO-204-VS",
         peers: [
-          { id: "p-1", name: "Kanchan", initials: "KN", streak: 7, status: "Focused" },
+          { id: "p-1", name: "Trial Task", initials: "TT", streak: 7, status: "Focused" },
           { id: "p-2", name: "Aarav", initials: "AR", streak: 11, status: "Reviewing Cards" },
           { id: "p-3", name: "Maya", initials: "MY", streak: 5, status: "In RAG Chat" },
         ],
@@ -390,45 +460,361 @@ export function createInitialWorkspaceStore() {
   };
 }
 
-export function loadWorkspaceStore() {
+// --- Server-to-UI Normalizers ---
+
+const formatRelativeDate = (iso) => {
+  if (!iso) return "Just now";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const diffMin = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+  if (diffMin < 2) return "Just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return `${Math.round(diffHr / 24)}d ago`;
+};
+
+export function normalizeNote(n) {
+  if (!n) return null;
+  return {
+    id: String(n._id || n.id),
+    title: n.title || "Untitled Note",
+    course: n.course || "General",
+    updatedAt: formatRelativeDate(n.updatedAt || n.createdAt),
+    retentionScore: Number(n.retentionScore ?? 90),
+    isPinned: Boolean(n.isPinned),
+    summary: n.summary || "",
+    cues: Array.isArray(n.cues) ? n.cues : [],
+    sections: Array.isArray(n.sections) ? n.sections : [],
+    keyTakeaway: n.keyTakeaway || "",
+    mindMap: n.mindMap || { center: n.title || "Concept Map", nodes: [] },
+  };
+}
+
+export function normalizeDeck(d) {
+  if (!d) return null;
+  const cards = (Array.isArray(d.cards) ? d.cards : []).map((c, idx) => ({
+    id: String(c.id || c._id || `card-${idx}`),
+    front: c.front || "",
+    back: c.back || "",
+    clozeTemplate: c.clozeTemplate || "",
+    topic: c.topic || "General",
+    intervalDays: Number(c.intervalDays || 0),
+    easeFactor: Number(c.easeFactor || 2.5),
+    reps: Number(c.reps || 0),
+    lapses: Number(c.lapses || 0),
+    dueNow: c.dueNow !== false,
+  }));
+  const dueCount =
+    typeof d.dueCount === "number"
+      ? d.dueCount
+      : cards.filter((c) => c.dueNow !== false).length;
+  return {
+    id: String(d._id || d.id),
+    title: d.title || "Untitled Deck",
+    course: d.course || "General",
+    dueCount,
+    retention: Number(d.retention ?? 0),
+    cards,
+  };
+}
+
+export function normalizeOcclusion(o) {
+  if (!o) return null;
+  return {
+    id: String(o._id || o.id),
+    title: o.title || "Image Occlusion Diagram",
+    course: o.course || "General",
+    masks: (Array.isArray(o.masks) ? o.masks : []).map((m, idx) => ({
+      id: String(m.id || m._id || `m-${idx}`),
+      label: m.label || "Hidden Region",
+      x: Number(m.x ?? 20),
+      y: Number(m.y ?? 20),
+      w: Number(m.w ?? 22),
+      h: Number(m.h ?? 16),
+      revealed: Boolean(m.revealed),
+    })),
+  };
+}
+
+export function normalizeQuiz(q) {
+  if (!q) return null;
+  return {
+    id: String(q._id || q.id),
+    title: q.title || "Adaptive Quiz",
+    course: q.course || "General",
+    durationMinutes: Number(q.durationMinutes || 10),
+    lastScore: typeof q.lastScore === "number" ? q.lastScore : null,
+    questions: (Array.isArray(q.questions) ? q.questions : []).map((item, idx) => ({
+      id: String(item.id || item._id || `q-${idx}`),
+      topic: item.topic || "General",
+      bloomLevel: item.bloomLevel || "Apply",
+      prompt: item.prompt || "",
+      options: Array.isArray(item.options) ? item.options : [],
+      correctOption: Number(item.correctOption ?? 0),
+      explanation: item.explanation || "",
+      citation: item.citation || "",
+    })),
+  };
+}
+
+export function normalizeRagDoc(doc) {
+  if (!doc) return null;
+  const pageExcerpts =
+    doc.pageExcerpts && typeof doc.pageExcerpts === "object" ? doc.pageExcerpts : {};
+  return {
+    id: String(doc._id || doc.id),
+    title: doc.title || "Uploaded Document",
+    course: doc.course || "General",
+    pages: Number(doc.pages || Object.keys(pageExcerpts).length || 1),
+    vectors: Number(doc.vectors || 0),
+    updatedAt: formatRelativeDate(doc.updatedAt || doc.createdAt),
+    pageExcerpts,
+    messages: (Array.isArray(doc.messages) ? doc.messages : []).map((m, idx) => ({
+      id: String(m.id || m._id || `msg-${idx}`),
+      role: m.role || "assistant",
+      text: m.text || "",
+      citations: Array.isArray(m.citations) ? m.citations : [],
+    })),
+  };
+}
+
+export function normalizePodcast(p) {
+  if (!p) return null;
+  return {
+    id: String(p._id || p.id),
+    title: p.title || "Audio Study Overview",
+    course: p.course || "General",
+    durationSec: Number(p.durationSec || 300),
+    hosts: Array.isArray(p.hosts) && p.hosts.length ? p.hosts : ["Dr. Maya", "Leo"],
+    transcript: Array.isArray(p.transcript) ? p.transcript : [],
+  };
+}
+
+export function normalizeTimetableEvent(ev) {
+  if (!ev) return null;
+  return {
+    id: String(ev._id || ev.id),
+    title: ev.title || "Study Session",
+    course: ev.course || "General",
+    day: ev.day || "Mon",
+    time: ev.time || "09:00",
+    durationMin: Number(ev.durationMin || 50),
+    startIso: ev.startIso || new Date().toISOString(),
+    endIso: ev.endIso || new Date().toISOString(),
+    location: ev.location || "StudeQ Focus Studio",
+  };
+}
+
+export function normalizeExamPlan(plan) {
+  if (!plan) {
+    return { examName: "", course: "", daysRemaining: 0, targetScore: 90, tasks: [], generatedDays: [] };
+  }
+  return {
+    examName: plan.examName || "",
+    course: plan.course || "General",
+    daysRemaining: Number(plan.daysRemaining ?? 0),
+    targetScore: Number(plan.targetScore ?? 90),
+    readiness: typeof plan.readiness === "number" ? plan.readiness : undefined,
+    tasks: Array.isArray(plan.tasks) ? plan.tasks : [],
+    generatedDays: Array.isArray(plan.generatedDays) ? plan.generatedDays : [],
+  };
+}
+
+export function normalizeRoom(room, currentUserName = "You") {
+  if (!room) return null;
+  const members = Array.isArray(room.memberIds) ? room.memberIds : [];
+  const peers =
+    Array.isArray(room.peers) && room.peers.length
+      ? room.peers
+      : members.map((uid, idx) => ({
+          id: String(uid),
+          name: idx === 0 ? currentUserName : `Peer #${uid}`,
+          initials: idx === 0 ? currentUserName.slice(0, 2).toUpperCase() : `P${idx}`,
+          streak: 0,
+          status: "Online",
+        }));
+
+  return {
+    id: String(room.roomKey || room.id || room._id),
+    name: room.name || "Study Room",
+    course: room.course || "General",
+    inviteCode: room.inviteCode || "",
+    peers,
+    messages: (Array.isArray(room.messages) ? room.messages : []).map((m, idx) => ({
+      id: String(m._id || m.id || `rm-${idx}`),
+      sender: m.sender || "Member",
+      text: m.text || "",
+      time: m.time || m.timeLabel || formatRelativeDate(m.createdAt),
+    })),
+  };
+}
+
+export function normalizeDoi(item) {
+  if (!item) return null;
+  return {
+    doi: item.doi || "",
+    title: item.title || "",
+    journal: item.journal || "Academic Journal",
+    year: Number(item.year || 2025),
+    citationsCount: Number(item.citationsCount || 0),
+    pinned: Boolean(item.pinned),
+  };
+}
+
+/**
+ * Fetches JSON data from an API endpoint; returns null on non-OK or network failure.
+ */
+async function fetchJsonSafe(path) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const res = await apiFetch(path, { method: "GET" });
+    if (!res.ok) return null;
+    const json = await res.json().catch(() => null);
+    return json?.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Hydrates the full workspace store strictly from live backend APIs for real users.
+ */
+export async function hydrateWorkspaceFromServer(user) {
+  const base = createEmptyWorkspaceStore(user);
+  const [
+    dashboard,
+    notesRaw,
+    decksRaw,
+    occlusionRaw,
+    quizzesRaw,
+    ragRaw,
+    podcastsRaw,
+    timetableRaw,
+    examPlanRaw,
+    analyticsRaw,
+    roomsRaw,
+    creditsRaw,
+  ] = await Promise.all([
+    fetchJsonSafe("/api/dashboard"),
+    fetchJsonSafe("/api/notes"),
+    fetchJsonSafe("/api/flashcards"),
+    fetchJsonSafe("/api/flashcards/occlusion"),
+    fetchJsonSafe("/api/quizzes"),
+    fetchJsonSafe("/api/rag"),
+    fetchJsonSafe("/api/podcasts"),
+    fetchJsonSafe("/api/timetable"),
+    fetchJsonSafe("/api/exam-plan"),
+    fetchJsonSafe("/api/analytics"),
+    fetchJsonSafe("/api/rooms"),
+    fetchJsonSafe("/api/billing/credits"),
+  ]);
+
+  const decksList = Array.isArray(decksRaw) ? decksRaw : decksRaw?.decks || [];
+  const profile = dashboard?.profile || {};
+  const credits = creditsRaw || dashboard?.credits || {};
+
+  const planId = credits.planId || profile.planId || base.quota.planId;
+  const dailyLimit = Number(credits.dailyLimit ?? (planId === "free" ? 5 : 999));
+  const dailyUsed = Number(credits.dailyUsed ?? 0);
+
+  return {
+    ...base,
+    isTrialMode: false,
+    hydrating: false,
+    onboardingComplete: Boolean(profile.onboardingGoal || user?.onboardingGoal),
+    preferences: {
+      ...base.preferences,
+      goal: profile.onboardingGoal ?? base.preferences.goal,
+      courses: Array.isArray(dashboard?.courses) ? dashboard.courses : [],
+      dailyMinutesGoal: Number(profile.dailyMinutesGoal ?? base.preferences.dailyMinutesGoal),
+      preferredFormat: profile.preferredFormat ?? base.preferences.preferredFormat,
+    },
+    streakDays: Number(profile.streakDays ?? analyticsRaw?.streakDays ?? base.streakDays),
+    xp: Number(profile.xp ?? analyticsRaw?.xp ?? base.xp),
+    level: Number(profile.level ?? base.level),
+    quota: {
+      planId,
+      quizzesUsed: dailyUsed,
+      quizzesLimit: dailyLimit,
+      ragDocsUsed: Array.isArray(ragRaw) ? ragRaw.length : 0,
+      ragDocsLimit: planId === "free" ? 3 : 50,
+      dailyRemaining: Number(credits.dailyRemaining ?? Math.max(0, dailyLimit - dailyUsed)),
+      bonusCredits: Number(credits.bonusCredits ?? 0),
+    },
+    analytics: {
+      meanRetention: Number(analyticsRaw?.meanRetention ?? 0),
+      meanQuizScore: Number(analyticsRaw?.meanQuizScore ?? 0),
+      cardsStabilized: Number(analyticsRaw?.cardsStabilized ?? 0),
+    },
+    notes: Array.isArray(notesRaw) ? notesRaw.map(normalizeNote).filter(Boolean) : [],
+    decks: decksList.map(normalizeDeck).filter(Boolean),
+    occlusionDecks: Array.isArray(occlusionRaw) ? occlusionRaw.map(normalizeOcclusion).filter(Boolean) : [],
+    quizzes: Array.isArray(quizzesRaw) ? quizzesRaw.map(normalizeQuiz).filter(Boolean) : [],
+    ragDocs: Array.isArray(ragRaw) ? ragRaw.map(normalizeRagDoc).filter(Boolean) : [],
+    podcasts: Array.isArray(podcastsRaw) ? podcastsRaw.map(normalizePodcast).filter(Boolean) : [],
+    timetableEvents: Array.isArray(timetableRaw) ? timetableRaw.map(normalizeTimetableEvent).filter(Boolean) : [],
+    examPlan: normalizeExamPlan(examPlanRaw),
+    studyRooms: Array.isArray(roomsRaw)
+      ? roomsRaw.map((r) => normalizeRoom(r, user?.name || "You")).filter(Boolean)
+      : [],
+    doiCatalog: Array.isArray(analyticsRaw?.pinnedDois)
+      ? analyticsRaw.pinnedDois.map(normalizeDoi).filter(Boolean)
+      : [],
+  };
+}
+
+export function loadWorkspaceStore(isTrial = false, user = null) {
+  if (!isTrial) {
+    return createEmptyWorkspaceStore(user);
+  }
+  try {
+    const raw = localStorage.getItem(TRIAL_STORAGE_KEY);
     if (!raw) return createInitialWorkspaceStore();
     const parsed = JSON.parse(raw);
-    return { ...createInitialWorkspaceStore(), ...parsed };
+    return { ...createInitialWorkspaceStore(), ...parsed, isTrialMode: true };
   } catch {
     return createInitialWorkspaceStore();
   }
 }
 
 export function saveWorkspaceStore(store) {
+  if (!store?.isTrialMode) return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    localStorage.setItem(TRIAL_STORAGE_KEY, JSON.stringify(store));
   } catch {
     // Ignore storage quota errors in constrained environments
   }
 }
 
 /**
- * Attempts a backend API call and falls back seamlessly to local persistence
- * so client workflows work identically before and after server endpoints land.
+ * Calls a live backend API endpoint.
+ * - For real users: returns server data or surfaces the real error (never injects fake demo data).
+ * - For trial users (or offline fallback when explicitly allowed): falls back to fallbackFn().
  */
-export async function syncWithServerOrLocal(path, options, fallbackFn) {
+export async function syncWithServerOrLocal(path, options, fallbackFn, { allowFallback = false } = {}) {
   try {
     const res = await apiFetch(path, options);
     if (res.status === 402) {
       return { quotaExceeded: true, status: 402 };
     }
-    if (res.ok) {
-      const json = await res.json().catch(() => null);
-      if (json && json.data !== undefined) {
-        return { fromServer: true, data: json.data };
-      }
+    const json = await res.json().catch(() => null);
+    if (res.ok && json && json.data !== undefined) {
+      return { fromServer: true, ok: true, data: json.data };
     }
-  } catch {
-    // Server offline or route not implemented yet — fall back to local adapter
+    if (!allowFallback) {
+      return {
+        fromServer: true,
+        ok: false,
+        status: res.status,
+        message: json?.message || `Request failed (${res.status})`,
+      };
+    }
+  } catch (err) {
+    if (!allowFallback) {
+      return { fromServer: false, ok: false, message: err?.message || "Network error" };
+    }
   }
-  return { fromServer: false, data: fallbackFn() };
+  return { fromServer: false, ok: true, data: fallbackFn ? fallbackFn() : null };
 }
 
 /**

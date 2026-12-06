@@ -50,8 +50,8 @@ export default function OnboardingPage() {
     setCustomCourse("");
   };
 
-  const handleFinish = () => {
-    completeOnboarding({
+  const handleFinish = async () => {
+    await completeOnboarding({
       goal,
       courses: courses.length ? courses : COURSE_PRESETS.slice(0, 2),
       dailyMinutesGoal,

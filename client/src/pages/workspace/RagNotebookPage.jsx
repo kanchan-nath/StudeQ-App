@@ -14,23 +14,27 @@ import {
 import useWorkspace from "../../ContextApi/useWorkspace.js";
 import { formatTimerSeconds } from "../../lib/workspaceEngine.js";
 
-/**
- * Unified Batch 3 Module covering:
- * - 3A: RAG Notebook Directory (/rag, /notebook)
- * - 3B: Active Split-Screen Cited RAG Studio (/rag/:id)
- * - 3C: Dual-Host AI Study Podcast Studio (/podcasts, /podcasts/:id)
- */
 export default function RagNotebookPage({ forceMode = null }) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { store, activeCourse, sendRagPrompt, setCaptureOpen } = useWorkspace();
+  const {
+    store,
+    activeCourse,
+    uploadRagDocument,
+    sendRagPrompt,
+    generatePodcastEpisode,
+    interruptPodcastHost,
+  } = useWorkspace();
 
-  const [activePage, setActivePage] = useState(14);
+  const [activePage, setActivePage] = useState(1);
   const [mobileSplitTab, setMobileSplitTab] = useState("chat");
   const [question, setQuestion] = useState("");
+  const [uploadTitle, setUploadTitle] = useState("");
+  const [uploadText, setUploadText] = useState("");
+  const [podcastTopic, setPodcastTopic] = useState("");
   const [podPlaying, setPodPlaying] = useState(false);
   const [podSpeed, setPodSpeed] = useState("1x");
-  const [podTimeSec, setPodTimeSec] = useState(12);
+  const [podTimeSec, setPodTimeSec] = useState(0);
   const [hostQuestion, setHostQuestion] = useState("");
   const [hostReply, setHostReply] = useState("");
 
@@ -51,6 +55,44 @@ export default function RagNotebookPage({ forceMode = null }) {
 
   const isPodcastView = forceMode === "podcast";
   const isDetailView = forceMode === "detail" || (Boolean(id) && !isPodcastView);
+
+  if (isPodcastView && !currentPodcast) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-6">
+        <div>
+          <span className="text-xs font-code-mono text-[#7c3aed]">DUAL-HOST AI PODCAST STUDIO</span>
+          <h1 className="font-display-serif text-2xl md:text-3xl font-semibold text-[#1c1926]">
+            Audio Study <span className="italic text-[#7c3aed]">Podcasts</span>
+          </h1>
+          <p className="text-sm text-[#686274]">
+            Generate a dual-host spoken walkthrough from any topic or indexed notebook.
+          </p>
+        </div>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!podcastTopic.trim()) return;
+            const ep = await generatePodcastEpisode({ topic: podcastTopic, course: activeCourse });
+            setPodcastTopic("");
+            if (ep?.id) navigate(`/podcasts/${ep.id}`);
+          }}
+          className="card-paper p-5 flex flex-col sm:flex-row gap-3"
+        >
+          <input
+            type="text"
+            value={podcastTopic}
+            onChange={(e) => setPodcastTopic(e.target.value)}
+            placeholder="Enter topic to generate dual-host episode..."
+            className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm"
+          />
+          <button type="submit" className="btn-violet px-4 py-2.5 text-xs inline-flex items-center justify-center gap-1.5">
+            <Headphones className="w-4 h-4" />
+            Generate Episode
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   if (isPodcastView && currentPodcast) {
     return (
@@ -105,7 +147,6 @@ export default function RagNotebookPage({ forceMode = null }) {
             </div>
           </div>
 
-          {/* Animated CSS Audio Waveform Visualizer */}
           <div
             aria-label="Audio Waveform"
             className="h-16 px-4 rounded-xl bg-[#efe9fd]/55 border border-[#d9ccf8] flex items-end justify-center gap-1.5 py-3"
@@ -124,7 +165,6 @@ export default function RagNotebookPage({ forceMode = null }) {
             ))}
           </div>
 
-          {/* Interactive Timestamp Script */}
           <div className="space-y-3">
             <h2 className="text-xs font-code-mono uppercase tracking-wider text-[#686274]">
               Synchronized Citation Transcript
@@ -150,25 +190,27 @@ export default function RagNotebookPage({ forceMode = null }) {
                 <button
                   type="button"
                   onClick={() => {
-                    setActivePage(line.citationPage);
-                    navigate(`/rag/${store.ragDocs[0]?.id || "rag-chem-ch7"}`);
+                    setActivePage(line.citationPage || 1);
+                    if (store.ragDocs[0]?.id) {
+                      navigate(`/rag/${store.ragDocs[0].id}`);
+                    } else {
+                      navigate("/rag");
+                    }
                   }}
                   className="shrink-0 px-2.5 py-1 rounded-full bg-[#fff4cb] text-xs font-code-mono font-semibold text-[#1c1926]"
                 >
-                  [p. {line.citationPage}]
+                  [p. {line.citationPage || 1}]
                 </button>
               </div>
             ))}
           </div>
 
-          {/* Interrupt & Ask Live Host */}
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               if (!hostQuestion.trim()) return;
-              setHostReply(
-                `Maya: Great interrupt — for "${hostQuestion.trim()}", polar aprotic solvents leave anions unsolvated so SN2 barrier drops significantly [p. 19].`
-              );
+              const reply = await interruptPodcastHost(currentPodcast.id, hostQuestion);
+              if (reply) setHostReply(reply);
               setHostQuestion("");
             }}
             className="pt-2 border-t border-[#e9e4d9] space-y-2"
@@ -199,11 +241,16 @@ export default function RagNotebookPage({ forceMode = null }) {
 
   if (isDetailView && currentDoc) {
     const pages = Object.entries(currentDoc.pageExcerpts || {});
-    const handleAsk = (e) => {
+    const selectedPageNum = pages.some(([p]) => Number(p) === activePage)
+      ? activePage
+      : Number(pages[0]?.[0] || 1);
+
+    const handleAsk = async (e) => {
       e.preventDefault();
       if (!question.trim()) return;
-      sendRagPrompt(currentDoc.id, question);
+      const qText = question;
       setQuestion("");
+      await sendRagPrompt(currentDoc.id, qText);
     };
 
     return (
@@ -225,7 +272,7 @@ export default function RagNotebookPage({ forceMode = null }) {
 
           <button
             type="button"
-            onClick={() => navigate(`/podcasts/${store.podcasts[0]?.id || "pod-chem-sn2"}`)}
+            onClick={() => navigate(store.podcasts[0]?.id ? `/podcasts/${store.podcasts[0].id}` : "/podcasts")}
             className="px-3.5 py-2 rounded-xl bg-[#efe9fd] text-[#5b21b6] text-xs font-semibold inline-flex items-center gap-1.5"
           >
             <Headphones className="w-4 h-4" />
@@ -233,7 +280,6 @@ export default function RagNotebookPage({ forceMode = null }) {
           </button>
         </div>
 
-        {/* Mobile Split Switcher */}
         <div className="lg:hidden grid grid-cols-2 bg-[#f3efe6] p-1 rounded-xl gap-1">
           <button
             type="button"
@@ -251,12 +297,11 @@ export default function RagNotebookPage({ forceMode = null }) {
               mobileSplitTab === "source" ? "bg-white text-[#7c3aed]" : "text-[#3e3a47]"
             }`}
           >
-            Source PDF (p. {activePage})
+            Source PDF (p. {selectedPageNum})
           </button>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* PDF Passage Source Pane */}
           <section
             aria-label="Indexed PDF Source Passage"
             className={`lg:col-span-6 card-paper p-5 space-y-4 ${
@@ -266,7 +311,7 @@ export default function RagNotebookPage({ forceMode = null }) {
             <div className="flex items-center justify-between border-b border-[#e9e4d9] pb-3">
               <span className="text-xs font-code-mono font-semibold text-[#1c1926] inline-flex items-center gap-1.5">
                 <FileText className="w-4 h-4 text-[#d97706]" />
-                Viewing Cited Page [p. {activePage}]
+                Viewing Cited Page [p. {selectedPageNum}]
               </span>
               <div className="flex gap-1.5">
                 {pages.map(([pNum]) => (
@@ -275,7 +320,7 @@ export default function RagNotebookPage({ forceMode = null }) {
                     type="button"
                     onClick={() => setActivePage(Number(pNum))}
                     className={`px-2 py-0.5 rounded-md text-xs font-code-mono ${
-                      Number(pNum) === activePage
+                      Number(pNum) === selectedPageNum
                         ? "bg-[#7c3aed] text-white"
                         : "bg-[#f3efe6] text-[#3e3a47]"
                     }`}
@@ -288,7 +333,7 @@ export default function RagNotebookPage({ forceMode = null }) {
 
             <div className="space-y-3">
               {pages.map(([pNum, text]) => {
-                const isSelected = Number(pNum) === activePage;
+                const isSelected = Number(pNum) === selectedPageNum;
                 return (
                   <div
                     key={pNum}
@@ -308,7 +353,6 @@ export default function RagNotebookPage({ forceMode = null }) {
             </div>
           </section>
 
-          {/* Grounded AI Chat Pane */}
           <section
             aria-label="Grounded RAG Chat"
             className={`lg:col-span-6 card-paper p-5 flex flex-col justify-between min-h-[380px] space-y-4 ${
@@ -369,7 +413,6 @@ export default function RagNotebookPage({ forceMode = null }) {
     );
   }
 
-  /* 3A: RAG Notebook Directory */
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -378,57 +421,95 @@ export default function RagNotebookPage({ forceMode = null }) {
             Source-Cited <span className="italic text-[#7c3aed]">RAG Notebooks</span>
           </h1>
           <p className="text-sm text-[#686274]">
-            Upload lecture PDFs for verified, page-cited Q&amp;A and dual-host audio overviews.
+            Upload lecture PDFs or paste source text for verified, page-cited Q&amp;A and dual-host audio overviews.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setCaptureOpen(true)}
-          className="btn-violet px-4 py-2 text-sm inline-flex items-center gap-1.5"
-        >
+      </div>
+
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!uploadTitle.trim() && !uploadText.trim()) return;
+          const doc = await uploadRagDocument({
+            title: uploadTitle.trim() || "Study Material",
+            rawText: uploadText.trim() || uploadTitle.trim(),
+            course: activeCourse,
+          });
+          setUploadTitle("");
+          setUploadText("");
+          if (doc?.id) navigate(`/rag/${doc.id}`);
+        }}
+        className="card-paper p-5 space-y-3"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <input
+            type="text"
+            value={uploadTitle}
+            onChange={(e) => setUploadTitle(e.target.value)}
+            placeholder="Document title (e.g., Chapter 4 Notes.pdf)"
+            className="px-3.5 py-2 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm"
+          />
+          <input
+            type="text"
+            value={uploadText}
+            onChange={(e) => setUploadText(e.target.value)}
+            placeholder="Paste source text or lecture excerpt to index for cited RAG..."
+            className="md:col-span-2 px-3.5 py-2 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm"
+          />
+        </div>
+        <button type="submit" className="btn-violet px-4 py-2 text-xs inline-flex items-center gap-1.5">
           <Plus className="w-4 h-4" />
-          Upload PDF Source
+          Index Source for Cited RAG
         </button>
-      </div>
+      </form>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filteredDocs.map((doc) => (
-          <div key={doc.id} className="card-paper p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#fffbeb] text-[#d97706] font-semibold">
-                  {doc.course}
-                </span>
-                <span className="font-code-mono text-[#686274]">
-                  {doc.pages} pages · {doc.vectors} vectors
-                </span>
+      {filteredDocs.length === 0 ? (
+        <div className="card-paper p-8 text-center space-y-2">
+          <p className="font-display-serif text-lg font-semibold text-[#1c1926]">No RAG notebooks indexed yet</p>
+          <p className="text-xs text-[#686274]">
+            Index your first study source above to ask page-cited questions and generate audio overviews.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filteredDocs.map((doc) => (
+            <div key={doc.id} className="card-paper p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#fffbeb] text-[#d97706] font-semibold">
+                    {doc.course}
+                  </span>
+                  <span className="font-code-mono text-[#686274]">
+                    {doc.pages} pages · {doc.vectors} vectors
+                  </span>
+                </div>
+                <h2 className="font-display-serif text-lg font-semibold text-[#1c1926] break-all">
+                  {doc.title}
+                </h2>
               </div>
-              <h2 className="font-display-serif text-lg font-semibold text-[#1c1926] break-all">
-                {doc.title}
-              </h2>
-            </div>
 
-            <div className="flex flex-wrap gap-2 pt-3 border-t border-[#e9e4d9]">
-              <button
-                type="button"
-                onClick={() => navigate(`/rag/${doc.id}`)}
-                className="flex-1 py-2 px-3 rounded-xl bg-[#7c3aed] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
-              >
-                <BookOpenCheck className="w-3.5 h-3.5" />
-                Open Split Studio
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/podcasts")}
-                className="py-2 px-3 rounded-xl bg-[#efe9fd] text-[#5b21b6] text-xs font-semibold inline-flex items-center gap-1.5"
-              >
-                <Headphones className="w-3.5 h-3.5" />
-                Podcast
-              </button>
+              <div className="flex flex-wrap gap-2 pt-3 border-t border-[#e9e4d9]">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/rag/${doc.id}`)}
+                  className="flex-1 py-2 px-3 rounded-xl bg-[#7c3aed] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                >
+                  <BookOpenCheck className="w-3.5 h-3.5" />
+                  Open Split Studio
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/podcasts")}
+                  className="py-2 px-3 rounded-xl bg-[#efe9fd] text-[#5b21b6] text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <Headphones className="w-3.5 h-3.5" />
+                  Podcast
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
