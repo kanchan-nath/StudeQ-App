@@ -17,6 +17,8 @@ import {
 import useUser from "../../ContextApi/useUser.js";
 import useWorkspace from "../../ContextApi/useWorkspace.js";
 import { calculateExamReadiness } from "../../lib/workspaceEngine.js";
+import PdfDropzone from "../../components/workspace/PdfDropzone.jsx";
+import { stripPdfExtension, validatePdfFile } from "../../lib/pdfFileUtils.js";
 
 const CAPTURE_SOURCES = [
   { id: "PDF", label: "PDF", icon: FileText },
@@ -33,8 +35,13 @@ export default function DashboardPage() {
   const navigate = useNavigate();
 
   const [sourceType, setSourceType] = useState("PDF");
+  const [pdfTitle, setPdfTitle] = useState("");
+  const [pdfFile, setPdfFile] = useState(null);
+  const [pdfError, setPdfError] = useState("");
   const [promptInput, setPromptInput] = useState("");
   const [activityFilter, setActivityFilter] = useState("All");
+
+  const isPdfMode = sourceType === "PDF";
 
   const firstName = (user?.name || "Student").split(" ")[0];
   const hasExamPlan = Boolean(store.examPlan?.examName || store.examPlan?.tasks?.length);
@@ -105,8 +112,43 @@ export default function DashboardPage() {
     });
   }, [store, activeCourse, activityFilter]);
 
+  const handleSelectPdf = (picked) => {
+    const check = validatePdfFile(picked);
+    if (!check.valid) {
+      setPdfError(check.error);
+      return;
+    }
+    setPdfError("");
+    setPdfFile(picked);
+    if (!pdfTitle.trim()) {
+      setPdfTitle(stripPdfExtension(picked.name));
+    }
+  };
+
   const handleSynthesize = async (e) => {
     e.preventDefault();
+    if (isPdfMode) {
+      const check = validatePdfFile(pdfFile);
+      if (!check.valid) {
+        setPdfError(check.error);
+        return;
+      }
+      setPdfError("");
+      const out = await synthesizeMaterial({
+        sourceType: "PDF",
+        title: pdfTitle,
+        rawText: "",
+        file: pdfFile,
+        course: activeCourse,
+      });
+      if (out?.id) {
+        setPdfTitle("");
+        setPdfFile(null);
+        navigate(`/notes/${out.id}`);
+      }
+      return;
+    }
+
     const out = await synthesizeMaterial({
       sourceType,
       title: promptInput.trim() || `${sourceType} Mastery Module`,
@@ -137,7 +179,10 @@ export default function DashboardPage() {
               <button
                 key={id}
                 type="button"
-                onClick={() => setSourceType(id)}
+                onClick={() => {
+                  setSourceType(id);
+                  setPdfError("");
+                }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                   sourceType === id
                     ? "bg-[#efe9fd] text-[#5b21b6] border-[#d9ccf8]"
@@ -150,13 +195,36 @@ export default function DashboardPage() {
             ))}
           </div>
 
-          <textarea
-            rows={3}
-            value={promptInput}
-            onChange={(e) => setPromptInput(e.target.value)}
-            placeholder="Drop your syllabus, paste notes link, or type a topic (e.g., Quantum Chemistry Chapter 4)..."
-            className="w-full px-4 py-3 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm text-[#1c1926] placeholder:text-[#686274] focus:outline-none focus:border-[#7c3aed]"
-          />
+          {isPdfMode ? (
+            <div className="space-y-3">
+              <input
+                type="text"
+                value={pdfTitle}
+                onChange={(e) => setPdfTitle(e.target.value)}
+                placeholder="Title for PDF module (e.g., Quantum Chemistry Chapter 4)..."
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm text-[#1c1926] placeholder:text-[#686274] focus:outline-none focus:border-[#7c3aed]"
+              />
+              <PdfDropzone
+                compact
+                inputId="dashboard-pdf-input"
+                file={pdfFile}
+                error={pdfError}
+                onFileSelect={handleSelectPdf}
+                onFileRemove={() => {
+                  setPdfFile(null);
+                  setPdfError("");
+                }}
+              />
+            </div>
+          ) : (
+            <textarea
+              rows={3}
+              value={promptInput}
+              onChange={(e) => setPromptInput(e.target.value)}
+              placeholder="Drop your syllabus, paste notes link, or type a topic (e.g., Quantum Chemistry Chapter 4)..."
+              className="w-full px-4 py-3 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm text-[#1c1926] placeholder:text-[#686274] focus:outline-none focus:border-[#7c3aed]"
+            />
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-4 text-xs text-[#686274]">
