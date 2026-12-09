@@ -1,0 +1,28 @@
+{
+  "seed": "how to memorize formulas faster",
+  "keyword": "how to memorize faster and more efficiently",
+  "slug": "how-to-memorize-faster-and-more-efficiently",
+  "route": "/blog/how-to-memorize-faster-and-more-efficiently",
+  "category": "Memory Science",
+  "opportunity_score": 84,
+  "evidence": [
+    {
+      "source": "PubMed",
+      "id": "30462721",
+      "title": "Do musicians learn a fine sequential hand motor skill differently than non-musicians?",
+      "journal": "PloS one",
+      "pubdate": "2018",
+      "first_author": "Sobierajewicz J",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30462721/"
+    },
+    {
+      "source": "PubMed",
+      "id": "42772250",
+      "title": "Interface is not the enemy: The impact of hover effect, notifications and banner on attention",
+      "journal": "Acta psychologica",
+      "pubdate": "2026 Oct",
+      "first_author": "Anufrieva AA",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/42772250/"
+    }
+  ]
+}
