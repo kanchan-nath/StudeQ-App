@@ -1,0 +1,63 @@
+{
+  "version": "1.0.0",
+  "description": "StudeQ Strict Quality Assurance & Humanizer Ledger. Enforced before any article can be injected into landing/src/data/articles.js.",
+  "banned_ai_words": [
+    "delve",
+    "delving",
+    "tapestry",
+    "game-changer",
+    "game changer",
+    "beacon of",
+    "in today's fast-paced world",
+    "in today's digital age",
+    "testament to",
+    "it is crucial to remember",
+    "it goes without saying",
+    "furthermore",
+    "moreover",
+    "unlock your full potential",
+    "revolutionize"
+  ],
+  "prohibited_characters": [
+    "—"
+  ],
+  "prohibited_patterns": [
+    "+---",
+    "+===",
+    "```",
+    "href=\"/register",
+    "href=\"/login",
+    "href=\"/signup",
+    "href=\"/dashboard/"
+  ],
+  "seo_requirements": {
+    "min_word_count": 900,
+    "min_sections": 4,
+    "min_faqs": 2,
+    "min_internal_links": 2,
+    "allowed_internal_paths": [
+      "/features/note/",
+      "/features/quiz/",
+      "/features/flashcard/",
+      "/features/notebook/",
+      "/features/",
+      "/ai-for-study/",
+      "/best-free-ai-tools/",
+      "/pricing/",
+      "/blog/"
+    ],
+    "min_external_citations": 2,
+    "high_da_domains": [
+      "pubmed.ncbi.nlm.nih.gov",
+      "ncbi.nlm.nih.gov",
+      "doi.org",
+      "apa.org",
+      "eric.ed.gov",
+      "nature.com",
+      "sciencedirect.com",
+      "springer.com",
+      "sagepub.com",
+      "openalex.org"
+    ]
+  }
+}

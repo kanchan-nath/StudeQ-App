@@ -14,6 +14,48 @@ import {
 import { BLOG_POSTS } from "@/data/articles";
 import styles from "./ArticleTemplate.module.css";
 
+function renderInlineLinks(text) {
+  if (typeof text !== "string" || !text.includes("[")) return text;
+  const parts = [];
+  const regex = /\[([^\]]+)\]\(([^)]+)\)/g;
+  let lastIndex = 0;
+  let match;
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const label = match[1];
+    const url = match[2];
+    const isInternal = url.startsWith("/");
+    parts.push(
+      isInternal ? (
+        <Link
+          key={`${match.index}-${url}`}
+          href={url}
+          style={{ color: "var(--brand-violet)", fontWeight: 600, textDecoration: "underline" }}
+        >
+          {label}
+        </Link>
+      ) : (
+        <a
+          key={`${match.index}-${url}`}
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: "var(--brand-violet)", fontWeight: 600, textDecoration: "underline" }}
+        >
+          {label}
+        </a>
+      )
+    );
+    lastIndex = regex.lastIndex;
+  }
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+  return parts.length ? parts : text;
+}
+
 export default function ArticleTemplate({ article }) {
   const isBlog = article.kind === "blog";
   const breadcrumbItems = isBlog
@@ -140,13 +182,13 @@ export default function ArticleTemplate({ article }) {
                       key={para.slice(0, 40)}
                       style={{ margin: "0 0 14px", color: "var(--ink-body)" }}
                     >
-                      {para}
+                      {renderInlineLinks(para)}
                     </p>
                   ))}
                   {sec.items?.length > 0 && (
                     <ul className={styles.bulletList}>
                       {sec.items.map((item) => (
-                        <li key={item}>{item}</li>
+                        <li key={item}>{renderInlineLinks(item)}</li>
                       ))}
                     </ul>
                   )}

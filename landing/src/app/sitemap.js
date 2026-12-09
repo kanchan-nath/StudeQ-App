@@ -1,4 +1,5 @@
 import { canonicalUrl } from "@/lib/appUrl";
+import { BLOG_POSTS } from "@/data/articles";
 
 export const dynamic = "force-static";
 
@@ -10,19 +11,7 @@ const STATIC_ROUTES = [
   { path: "/features/flashcard", changeFrequency: "monthly", priority: 0.85 },
   { path: "/features/notebook", changeFrequency: "monthly", priority: 0.85 },
   { path: "/pricing", changeFrequency: "monthly", priority: 0.9 },
-  { path: "/blog", changeFrequency: "weekly", priority: 0.85 },
-  { path: "/blog/10-20-70-rule-of-ai", changeFrequency: "monthly", priority: 0.7 },
-  { path: "/blog/ai-quiz-for-teacher", changeFrequency: "monthly", priority: 0.7 },
-  { path: "/blog/ai-quiz-generator", changeFrequency: "monthly", priority: 0.75 },
-  { path: "/blog/ai-study-faster", changeFrequency: "monthly", priority: 0.75 },
-  { path: "/blog/best-ai-tools-for-teachers", changeFrequency: "monthly", priority: 0.7 },
-  {
-    path: "/blog/how-ai-is-changing-the-way-students-learn-in-2026",
-    changeFrequency: "monthly",
-    priority: 0.7,
-  },
-  { path: "/blog/how-to-memorize-10x-faster", changeFrequency: "monthly", priority: 0.75 },
-  { path: "/blog/quiz-from-notes", changeFrequency: "monthly", priority: 0.75 },
+  { path: "/blog", changeFrequency: "daily", priority: 0.85 },
   { path: "/ai-for-study", changeFrequency: "monthly", priority: 0.8 },
   { path: "/best-free-ai-tools", changeFrequency: "monthly", priority: 0.8 },
   { path: "/about", changeFrequency: "monthly", priority: 0.75 },
@@ -35,11 +24,20 @@ const STATIC_ROUTES = [
 ];
 
 export default function sitemap() {
-  const lastModified = new Date("2026-12-02T00:00:00.000Z");
-  return STATIC_ROUTES.map((entry) => ({
+  const defaultDate = new Date("2026-12-02T00:00:00.000Z");
+  const staticEntries = STATIC_ROUTES.map((entry) => ({
     url: canonicalUrl(entry.path),
-    lastModified,
+    lastModified: defaultDate,
     changeFrequency: entry.changeFrequency,
     priority: entry.priority,
   }));
+
+  const blogEntries = BLOG_POSTS.map((post) => ({
+    url: canonicalUrl(post.route),
+    lastModified: post.updatedAt ? new Date(`${post.updatedAt}T00:00:00.000Z`) : defaultDate,
+    changeFrequency: "monthly",
+    priority: post.featured ? 0.8 : 0.75,
+  }));
+
+  return [...staticEntries, ...blogEntries];
 }
