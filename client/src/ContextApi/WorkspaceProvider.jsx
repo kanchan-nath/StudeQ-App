@@ -147,7 +147,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
 
   // --- Section 1: Dashboard & Universal Capture ---
   const synthesizeMaterial = useCallback(
-    async ({ sourceType = "PDF", title = "", rawText = "", course = "All Courses" }) => {
+    async ({ sourceType = "PDF", title = "", rawText = "", file = null, course = "All Courses" }) => {
       const targetCourse = resolveCourse(course);
       if (
         store.isTrialMode &&
@@ -161,8 +161,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         return { blockedByQuota: true };
       }
 
+      const fileTitle = file?.name ? file.name.replace(/\.pdf$/i, "").trim() : "";
       const cleanTitle =
         title.trim() ||
+        fileTitle ||
         (rawText.trim() ? rawText.trim().slice(0, 48) : `${sourceType} Synthesis Session`);
 
       setSynthesisJob({
@@ -205,9 +207,17 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         },
       };
 
-      const res = await syncWithServerOrLocal(
-        "/api/capture/synthesize",
-        {
+      let requestOptions;
+      if (file) {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("title", cleanTitle);
+        fd.append("sourceType", sourceType);
+        fd.append("course", targetCourse);
+        if (rawText.trim()) fd.append("rawText", rawText.trim());
+        requestOptions = { method: "POST", body: fd };
+      } else {
+        requestOptions = {
           method: "POST",
           body: JSON.stringify({
             title: cleanTitle,
@@ -215,7 +225,12 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
             rawText: rawText.trim() || cleanTitle,
             course: targetCourse,
           }),
-        },
+        };
+      }
+
+      const res = await syncWithServerOrLocal(
+        "/api/capture/synthesize",
+        requestOptions,
         () => ({ note: localNote }),
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
