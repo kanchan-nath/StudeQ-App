@@ -84,6 +84,7 @@ describe("Extended Workspace Flows: Capture, Card Builder, Study Room Chat, Bill
     fetch.mockResolvedValue({ status: 402, ok: false });
     renderAppAt("/dashboard");
 
+    fireEvent.click(await screen.findByRole("button", { name: /^Topic$/i }));
     const textarea = await screen.findByPlaceholderText(/Drop your syllabus/i);
     fireEvent.change(textarea, { target: { value: "Quota Test Prompt" } });
     fireEvent.click(screen.getByRole("button", { name: /^Synthesize$/i }));
