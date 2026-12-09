@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import useWorkspace from "../../ContextApi/useWorkspace.js";
 import { filterUnifiedSearch, calculatePlanCheckout } from "../../lib/workspaceEngine.js";
+import PdfDropzone from "./PdfDropzone.jsx";
+import { stripPdfExtension, validatePdfFile } from "../../lib/pdfFileUtils.js";
 
 const FORMAT_CHIPS = [
   { id: "PDF", label: "PDF", icon: FileText },
@@ -48,6 +50,8 @@ export function CaptureCommandModal() {
   const [sourceType, setSourceType] = useState("PDF");
   const [title, setTitle] = useState("");
   const [rawText, setRawText] = useState("");
+  const [pdfFile, setPdfFile] = useState(null);
+  const [pdfError, setPdfError] = useState("");
   const [query, setQuery] = useState("");
 
   const searchResults = useMemo(
@@ -57,18 +61,43 @@ export function CaptureCommandModal() {
 
   if (!captureOpen) return null;
 
+  const isPdfMode = sourceType === "PDF";
+
+  const handleSelectPdf = (picked) => {
+    const check = validatePdfFile(picked);
+    if (!check.valid) {
+      setPdfError(check.error);
+      return;
+    }
+    setPdfError("");
+    setPdfFile(picked);
+    if (!title.trim()) {
+      setTitle(stripPdfExtension(picked.name));
+    }
+  };
+
   const handleSynthesize = async (e) => {
     e.preventDefault();
+    if (isPdfMode) {
+      const check = validatePdfFile(pdfFile);
+      if (!check.valid) {
+        setPdfError(check.error);
+        return;
+      }
+    }
+    setPdfError("");
     setCaptureOpen(false);
     const out = await synthesizeMaterial({
       sourceType,
       title,
-      rawText,
+      rawText: isPdfMode ? "" : rawText,
+      file: isPdfMode ? pdfFile : null,
       course: activeCourse,
     });
     if (out?.id) {
       setTitle("");
       setRawText("");
+      setPdfFile(null);
       navigate(`/notes/${out.id}`);
     }
   };
@@ -123,7 +152,10 @@ export function CaptureCommandModal() {
                 <button
                   key={id}
                   type="button"
-                  onClick={() => setSourceType(id)}
+                  onClick={() => {
+                    setSourceType(id);
+                    setPdfError("");
+                  }}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                     sourceType === id
                       ? "bg-[#efe9fd] text-[#5b21b6] border-[#d9ccf8]"
@@ -142,13 +174,26 @@ export function CaptureCommandModal() {
               placeholder={`Title for ${sourceType} module (e.g., E1 vs E2 Elimination)...`}
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm text-[#1c1926] focus:outline-none focus:border-[#7c3aed]"
             />
-            <textarea
-              rows={4}
-              value={rawText}
-              onChange={(e) => setRawText(e.target.value)}
-              placeholder="Paste lecture transcript, textbook excerpts, YouTube URL, or prompt..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm text-[#1c1926] focus:outline-none focus:border-[#7c3aed]"
-            />
+            {isPdfMode ? (
+              <PdfDropzone
+                inputId="capture-modal-pdf-input"
+                file={pdfFile}
+                error={pdfError}
+                onFileSelect={handleSelectPdf}
+                onFileRemove={() => {
+                  setPdfFile(null);
+                  setPdfError("");
+                }}
+              />
+            ) : (
+              <textarea
+                rows={4}
+                value={rawText}
+                onChange={(e) => setRawText(e.target.value)}
+                placeholder="Paste lecture transcript, textbook excerpts, YouTube URL, or prompt..."
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm text-[#1c1926] focus:outline-none focus:border-[#7c3aed]"
+              />
+            )}
             <div className="flex items-center justify-between gap-3 pt-1">
               <span className="text-xs text-[#686274] flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-[#7c3aed]" />
