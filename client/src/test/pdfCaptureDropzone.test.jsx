@@ -134,6 +134,70 @@ describe("PDF Capture Dropzone (Capture Modal & Dashboard)", () => {
     });
   });
 
+  it("Capture Modal handles 202 Accepted queued PDF pipeline, shows real stages, and minimizes to background pill", async () => {
+    const fetchMock = vi.fn(async (url) => {
+      if (String(url).includes("/api/capture/synthesize")) {
+        return {
+          ok: true,
+          status: 202,
+          json: async () => ({
+            data: {
+              jobId: "job-pdf-202",
+              status: "queued",
+              sourceType: "PDF",
+              title: "Queued PDF Notes",
+              course: "General",
+            },
+          }),
+        };
+      }
+      if (String(url).includes("/api/notifications")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: {
+              notifications: [
+                {
+                  _id: "notif-1",
+                  type: "synthesis_completed",
+                  title: "Study Suite Ready: Previous PDF",
+                  message: "Your PDF has been synthesized into Cornell Notes.",
+                  link: "/notes/prev-1",
+                  read: false,
+                },
+              ],
+              unreadCount: 1,
+            },
+          }),
+        };
+      }
+      return { ok: true, status: 200, json: async () => ({ data: [] }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderAppAt("/notes", { id: "real-2", name: "Kanchan", isTrial: false });
+
+    const createFirstBtn = await screen.findByRole("button", { name: /Create Your First Note/i });
+    fireEvent.click(createFirstBtn);
+
+    const fileInput = await screen.findByLabelText(/Select PDF file/i);
+    const pdfFile = new File(["%PDF-1.4 lecture"], "Queued_Lecture.pdf", { type: "application/pdf" });
+    fireEvent.change(fileInput, { target: { files: [pdfFile] } });
+
+    fireEvent.click(screen.getByRole("button", { name: /Synthesize Study Suite/i }));
+
+    expect(await screen.findByText(/1\. Validating PDF Signature & Structure/i)).toBeInTheDocument();
+    expect(screen.getByText(/Queued for PDF synthesis pipeline/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Run in Background & Notify Me/i }));
+    expect(await screen.findByText(/Synthesizing Queued PDF Notes/i)).toBeInTheDocument();
+
+    const bellBtn = screen.getByRole("button", { name: /^Notifications$/i });
+    fireEvent.click(bellBtn);
+    expect(await screen.findByText(/Study Suite Ready: Previous PDF/i)).toBeInTheDocument();
+  });
+
   it("Dashboard quick-synthesize card shows title + PDF dropzone when PDF is active and switches to textarea for Topic", async () => {
     renderAppAt("/dashboard");
 

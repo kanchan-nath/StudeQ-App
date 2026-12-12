@@ -141,7 +141,10 @@ export default function DashboardPage() {
         file: pdfFile,
         course: activeCourse,
       });
-      if (out?.id) {
+      if (out?.queued) {
+        setPdfTitle("");
+        setPdfFile(null);
+      } else if (out?.id) {
         setPdfTitle("");
         setPdfFile(null);
         navigate(`/notes/${out.id}`);

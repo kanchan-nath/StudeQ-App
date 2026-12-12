@@ -10,6 +10,11 @@ import {
     getDashboard,
     unifiedSearch,
     synthesizeCapture,
+    listSynthesisJobs,
+    getSynthesisJobStatus,
+    listNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
 } from "../controllers/workspaceCore.controller.js"
 
 const router = Router()
@@ -26,5 +31,10 @@ router
         requireCredits(CREDIT_COSTS.NOTE_SYNTHESIS, "capture_synthesis"),
         synthesizeCapture
     )
+router.route("/capture/jobs").get(verifyJWT, listSynthesisJobs)
+router.route("/capture/jobs/:jobId").get(verifyJWT, getSynthesisJobStatus)
+router.route("/notifications").get(verifyJWT, listNotifications)
+router.route("/notifications/read-all").patch(verifyJWT, markAllNotificationsRead)
+router.route("/notifications/:id/read").patch(verifyJWT, markNotificationRead)
 
 export default router
