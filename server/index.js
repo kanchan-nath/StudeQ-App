@@ -9,10 +9,12 @@ import { initSocket } from "./lib/socket.js"
 import { aiQueueEvents, closeAIQueueEvents } from "./services/queueEvents.js"
 import { startAIWorker, stopAIWorker } from "./services/worker.js"
 import { startPaymentWorker, stopPaymentWorker } from "./services/paymentWorker.js"
+import { startPdfSynthesisWorker, stopPdfSynthesisWorker } from "./worker/pdfSynthesis.worker.js"
 import { registerSocketHandlers } from "./services/socketHandler.js"
 import logger from "./logger/index.js"
 import { shutdownRedis } from "./lib/redisClient.js"
 import { closeAIResponseQueue } from "./services/queue.js"
+import { closePdfSynthesisQueue } from "./queue/pdfSynthesis.queue.js"
 import { disconnectPrisma } from "./lib/prisma.js"
 import cookie from "cookie"
 
@@ -101,6 +103,7 @@ httpServer = server.listen(preferredPort, "0.0.0.0", () => {
     if (process.env.RUN_EMBEDDED_WORKER === "true") {
         startAIWorker()
         startPaymentWorker()
+        startPdfSynthesisWorker({ userSocketMap, io })
     }
     connectMongoWithRetry()
 })
@@ -116,9 +119,11 @@ const shutdown = async (signal) => {
     io.close(() => logger.info(`Socket.io closed`))
     await stopAIWorker()
     await stopPaymentWorker()
+    await stopPdfSynthesisWorker()
     await closeAIQueueEvents()
     await shutdownRedis()
     await closeAIResponseQueue()
+    await closePdfSynthesisQueue()
     await disconnectPrisma()
     httpServer?.close(() => {
         logger.info("HTTP server closed")
