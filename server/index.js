@@ -9,7 +9,11 @@ import { initSocket } from "./lib/socket.js"
 import { aiQueueEvents, closeAIQueueEvents } from "./services/queueEvents.js"
 import { startAIWorker, stopAIWorker } from "./services/worker.js"
 import { startPaymentWorker, stopPaymentWorker } from "./services/paymentWorker.js"
-import { startPdfSynthesisWorker, stopPdfSynthesisWorker } from "./worker/pdfSynthesis.worker.js"
+import {
+    startPdfSynthesisWorker,
+    stopPdfSynthesisWorker,
+    shouldStartEmbeddedWorkers,
+} from "./worker/pdfSynthesis.worker.js"
 import { registerSocketHandlers } from "./services/socketHandler.js"
 import logger from "./logger/index.js"
 import { shutdownRedis } from "./lib/redisClient.js"
@@ -87,10 +91,21 @@ if (!preferredPort) {
 }
 
 let httpServer
+let embeddedWorkersStarted = false
+
+const startEmbeddedWorkersOnce = () => {
+    if (embeddedWorkersStarted || !shouldStartEmbeddedWorkers()) return
+    embeddedWorkersStarted = true
+    startAIWorker()
+    startPaymentWorker()
+    startPdfSynthesisWorker({ userSocketMap, io })
+}
+
 const connectMongoWithRetry = async () => {
     try {
         await connectDB()
         console.log("[BOOT] MongoDB connected")
+        startEmbeddedWorkersOnce()
     } catch (error) {
         logger.error("MONGO db connection failed (retrying in 30s):", error.message)
         const timer = setTimeout(connectMongoWithRetry, 30000)
@@ -100,11 +115,6 @@ const connectMongoWithRetry = async () => {
 
 httpServer = server.listen(preferredPort, "0.0.0.0", () => {
     console.log(`Server is running at ${preferredPort}`)
-    if (process.env.RUN_EMBEDDED_WORKER === "true") {
-        startAIWorker()
-        startPaymentWorker()
-        startPdfSynthesisWorker({ userSocketMap, io })
-    }
     connectMongoWithRetry()
 })
 

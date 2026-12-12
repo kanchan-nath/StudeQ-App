@@ -11,7 +11,7 @@ const {
     createPdfSynthesisPipeline,
     buildBalancedPdfContext,
 } = await import("../services/pipelines/pdf.pipeline.js")
-const { createPdfSynthesisProcessor } = await import("../worker/pdfSynthesis.worker.js")
+const { createPdfSynthesisProcessor, shouldStartEmbeddedWorkers } = await import("../worker/pdfSynthesis.worker.js")
 const { createWorkspaceCoreController } = await import("../controllers/workspaceCore.controller.js")
 const { createCreditService } = await import("../services/creditService.js")
 
@@ -549,6 +549,14 @@ describe("3. BullMQ PDF Worker (notifications, Socket.IO, idempotent credit refu
         expect(notifs).toHaveLength(1)
         expect(notifs[0].type).toBe("synthesis_failed")
         expect(emitted.map((e) => e.event)).toEqual(["synthesis:failed", "notification:new"])
+    })
+
+    test("shouldStartEmbeddedWorkers defaults to true in dev/prod and respects explicit false or test env", () => {
+        expect(shouldStartEmbeddedWorkers({ NODE_ENV: "development" })).toBe(true)
+        expect(shouldStartEmbeddedWorkers({ NODE_ENV: "production" })).toBe(true)
+        expect(shouldStartEmbeddedWorkers({ NODE_ENV: "production", RUN_EMBEDDED_WORKER: "true" })).toBe(true)
+        expect(shouldStartEmbeddedWorkers({ NODE_ENV: "production", RUN_EMBEDDED_WORKER: "false" })).toBe(false)
+        expect(shouldStartEmbeddedWorkers({ NODE_ENV: "test" })).toBe(false)
     })
 })
 

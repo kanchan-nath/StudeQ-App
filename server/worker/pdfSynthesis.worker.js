@@ -27,6 +27,12 @@ const NON_RETRYABLE_CODES = new Set([
 let workerConnection = null
 let pdfWorker = null
 
+export const shouldStartEmbeddedWorkers = (env = process.env) => {
+    if (env?.NODE_ENV === "test") return false
+    if (String(env?.RUN_EMBEDDED_WORKER || "").toLowerCase() === "false") return false
+    return true
+}
+
 export const createPdfSynthesisProcessor = ({
     pdfPipeline = defaultPdfSynthesisPipeline,
     jobRepo = synthesisJobRepository,
