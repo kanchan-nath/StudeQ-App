@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { apiFetch, setAccessToken } from "../lib/api.js";
+import { landingHref } from "../lib/siteUrls.js";
 import { signInWithFirebaseProvider } from "../lib/firebase.js";
 import { connectSocket } from "../lib/socket.js";
 import useUser from "../ContextApi/useUser.js";
@@ -197,8 +198,8 @@ export default function Login() {
             Verify email with 6-digit OTP
           </Link>
           <span>
-            <a href="https://studeq.onrender.com/terms/" className="underline">Terms</a> &amp;{" "}
-            <a href="https://studeq.onrender.com/privacy-policy/" className="underline">Privacy</a>
+            <a href={landingHref("/terms/")} className="underline">Terms</a> &amp;{" "}
+            <a href={landingHref("/privacy-policy/")} className="underline">Privacy</a>
           </span>
         </div>
       </PublicAuthChrome>
