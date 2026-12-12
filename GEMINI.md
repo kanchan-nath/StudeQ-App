@@ -45,7 +45,7 @@ Read `.gemini/skills/INDEX.md` first, then load the relevant `SKILL.md`:
 2. **Never** commit or push until all relevant test suites (`client`, `server`, or `landing`) pass after your final edit.
 3. **One change per commit + push immediately**: Stage, commit, and push each logical change/file individually (`git add <file>` -> `git commit -m "..."` -> `git push -u origin <branch>`). Never batch unrelated changes into one commit, and never commit `.env`, `.DS_Store`, or secrets.
 4. Use Conventional Commits (`feat(...)`, `fix(...)`, `chore(...)`, `docs(...)`, `test(...)`).
-5. **Open a Pull Request to `main`**: Once all atomic commits are pushed to the task branch, create a Pull Request targeting `main` so Kanchan can review and merge it manually. Locally on macOS, `git` uses `osxkeychain` (and GitHub REST API / `gh` CLI can create the PR). If running in an isolated container without Keychain, set `GH_TOKEN` / `GITHUB_TOKEN` or a fine-grained PAT scoped to `kanchan-nath/StudeQ-App`.
+5. **Open & Merge a Pull Request to `main`**: Once all atomic commits are pushed to the task branch, create a Pull Request targeting `main` and merge it into `main` via GitHub PR (`gh pr create` -> `gh pr merge --merge --delete-branch`) per `GIT_SYNC_WORKFLOW.md`. Locally on macOS, `git` uses `osxkeychain` (and `gh` CLI). If running in an isolated container without Keychain, set `GH_TOKEN` / `GITHUB_TOKEN` or a fine-grained PAT scoped to `kanchan-nath/StudeQ-App`.
 
 ## Ready-to-Use Gemini Desktop Prompts
 
