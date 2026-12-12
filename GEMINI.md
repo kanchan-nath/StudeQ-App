@@ -3,10 +3,11 @@
 This repository is **StudeQ** (`https://studeq.onrender.com` & `https://app-studeq.onrender.com`), Kanchan Nath's full-stack AI study platform.
 All skills, scripts, and verification suites are **self-contained inside this repository** so **Gemini Desktop** can execute both **private app (`client/` + `server/`) development** and **daily SEO blog publishing (`landing/`)** without external `~/.gemini` access.
 
-## Skill Index (`.gemini/skills/INDEX.md`)
+## Skill Index (`.gemini/skills/INDEX.md`) & Agents (`.gemini/agents/`)
 
 Read `.gemini/skills/INDEX.md` first, then load the relevant `SKILL.md`:
-- **Private App / Backend / Debugging**:
+- **Private App / Frontend Theme / Backend / Debugging**:
+  - `.gemini/agents/frontend-theme-guardian.md` & `.gemini/skills/studeq-frontend-theme/SKILL.md` (**mandatory** for all `client/` & `landing/` UI edits — follow saved `docs/design-research/DESIGN.md` + Stitch templates; ask Kanchan if a template is missing)
   - `.gemini/skills/kanchan-backend-style/SKILL.md` (mandatory for all `server/` edits)
   - `.gemini/skills/systematic-debugging/SKILL.md` (root-cause debugging before any fix)
   - `.gemini/skills/test-driven-development/SKILL.md` (write/run tests first)
