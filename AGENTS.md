@@ -5,6 +5,4 @@ Read `GEMINI.md` and `.gemini/skills/publish-daily-blog-studeq/SKILL.md` for the
 For Next.js-specific rules inside `landing/`, also see `landing/AGENTS.md`.
 
 ## GitHub Workflow Rule
-- Always create a separate branch per task (never commit directly to `main`).
-- Commit and push one logical change/file per commit to that branch.
-- After all commits are pushed, open a Pull Request into `main` for manual review and merge.
+- Follow `GIT_SYNC_WORKFLOW.md`: create a separate feature branch from `main`, commit and push 1 change = 1 commit = 1 push to that branch, open a Pull Request into `main`, and merge the PR into `main` (never commit directly to `main`).
