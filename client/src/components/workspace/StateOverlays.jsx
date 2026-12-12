@@ -94,7 +94,11 @@ export function CaptureCommandModal() {
       file: isPdfMode ? pdfFile : null,
       course: activeCourse,
     });
-    if (out?.id) {
+    if (out?.queued) {
+      setTitle("");
+      setRawText("");
+      setPdfFile(null);
+    } else if (out?.id) {
       setTitle("");
       setRawText("");
       setPdfFile(null);
@@ -250,19 +254,48 @@ export function CaptureCommandModal() {
   );
 }
 
+const PDF_STAGE_ORDER = ["validating_pdf", "extracting_text", "synthesizing_notes", "saving_note"];
+
+const resolveStageStatus = (currentStage, idx) => {
+  if (currentStage === "completed") return "done";
+  const activeIdx = PDF_STAGE_ORDER.indexOf(currentStage);
+  if (activeIdx === -1) return idx === 0 ? "active" : "queued";
+  if (idx < activeIdx) return "done";
+  if (idx === activeIdx) return "active";
+  return "queued";
+};
+
 /**
  * 8A: Animated Motion-Graphic AI Synthesis Loader Overlay (CSS @keyframes + SVG orbital rings).
+ * Wired to real BullMQ + Socket.IO progress stages.
  */
 export function SynthesisMotionOverlay() {
-  const { synthesisJob, setSynthesisJob } = useWorkspace();
+  const { synthesisJob, setSynthesisJob, requestBrowserNotifications } = useWorkspace();
   if (!synthesisJob || synthesisJob.background) return null;
 
-  const stages = [
-    { label: "1. PDF & OCR Extraction", status: "done", meta: "Completed (1.2s)" },
-    { label: "2. Pinecone RAG Chunking", status: "done", meta: "1,420 Vectors" },
-    { label: "3. Generating Cornell Notes & FSRS Cards", status: "active", meta: "68%" },
-    { label: "4. Source Citation Verification", status: "queued", meta: "Queued" },
+  const progress = Math.max(5, Math.min(100, Number(synthesisJob.progress || 10)));
+  const stageDefs = [
+    { key: "validating_pdf", label: "1. Validating PDF Signature & Structure" },
+    { key: "extracting_text", label: "2. Extracting Text & Smart OCR" },
+    { key: "synthesizing_notes", label: "3. Synthesizing Cornell Notes & Mind Map" },
+    { key: "saving_note", label: "4. Saving Study Suite & Notifying" },
   ];
+
+  const stages = stageDefs.map((def, idx) => {
+    const status = resolveStageStatus(synthesisJob.stage, idx);
+    const meta =
+      status === "done"
+        ? "Completed"
+        : status === "active"
+        ? `${progress}%`
+        : "Queued";
+    return { ...def, status, meta };
+  });
+
+  const handleRunInBackground = () => {
+    requestBrowserNotifications?.();
+    setSynthesisJob((prev) => (prev ? { ...prev, background: true } : null));
+  };
 
   return (
     <div
@@ -307,6 +340,9 @@ export function SynthesisMotionOverlay() {
           <p className="text-xs font-code-mono uppercase tracking-wider text-[#686274]">
             {synthesisJob.sourceType} · {synthesisJob.title}
           </p>
+          {synthesisJob.stageMeta && (
+            <p className="text-xs text-[#3e3a47] pt-0.5">{synthesisJob.stageMeta}</p>
+          )}
         </div>
 
         <div className="bg-[#efe9fd]/45 border border-[#d9ccf8] rounded-xl p-4 text-left space-y-3">
@@ -333,7 +369,10 @@ export function SynthesisMotionOverlay() {
               </div>
               {st.status === "active" && (
                 <div className="h-1.5 w-full rounded-full bg-[#d9ccf8] overflow-hidden">
-                  <div className="h-full w-2/3 bg-[#7c3aed] rounded-full" />
+                  <div
+                    className="h-full bg-[#7c3aed] rounded-full transition-all duration-300"
+                    style={{ width: `${progress}%` }}
+                  />
                 </div>
               )}
             </div>
@@ -352,12 +391,98 @@ export function SynthesisMotionOverlay() {
 
         <button
           type="button"
-          onClick={() => setSynthesisJob((prev) => (prev ? { ...prev, background: true } : null))}
+          onClick={handleRunInBackground}
           className="text-sm font-medium text-[#3e3a47] hover:text-[#7c3aed]"
         >
           Run in Background &amp; Notify Me →
         </button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Background PDF Synthesis Pill & Completion/Failure Toast (Academic Violet Studio).
+ */
+export function SynthesisToastBanner() {
+  const { synthesisJob, setSynthesisJob, synthesisToast, dismissSynthesisToast } = useWorkspace();
+  const navigate = useNavigate();
+
+  if (!synthesisToast && !synthesisJob?.background) return null;
+
+  return (
+    <div className="fixed bottom-20 md:bottom-5 right-4 z-40 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)]">
+      {synthesisJob?.background && (
+        <button
+          type="button"
+          onClick={() => setSynthesisJob((prev) => (prev ? { ...prev, background: false } : null))}
+          className="card-paper p-3.5 text-left border-[#d9ccf8] hover:border-[#7c3aed] transition-colors space-y-2 animate-fade-slide"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-[#1c1926] inline-flex items-center gap-1.5 truncate">
+              <Sparkles className="w-3.5 h-3.5 text-[#7c3aed] shrink-0" />
+              <span className="truncate">Synthesizing {synthesisJob.title}</span>
+            </span>
+            <span className="font-code-mono text-[#7c3aed] font-semibold shrink-0">
+              {Math.max(5, Number(synthesisJob.progress || 10))}%
+            </span>
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-[#efe9fd] overflow-hidden">
+            <div
+              className="h-full bg-[#7c3aed] rounded-full transition-all duration-300"
+              style={{ width: `${Math.max(5, Number(synthesisJob.progress || 10))}%` }}
+            />
+          </div>
+          {synthesisJob.stageMeta && (
+            <p className="text-[11px] text-[#686274] truncate">{synthesisJob.stageMeta}</p>
+          )}
+        </button>
+      )}
+
+      {synthesisToast && (
+        <div
+          role="status"
+          className={`card-paper p-4 space-y-2.5 animate-fade-slide ${
+            synthesisToast.type === "failed" ? "border-amber-300 bg-[#fffbeb]" : "border-[#d9ccf8]"
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start gap-2 min-w-0">
+              {synthesisToast.type === "failed" ? (
+                <AlertTriangle className="w-4 h-4 text-[#d97706] shrink-0 mt-0.5" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#1c1926] truncate">{synthesisToast.title}</p>
+                <p className="text-xs text-[#3e3a47] mt-0.5">{synthesisToast.message}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Dismiss synthesis notification"
+              onClick={dismissSynthesisToast}
+              className="p-1 rounded-lg text-[#686274] hover:bg-[#f3efe6]"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          {synthesisToast.noteId && (
+            <button
+              type="button"
+              onClick={() => {
+                const target = `/notes/${synthesisToast.noteId}`;
+                dismissSynthesisToast();
+                navigate(target);
+              }}
+              className="btn-violet w-full py-1.5 text-xs inline-flex items-center justify-center gap-1.5"
+            >
+              Open Study Suite
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
