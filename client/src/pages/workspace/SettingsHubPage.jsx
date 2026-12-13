@@ -188,7 +188,16 @@ export default function SettingsHubPage({ defaultSection = "profile" }) {
               featureChart={hub.featureChart}
               effPlanId={hub.effPlanId}
               checkingOutId={hub.checkingOutId}
+              gstRatePercent={hub.gstRatePercent}
+              razorpayMode={hub.razorpayMode}
+              paypalEnabled={hub.paypalEnabled}
+              payments={hub.payments}
+              pendingOrder={hub.pendingOrder}
+              reconcilingOrderId={hub.reconcilingOrderId}
+              usdComingSoonModal={hub.usdComingSoonModal}
+              setUsdComingSoonModal={hub.setUsdComingSoonModal}
               onCheckout={hub.handleCheckout}
+              onReconcileOrder={hub.handleReconcileOrder}
             />
           )}
 
