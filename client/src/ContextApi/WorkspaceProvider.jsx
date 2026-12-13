@@ -22,26 +22,27 @@ import {
 } from "../lib/workspaceApi.js";
 import { apiFetch } from "../lib/api.js";
 import { connectSocket, getSocket } from "../lib/socket.js";
-import { scoreQuizSubmission, generateExamDayPlan } from "../lib/workspaceEngine.js";
+import {
+  scoreQuizSubmission,
+  buildLocalQuizCoaching,
+  generateExamDayPlan,
+} from "../lib/workspaceEngine.js";
+import {
+  initNotificationAudioUnlock,
+  isNotificationSoundEnabled,
+  setNotificationSoundEnabled,
+  playNotificationSound,
+} from "../lib/notificationSound.js";
+import {
+  getEffectivePushPermission,
+  initializePrivatePushPermission,
+  requestPushPermissionWithGesture,
+  dismissPushPermissionPrompt,
+  showBrowserNotification,
+} from "../lib/pushNotifications.js";
 
 const DEFAULT_FOCUS_SECONDS = 25 * 60;
 const ACTIVE_PDF_JOB_STORAGE_KEY = "studeq_active_pdf_job";
-
-const sendBrowserNotification = (title, body, onClickUrl = null) => {
-  if (typeof window === "undefined" || typeof Notification === "undefined") return;
-  if (Notification.permission !== "granted") return;
-  try {
-    const n = new Notification(title, { body });
-    if (onClickUrl) {
-      n.onclick = () => {
-        window.focus();
-        window.location.assign(onClickUrl);
-      };
-    }
-  } catch {
-    // non-fatal browser notification error
-  }
-};
 
 export default function WorkspaceProvider({ children, initialStore = null }) {
   const userCtx = useUser();
@@ -58,6 +59,9 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   const [synthesisJob, setSynthesisJob] = useState(null);
   const [synthesisToast, setSynthesisToast] = useState(null);
   const [notifications, setNotifications] = useState([]);
+  const [soundEnabled, setSoundEnabled] = useState(() => isNotificationSoundEnabled());
+  const [pushPermission, setPushPermission] = useState(() => getEffectivePushPermission());
+  const [showPushFallbackPrompt, setShowPushFallbackPrompt] = useState(false);
   const [errorState, setErrorState] = useState(null);
   const [timerSeconds, setTimerSeconds] = useState(DEFAULT_FOCUS_SECONDS);
   const [timerRunning, setTimerRunning] = useState(false);
@@ -146,22 +150,51 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   }, []);
 
   useEffect(() => {
+    initNotificationAudioUnlock();
     return () => {
       if (synthesisTimerRef.current) clearTimeout(synthesisTimerRef.current);
     };
   }, []);
 
-  const requestBrowserNotifications = useCallback(async () => {
-    if (typeof window === "undefined" || typeof Notification === "undefined") return "unsupported";
-    if (Notification.permission === "default") {
-      try {
-        return await Notification.requestPermission();
-      } catch {
-        return "denied";
-      }
+  // First-visit private page push permission auto-request + cache sync
+  useEffect(() => {
+    if (initialStore || !user || user.isTrial) {
+      setShowPushFallbackPrompt(false);
+      return undefined;
     }
-    return Notification.permission;
+    let active = true;
+    initializePrivatePushPermission({ userId: user.id }).then((res) => {
+      if (!active || !res) return;
+      setPushPermission(res.status || getEffectivePushPermission());
+      setShowPushFallbackPrompt(Boolean(res.needsGestureFallback));
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, user?.isTrial, initialStore]);
+
+  const toggleNotificationSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = setNotificationSoundEnabled(!prev);
+      if (next) playNotificationSound("info", { force: true });
+      return next;
+    });
   }, []);
+
+  const requestBrowserNotifications = useCallback(async () => {
+    const result = await requestPushPermissionWithGesture({ userId: user?.id });
+    setPushPermission(result);
+    if (result !== "default") {
+      setShowPushFallbackPrompt(false);
+    }
+    return result;
+  }, [user?.id]);
+
+  const dismissPushFallbackPrompt = useCallback(() => {
+    dismissPushPermissionPrompt(user?.id || null);
+    setPushPermission("dismissed");
+    setShowPushFallbackPrompt(false);
+  }, [user?.id]);
 
   const dismissSynthesisToast = useCallback(() => setSynthesisToast(null), []);
 
@@ -198,6 +231,29 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     if (initialStore || !user || user.isTrial) return;
     try {
       await apiFetch("/api/notifications/read-all", { method: "PATCH" });
+    } catch {
+      // non-fatal
+    }
+  }, [user, initialStore]);
+
+  const deleteNotification = useCallback(
+    async (id) => {
+      setNotifications((prev) => prev.filter((n) => String(n._id || n.id) !== String(id)));
+      if (initialStore || !user || user.isTrial) return;
+      try {
+        await apiFetch(`/api/notifications/${id}`, { method: "DELETE" });
+      } catch {
+        // non-fatal
+      }
+    },
+    [user, initialStore]
+  );
+
+  const clearNotifications = useCallback(async () => {
+    setNotifications([]);
+    if (initialStore || !user || user.isTrial) return;
+    try {
+      await apiFetch("/api/notifications", { method: "DELETE" });
     } catch {
       // non-fatal
     }
@@ -241,6 +297,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     const wasBackground = Boolean(synthesisJobRef.current?.background);
     setSynthesisJob(null);
     setSynthesisToast({
+      id: payload.notification?._id || payload.jobId || `done-${Date.now()}`,
       type: "completed",
       title: `Study Suite Ready: ${noteTitle}`,
       message: payload.stats?.ocrTruncated
@@ -248,13 +305,15 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         : `Your ${sourceLabel} has been synthesized into Cornell Notes and a Mind Map.`,
       noteId,
     });
+    playNotificationSound("success");
 
     if (wasBackground || (typeof document !== "undefined" && document.hidden)) {
-      sendBrowserNotification(
-        `StudeQ: ${noteTitle} Ready`,
-        `Your ${sourceLabel} study suite is synthesized and ready to review.`,
-        noteId ? `/notes/${noteId}` : "/notes"
-      );
+      showBrowserNotification({
+        id: payload.notification?._id || payload.jobId || noteId,
+        title: `StudeQ: ${noteTitle} Ready`,
+        body: `Your ${sourceLabel} study suite is synthesized and ready to review.`,
+        link: noteId ? `/notes/${noteId}` : "/notes",
+      });
     }
   }, []);
 
@@ -276,14 +335,21 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       message,
     });
     setSynthesisToast({
+      id: payload.notification?._id || payload.jobId || `fail-${Date.now()}`,
       type: "failed",
       title: `${sourceLabel} Synthesis Failed: ${title}`,
       message,
       noteId: null,
     });
+    playNotificationSound("error");
 
     if (wasBackground || (typeof document !== "undefined" && document.hidden)) {
-      sendBrowserNotification(`StudeQ: ${title} Failed`, message, "/notes");
+      showBrowserNotification({
+        id: payload.notification?._id || payload.jobId,
+        title: `StudeQ: ${title} Failed`,
+        body: message,
+        link: "/notes",
+      });
     }
   }, []);
 
@@ -374,10 +440,20 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
 
     const onNotification = (notif) => {
       if (!notif) return;
+      const notifId = String(notif._id || notif.id || `n-${Date.now()}`);
       setNotifications((prev) => [
         notif,
-        ...prev.filter((n) => String(n._id || n.id) !== String(notif._id || notif.id)),
+        ...prev.filter((n) => String(n._id || n.id) !== notifId),
       ]);
+      playNotificationSound(notif.type || "info");
+      if (typeof document !== "undefined" && document.hidden) {
+        showBrowserNotification({
+          id: notifId,
+          title: notif.title || "StudeQ Alert",
+          body: notif.message || "",
+          link: notif.link || "/dashboard",
+        });
+      }
     };
 
     socket.on("synthesis:progress", onProgress);
@@ -838,66 +914,214 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
 
   // --- Section 3: Adaptive Quizzes ---
   const createQuizAndSubmit = useCallback(
-    async (quizId, answers) => {
+    async (quizId, answers = {}, { timeSpentSec = 0, timedOut = false, mode = "full" } = {}) => {
       const quiz = store.quizzes.find((q) => q.id === quizId) || store.quizzes[0];
       if (!quiz) return null;
 
-      const localSummary = scoreQuizSubmission(quiz.questions, answers);
+      const targetQuestions =
+        mode === "missed_only" && quiz.lastAttempt?.missedQuestionIds?.length
+          ? quiz.questions.filter((q) => quiz.lastAttempt.missedQuestionIds.includes(q.id))
+          : quiz.questions;
+
+      const localGraded = scoreQuizSubmission(
+        targetQuestions.length ? targetQuestions : quiz.questions,
+        answers,
+        quiz.markingScheme
+      );
+      const localAttempt = {
+        attemptId: `att-${Date.now()}`,
+        attemptNumber: Number(quiz.attemptCount || 0) + 1,
+        mode,
+        ...localGraded,
+        timeSpentSec: Math.max(0, Number(timeSpentSec || 0)),
+        timedOut: Boolean(timedOut),
+        aiAdvice: buildLocalQuizCoaching({
+          graded: localGraded,
+          markingScheme: quiz.markingScheme,
+          timeSpentSec,
+          timedOut,
+        }),
+        submittedAt: new Date().toISOString(),
+      };
+
       const res = await syncWithServerOrLocal(
         `/api/quizzes/${quiz.id}/submit`,
-        { method: "POST", body: JSON.stringify({ answers }) },
-        () => localSummary,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            answers,
+            timeSpentSec: Math.max(0, Math.round(Number(timeSpentSec || 0))),
+            timedOut: Boolean(timedOut),
+            mode,
+          }),
+        },
+        () => ({ diagnostics: localAttempt, quiz: null }),
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
 
-      const summary = res.ok && res.data ? res.data : localSummary;
-      setLastQuizResult({ quizId: quiz.id, title: quiz.title, ...summary });
+      if (!res.ok) {
+        setErrorState({
+          code: res.status || "ERROR",
+          title: "Quiz Submission Failed",
+          message: res.message || "Could not submit quiz attempt.",
+        });
+        return null;
+      }
+
+      const diagnostics = res.data?.diagnostics || (res.data?.percentage !== undefined ? res.data : localAttempt);
+      const updatedServerQuiz = res.data?.quiz ? normalizeQuiz(res.data.quiz) : null;
+
+      setLastQuizResult({ quizId: quiz.id, title: quiz.title, ...diagnostics });
       setStore((prev) => ({
         ...prev,
         xp: prev.xp + 40,
-        quizzes: prev.quizzes.map((q) =>
-          q.id === quiz.id ? { ...q, lastScore: summary.percentage } : q
-        ),
+        quizzes: prev.quizzes.map((q) => {
+          if (q.id !== quiz.id) return q;
+          if (updatedServerQuiz) return updatedServerQuiz;
+          const nextCount = Number(q.attemptCount || 0) + 1;
+          const prevBest = typeof q.bestScore === "number" ? q.bestScore : -1;
+          return {
+            ...q,
+            attemptStatus: "attempted",
+            attemptCount: nextCount,
+            lastScore: diagnostics.percentage,
+            bestScore: Math.max(prevBest, diagnostics.percentage),
+            lastAttempt: diagnostics,
+            attempts: [diagnostics, ...(q.attempts || [])].slice(0, 20),
+          };
+        }),
       }));
-      return summary;
+      return diagnostics;
     },
     [store.quizzes, store.isTrialMode, initialStore]
   );
 
   const addCustomQuiz = useCallback(
-    async ({ title, topic = "", course, questionCount = 3, difficulty = "Apply" }) => {
+    async ({
+      title = "",
+      sourceType = "Topic",
+      topic = "",
+      rawText = "",
+      sourceUrl = "",
+      noteId = "",
+      file = null,
+      course,
+      questionCount = 5,
+      difficulty = "Apply",
+      timerMode = "total",
+      durationMinutes = 10,
+      secondsPerQuestion = 60,
+      positiveMarks = 1,
+      negativeMarkingEnabled = false,
+      negativeMarks = 0,
+    }) => {
       const targetCourse = resolveCourse(course);
-      const cleanTitle = title?.trim() || "Adaptive Practice Quiz";
+      const safeCount = Math.max(1, Math.min(30, Number(questionCount) || 5));
+      const cleanTitle =
+        title?.trim() ||
+        (file?.name ? file.name.replace(/\.[^/.]+$/, "").trim() : "") ||
+        (topic?.trim() ? `${topic.trim().slice(0, 48)} Quiz` : `${sourceType} Practice Quiz`);
       const cleanTopic = topic?.trim() || cleanTitle;
 
       const templateQuestions = store.quizzes[0]?.questions || [];
-      const localQuiz = {
+      const fallbackQuestions =
+        templateQuestions.length > 0
+          ? Array.from({ length: Math.min(safeCount, templateQuestions.length) }, (_, i) => ({
+              ...templateQuestions[i % templateQuestions.length],
+              id: `q-${Date.now()}-${i}`,
+              bloomLevel: difficulty,
+            }))
+          : [
+              {
+                id: `q-${Date.now()}-0`,
+                topic: cleanTopic,
+                bloomLevel: difficulty,
+                prompt: `Which statement best summarizes the core principle of ${cleanTopic}?`,
+                options: [
+                  "Primary mechanism grounded in the source material",
+                  "Unrelated secondary phenomenon",
+                  "Inverse boundary condition",
+                  "None of the above",
+                ],
+                correctOption: 0,
+                explanation: `Grounded in ${sourceType}: ${cleanTopic}.`,
+                citation: `${sourceType} source`,
+              },
+            ];
+
+      const resolvedDuration =
+        timerMode === "untimed"
+          ? 0
+          : timerMode === "per_question"
+          ? Math.max(1, Math.ceil((safeCount * Number(secondsPerQuestion || 60)) / 60))
+          : Math.max(1, Number(durationMinutes || Math.max(5, safeCount * 2)));
+
+      const localQuiz = normalizeQuiz({
         id: `quiz-${Date.now()}`,
         title: cleanTitle,
         course: targetCourse,
-        durationMinutes: Number(questionCount) * 2,
+        sourceType,
+        sourceLabel: file?.name || sourceUrl || cleanTopic,
+        sourceUrl: sourceType === "YouTube" ? sourceUrl : "",
+        timerMode,
+        durationMinutes: resolvedDuration,
+        secondsPerQuestion: Number(secondsPerQuestion || 60),
+        markingScheme: {
+          positiveMarks: Number(positiveMarks || 1),
+          negativeMarkingEnabled: Boolean(negativeMarkingEnabled),
+          negativeMarks: negativeMarkingEnabled ? Number(negativeMarks || 0) : 0,
+        },
+        attemptStatus: "unattempted",
+        attemptCount: 0,
         lastScore: null,
-        questions: templateQuestions
-          .slice(0, Math.min(templateQuestions.length, Number(questionCount) || 3))
-          .map((q, i) => ({
-            ...q,
-            id: `q-${Date.now()}-${i}`,
-            bloomLevel: difficulty,
-          })),
-      };
+        bestScore: null,
+        lastAttempt: null,
+        attempts: [],
+        questions: fallbackQuestions,
+      });
 
-      const res = await syncWithServerOrLocal(
-        "/api/quizzes/generate",
-        {
+      let requestOptions;
+      if (file && (sourceType === "PDF" || sourceType === "Audio Rec")) {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("title", cleanTitle);
+        fd.append("sourceType", sourceType);
+        fd.append("course", targetCourse);
+        fd.append("bloomLevel", difficulty);
+        fd.append("questionCount", String(safeCount));
+        fd.append("timerMode", timerMode);
+        fd.append("durationMinutes", String(resolvedDuration));
+        fd.append("secondsPerQuestion", String(Number(secondsPerQuestion || 60)));
+        fd.append("positiveMarks", String(Number(positiveMarks || 1)));
+        fd.append("negativeMarkingEnabled", String(Boolean(negativeMarkingEnabled)));
+        fd.append("negativeMarks", String(negativeMarkingEnabled ? Number(negativeMarks || 0) : 0));
+        requestOptions = { method: "POST", body: fd };
+      } else {
+        requestOptions = {
           method: "POST",
           body: JSON.stringify({
             title: cleanTitle,
+            sourceType,
             topic: cleanTopic,
+            rawText: rawText?.trim() || "",
+            sourceUrl: sourceUrl?.trim() || "",
+            noteId: noteId || "",
             course: targetCourse,
             bloomLevel: difficulty,
-            questionCount: Number(questionCount) || 3,
+            questionCount: safeCount,
+            timerMode,
+            durationMinutes: resolvedDuration,
+            secondsPerQuestion: Number(secondsPerQuestion || 60),
+            positiveMarks: Number(positiveMarks || 1),
+            negativeMarkingEnabled: Boolean(negativeMarkingEnabled),
+            negativeMarks: negativeMarkingEnabled ? Number(negativeMarks || 0) : 0,
           }),
-        },
+        };
+      }
+
+      const res = await syncWithServerOrLocal(
+        "/api/quizzes/generate",
+        requestOptions,
         () => localQuiz,
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
@@ -916,6 +1140,63 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       return saved;
     },
     [store.quizzes, resolveCourse, store.isTrialMode, initialStore]
+  );
+
+  const resetQuizAttempts = useCallback(
+    async (quizId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/quizzes/${quizId}/reset`,
+        { method: "POST" },
+        () => ({ id: quizId }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "Reset Failed", message: res.message });
+        return false;
+      }
+      const updatedServerQuiz = res.fromServer && res.data ? normalizeQuiz(res.data) : null;
+      setLastQuizResult((prev) => (prev?.quizId === quizId ? null : prev));
+      setStore((prev) => ({
+        ...prev,
+        quizzes: prev.quizzes.map((q) => {
+          if (q.id !== quizId) return q;
+          if (updatedServerQuiz) return updatedServerQuiz;
+          return {
+            ...q,
+            attemptStatus: "unattempted",
+            attemptCount: 0,
+            lastScore: null,
+            bestScore: null,
+            lastAttempt: null,
+            attempts: [],
+          };
+        }),
+      }));
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const deleteQuiz = useCallback(
+    async (quizId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/quizzes/${quizId}`,
+        { method: "DELETE" },
+        () => ({}),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "Delete Failed", message: res.message });
+        return false;
+      }
+      setLastQuizResult((prev) => (prev?.quizId === quizId ? null : prev));
+      setStore((prev) => ({
+        ...prev,
+        quizzes: prev.quizzes.filter((q) => q.id !== quizId),
+      }));
+      return true;
+    },
+    [store.isTrialMode, initialStore]
   );
 
   const remediateQuizMissed = useCallback(
@@ -1527,6 +1808,13 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     unreadNotificationsCount,
     markNotificationRead,
     markAllNotificationsRead,
+    deleteNotification,
+    clearNotifications,
+    soundEnabled,
+    toggleNotificationSound,
+    pushPermission,
+    showPushFallbackPrompt,
+    dismissPushFallbackPrompt,
     requestBrowserNotifications,
     errorState,
     triggerSimulatedError,
@@ -1546,6 +1834,8 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     addOcclusionMask,
     createQuizAndSubmit,
     addCustomQuiz,
+    resetQuizAttempts,
+    deleteQuiz,
     remediateQuizMissed,
     uploadRagDocument,
     sendRagPrompt,
