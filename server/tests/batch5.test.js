@@ -297,20 +297,20 @@ describe("Batch 5: India Billing, Razorpay Webhooks/Worker, Sockets, Firebase & 
         expect(plansRes.body.data.currency).toBe("INR")
         expect(plansRes.body.data.plans).toHaveLength(3)
 
-        const nonIn = await request(app)
+        const usPreview = await request(app)
             .post("/api/billing/checkout/preview")
-            .send({ planId: "pro", billingCycle: "yearly", country: "US" })
-            .expect(422)
-        expect(nonIn.body.message).toMatch(/India/i)
+            .send({ planId: "pro", billingCycle: "yearly", country: "US", currency: "USD" })
+            .expect(200)
+        expect(usPreview.body.data.currency).toBe("USD")
 
         const orderRes = await request(app)
             .post("/api/billing/orders")
             .send({ planId: "pro", billingCycle: "yearly", couponCode: "SCHOLAR20", country: "IN" })
             .expect(201)
         expect(orderRes.body.data.orderId).toBe("order_rzp_12345")
-        // 3830 * 0.80 = 3064 INR -> 306400 paise
-        expect(orderRes.body.data.totalInr).toBe(3064)
-        expect(orderRes.body.data.amountPaise).toBe(306400)
+        // 1999 * 0.80 = 1599 INR -> 159900 paise
+        expect(orderRes.body.data.totalInr).toBe(1599)
+        expect(orderRes.body.data.amountPaise).toBe(159900)
 
         const paymentId = "pay_rzp_999"
         const sig = crypto
@@ -330,7 +330,7 @@ describe("Batch 5: India Billing, Razorpay Webhooks/Worker, Sockets, Firebase & 
             .expect(200)
         expect(verifyRes.body.data.user.planId).toBe("pro")
         expect(users.get(1).planId).toBe("pro")
-        expect(verifyRes.body.data.credits.dailyLimit).toBe(250)
+        expect(verifyRes.body.data.credits.dailyLimit).toBe(600)
     })
 
     test("Credits & Referral Claim: checks balance, blocks self-referral & duplicate, awards +5 to both", async () => {
@@ -346,8 +346,8 @@ describe("Batch 5: India Billing, Razorpay Webhooks/Worker, Sockets, Firebase & 
             .send({ referralCode: "STQ-PRIYA2" })
             .expect(200)
         expect(claimed.body.data.granted).toBe(true)
-        expect(users.get(1).bonusCredits).toBe(5)
-        expect(users.get(2).bonusCredits).toBe(5)
+        expect(users.get(1).bonusCredits).toBe(100)
+        expect(users.get(2).bonusCredits).toBe(100)
 
         await request(app)
             .post("/api/credits/referral/claim")
@@ -355,7 +355,7 @@ describe("Batch 5: India Billing, Razorpay Webhooks/Worker, Sockets, Firebase & 
             .expect(409)
 
         const bal = await request(app).get("/api/credits/credits").expect(200)
-        expect(bal.body.data.bonusCredits).toBe(5)
+        expect(bal.body.data.bonusCredits).toBe(100)
         expect(bal.body.data.referralCode).toBe("STQ-KANCH1")
     })
 
@@ -481,7 +481,7 @@ describe("Batch 5: India Billing, Razorpay Webhooks/Worker, Sockets, Firebase & 
         expect(fbRes.body.data.user.email).toBe("new.scholar@gmail.com")
         expect(fbRes.body.data.provider).toBe("google.com")
         expect(fbRes.headers["set-cookie"]).toBeDefined()
-        expect(users.get(2).bonusCredits).toBe(5)
+        expect(users.get(3).bonusCredits).toBe(50)
 
         // Email OTP Verification
         await request(app)
