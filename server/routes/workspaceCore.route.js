@@ -15,6 +15,11 @@ import {
     listNotifications,
     markNotificationRead,
     markAllNotificationsRead,
+    deleteNotification,
+    clearNotifications,
+    getPushVapidKey,
+    subscribePush,
+    unsubscribePush,
 } from "../controllers/workspaceCore.controller.js"
 
 const router = Router()
@@ -33,8 +38,18 @@ router
     )
 router.route("/capture/jobs").get(verifyJWT, listSynthesisJobs)
 router.route("/capture/jobs/:jobId").get(verifyJWT, getSynthesisJobStatus)
-router.route("/notifications").get(verifyJWT, listNotifications)
+
+router
+    .route("/notifications")
+    .get(verifyJWT, listNotifications)
+    .delete(verifyJWT, clearNotifications)
 router.route("/notifications/read-all").patch(verifyJWT, markAllNotificationsRead)
+router.route("/notifications/push/vapid-key").get(verifyJWT, getPushVapidKey)
+router
+    .route("/notifications/push/subscribe")
+    .post(verifyJWT, subscribePush)
+    .delete(verifyJWT, unsubscribePush)
 router.route("/notifications/:id/read").patch(verifyJWT, markNotificationRead)
+router.route("/notifications/:id").delete(verifyJWT, deleteNotification)
 
 export default router
