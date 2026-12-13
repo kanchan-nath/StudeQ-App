@@ -71,13 +71,13 @@ describe("Extended Workspace Flows: Capture, Card Builder, Study Room Chat, Bill
   it("7C Billing toggles INR/USD & Monthly/Yearly and upgrades user plan cleanly", async () => {
     renderAppAt("/settings/billing");
 
-    expect(await screen.findByText(/Subscription &/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "USD" }));
-    fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
-    expect(screen.getByText(/\$9/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Student Pro/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /USD \(\$\)/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Monthly$/i }));
+    expect(screen.getByText(/\$7\.99/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Switch to StudeQ Pro/i }));
-    expect(screen.getByText(/Current Plan: PRO/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Upgrade to Student Pro/i }));
+    expect(await screen.findByText(/PRO plan activated/i)).toBeInTheDocument();
   });
 
   it("Server 402 response triggers instant 8B Paywall dialog cleanly", async () => {
