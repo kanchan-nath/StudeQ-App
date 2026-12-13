@@ -21,6 +21,19 @@ export default function Login() {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
+  const consumePostLoginRedirect = () => {
+    try {
+      const saved = sessionStorage.getItem("studeq_post_login_redirect");
+      if (saved && saved.startsWith("/")) {
+        sessionStorage.removeItem("studeq_post_login_redirect");
+        return saved;
+      }
+    } catch {
+      // ignore
+    }
+    return "/dashboard";
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -39,7 +52,7 @@ export default function Login() {
       }
       setUser(data.data?.user ?? data.data);
       connectSocket();
-      navigate("/dashboard");
+      navigate(consumePostLoginRedirect());
     } catch {
       setError("Something went wrong. Try again.");
     } finally {
@@ -54,7 +67,7 @@ export default function Login() {
       const data = await signInWithFirebaseProvider(providerName);
       setUser(data?.user ?? data);
       connectSocket();
-      navigate("/dashboard");
+      navigate(consumePostLoginRedirect());
     } catch (err) {
       setError(err?.message || `${providerName} sign-in failed`);
     } finally {
@@ -64,7 +77,8 @@ export default function Login() {
 
   useEffect(() => {
     if (user) {
-      const t = setTimeout(() => navigate("/dashboard"), 1200);
+      const dest = consumePostLoginRedirect();
+      const t = setTimeout(() => navigate(dest), 1200);
       return () => clearTimeout(t);
     }
   }, [user, navigate]);
