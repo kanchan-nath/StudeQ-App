@@ -393,10 +393,12 @@ test("Billing & Settings APIs: USD/INR plans, Top-Up pack purchase, Profile upda
     assert.equal(valRes.body.data.referrerFirstName, "Kanchan")
     assert.equal(valRes.body.data.rewardCredits, 100)
 
-    // 3. Purchase Exam Cram Pack (300 credits, ₹149)
+    // 3. Purchase Exam Cram Pack (300 credits, ₹149 + 18% GST = ₹175.82)
     const orderRes = await invoke(billingCtrl.createOrder, { body: { packId: "cram_300", country: "IN" } })
     assert.equal(orderRes.status, 201)
-    assert.equal(orderRes.body.data.totalInr, 149)
+    assert.equal(orderRes.body.data.subtotalInr, 149)
+    assert.equal(orderRes.body.data.gstInr, 26.82)
+    assert.equal(orderRes.body.data.totalInr, 175.82)
     assert.equal(orderRes.body.data.creditsGranted, 300)
 
     const payId = "pay_cram_1"

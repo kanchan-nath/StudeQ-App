@@ -8,7 +8,12 @@ import {
     FEATURE_CREDIT_CHART,
 } from "../constants/plans.constant.js"
 import { REFERRAL_BONUS_CREDITS } from "../constants/credits.constant.js"
-import defaultPaymentGateway, { computeIndiaCheckout } from "../adapters/billing/paymentGateway.js"
+import defaultPaymentGateway, {
+    computeIndiaCheckout,
+    GST_RATE_PERCENT,
+} from "../adapters/billing/paymentGateway.js"
+import defaultPayPalGateway from "../adapters/billing/paypalGateway.js"
+import defaultPaymentService, { createPaymentService } from "../services/paymentService.js"
 import defaultCreditService from "../services/creditService.js"
 import defaultRedisAdapter from "../adapters/cache/redisAdapter.js"
 import { batch5Repository } from "../repositories/batch5.repository.js"
@@ -16,16 +21,35 @@ import { userRepository } from "../repositories/batch1.repository.js"
 import {
     checkoutPreviewSchema,
     verifyBillingSchema,
+    capturePayPalSchema,
     claimReferralSchema,
 } from "../validators/batch5.validator.js"
 
 export const createBillingController = ({
     gateway = defaultPaymentGateway,
+    paypal = defaultPayPalGateway,
     b5Repo = batch5Repository,
     userRepo = userRepository,
     creditSvc = defaultCreditService,
     cache = defaultRedisAdapter,
+    paymentSvc = null,
 } = {}) => {
+    const resolvedPaymentSvc =
+        paymentSvc ||
+        (gateway === defaultPaymentGateway &&
+        paypal === defaultPayPalGateway &&
+        b5Repo === batch5Repository &&
+        creditSvc === defaultCreditService &&
+        cache === defaultRedisAdapter
+            ? defaultPaymentService
+            : createPaymentService({
+                  razorpay: gateway,
+                  paypal,
+                  creditSvc,
+                  b5Repo,
+                  cache,
+              }))
+
     const getPlans = asyncHandler(async (_req, res) => {
         return res.status(200).json(
             new ApiResponse(
@@ -34,6 +58,10 @@ export const createBillingController = ({
                     supportedCountry: SUPPORTED_COUNTRY,
                     currency: "INR",
                     currencies: ["INR", "USD"],
+                    gstRatePercent: Number(process.env.GST_RATE_PERCENT || GST_RATE_PERCENT),
+                    taxMode: "exclusive",
+                    razorpayMode: gateway.getKeyMode ? gateway.getKeyMode() : "test",
+                    paypalEnabled: paypal.isEnabled ? paypal.isEnabled() : false,
                     plans: Object.values(PLAN_CATALOG),
                     topupPacks: Object.values(TOPUP_PACKS),
                     featureCreditChart: FEATURE_CREDIT_CHART,
@@ -50,7 +78,16 @@ export const createBillingController = ({
             throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
         }
         const summary = computeIndiaCheckout(data)
-        return res.status(200).json(new ApiResponse(200, summary, "Checkout summary computed"))
+        return res.status(200).json(
+            new ApiResponse(
+                200,
+                {
+                    ...summary,
+                    paypalEnabled: paypal.isEnabled ? paypal.isEnabled() : false,
+                },
+                "Checkout summary computed"
+            )
+        )
     })
 
     const createOrder = asyncHandler(async (req, res) => {
@@ -62,38 +99,22 @@ export const createBillingController = ({
             throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
         }
 
-        const pricing = computeIndiaCheckout(data)
-        const receipt = `rcpt_${req.user.id}_${Date.now()}`
-        const order = await gateway.createOrder({
-            amountPaise: pricing.amountPaise,
-            receipt,
-            notes: {
-                userId: String(req.user.id),
-                itemType: pricing.itemType,
-                planId: pricing.planId || "",
-                packId: pricing.packId || "",
-                billingCycle: pricing.billingCycle,
-            },
-        })
+        const headerIdemKey = req.headers["idempotency-key"] || req.headers["x-idempotency-key"]
+        const idempotencyKey = String(headerIdemKey || data.idempotencyKey || "").trim()
 
-        if (pricing.itemType === "subscription" && pricing.planId) {
-            await b5Repo.upsertOrderPending({
-                userId: req.user.id,
-                planId: pricing.planId,
-                billingCycle: pricing.billingCycle,
-                razorpayOrderId: order.id,
-            })
-        }
+        const orderPayload = await resolvedPaymentSvc.createCheckoutOrder({
+            user: req.user,
+            input: data,
+            idempotencyKey,
+        })
 
         return res.status(201).json(
             new ApiResponse(
                 201,
-                {
-                    orderId: order.id,
-                    keyId: process.env.RAZORPAY_KEY_ID || "rzp_test_key",
-                    ...pricing,
-                },
-                "Razorpay INR order created"
+                orderPayload,
+                orderPayload.provider === "paypal"
+                    ? "PayPal USD order created"
+                    : "Razorpay INR order created"
             )
         )
     })
@@ -104,57 +125,57 @@ export const createBillingController = ({
             throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
         }
 
-        const valid = gateway.verifyCheckoutSignature({
-            orderId: data.razorpay_order_id,
-            paymentId: data.razorpay_payment_id,
-            signature: data.razorpay_signature,
+        const result = await resolvedPaymentSvc.verifyRazorpayPayment({
+            user: req.user,
+            ...data,
         })
-        if (!valid) {
-            throw new ApiError(400, "Invalid Razorpay payment signature")
+
+        return res.status(200).json(
+            new ApiResponse(
+                200,
+                result,
+                result.alreadyFulfilled
+                    ? "Payment already verified and fulfilled"
+                    : result.order?.itemType === "topup"
+                    ? "Credit top-up pack activated"
+                    : "Subscription activated"
+            )
+        )
+    })
+
+    const capturePayPalOrder = asyncHandler(async (req, res) => {
+        const { data, error } = capturePayPalSchema.safeParse(req.body)
+        if (error) {
+            throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
         }
 
-        if (data.packId) {
-            const grantResult = await creditSvc.grantTopupPack({
-                userId: req.user.id,
-                packId: data.packId,
-                sourceRef: data.razorpay_payment_id,
-            })
-            await Promise.all([
-                cache.del(`user-cache:${req.user.id}`),
-                cache.delByPrefix(`dash:${req.user.id}:`),
-            ])
-            const credits = await creditSvc.getCreditBalance(req.user)
-            return res
-                .status(200)
-                .json(new ApiResponse(200, { packId: data.packId, grantResult, credits }, "Credit top-up pack activated"))
-        }
+        const result = await resolvedPaymentSvc.capturePayPalPayment({
+            user: req.user,
+            paypalOrderId: data.paypalOrderId,
+        })
 
-        const resolvedPlanId = data.planId || "pro"
-        const updated = await b5Repo.activateUserPlan({
+        return res.status(200).json(new ApiResponse(200, result, "PayPal payment captured"))
+    })
+
+    const getOrderStatus = asyncHandler(async (req, res) => {
+        const providerOrderId = String(req.params.orderId || "").trim()
+        if (!providerOrderId) {
+            throw new ApiError(400, "orderId is required")
+        }
+        const result = await resolvedPaymentSvc.reconcileOrderStatus({
+            user: req.user,
+            providerOrderId,
+        })
+        return res.status(200).json(new ApiResponse(200, result, "Order status checked"))
+    })
+
+    const getPaymentHistory = asyncHandler(async (req, res) => {
+        const limit = Number(req.query.limit || 25)
+        const payments = await resolvedPaymentSvc.listUserPayments({
             userId: req.user.id,
-            planId: resolvedPlanId,
-            billingCycle: data.billingCycle,
-            razorpayOrderId: data.razorpay_order_id,
+            limit,
         })
-
-        if (creditSvc.grantPlanCredits) {
-            await creditSvc.grantPlanCredits({
-                userId: req.user.id,
-                planId: resolvedPlanId,
-                billingCycle: data.billingCycle,
-                sourceRef: data.razorpay_payment_id,
-            })
-        }
-
-        await Promise.all([
-            cache.del(`user-cache:${req.user.id}`),
-            cache.delByPrefix(`dash:${req.user.id}:`),
-        ])
-
-        const credits = await creditSvc.getCreditBalance(updated.user)
-        return res
-            .status(200)
-            .json(new ApiResponse(200, { ...updated, credits }, "Subscription activated"))
+        return res.status(200).json(new ApiResponse(200, { payments }, "Payment history fetched"))
     })
 
     const getCreditsStatus = asyncHandler(async (req, res) => {
@@ -259,6 +280,9 @@ export const createBillingController = ({
         previewCheckout,
         createOrder,
         verifyOrder,
+        capturePayPalOrder,
+        getOrderStatus,
+        getPaymentHistory,
         getCreditsStatus,
         getCreditLedger,
         validateReferralCode,
@@ -273,6 +297,9 @@ export const {
     previewCheckout,
     createOrder,
     verifyOrder,
+    capturePayPalOrder,
+    getOrderStatus,
+    getPaymentHistory,
     getCreditsStatus,
     getCreditLedger,
     validateReferralCode,

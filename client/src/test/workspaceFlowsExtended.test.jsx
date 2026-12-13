@@ -76,6 +76,7 @@ describe("Extended Workspace Flows: Capture, Card Builder, Study Room Chat, Bill
     fireEvent.click(screen.getByRole("button", { name: /^Monthly$/i }));
     expect(screen.getByText(/\$7\.99/)).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: /INR \(₹\)/i }));
     fireEvent.click(screen.getByRole("button", { name: /Upgrade to Student Pro/i }));
     expect(await screen.findByText(/PRO plan activated/i)).toBeInTheDocument();
   });

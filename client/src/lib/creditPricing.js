@@ -101,8 +101,14 @@ export const DEFAULT_FEATURE_CHART = [
 ];
 
 export function formatMoney(amount, currency) {
+  const num = Number(amount || 0);
   if (currency === "USD") {
-    return amount === 0 ? "$0" : `$${Number(amount).toFixed(2)}`;
+    return num === 0 ? "$0" : `$${num.toFixed(2)}`;
   }
-  return amount === 0 ? "₹0" : `₹${Math.round(Number(amount)).toLocaleString("en-IN")}`;
+  if (num === 0) return "₹0";
+  const hasPaise = Math.abs(num - Math.round(num)) > 0.001;
+  return `₹${num.toLocaleString("en-IN", {
+    minimumFractionDigits: hasPaise ? 2 : 0,
+    maximumFractionDigits: hasPaise ? 2 : 0,
+  })}`;
 }
