@@ -1,24 +1,64 @@
 import crypto from "crypto"
 import Razorpay from "razorpay"
-import { PLAN_CATALOG, COUPONS, SUPPORTED_COUNTRY } from "../../constants/plans.constant.js"
+import { PLAN_CATALOG, TOPUP_PACKS, COUPONS, SUPPORTED_COUNTRY } from "../../constants/plans.constant.js"
 import { ApiError } from "../../utils/Async.js"
 
 /**
- * Computes server-authoritative INR checkout totals & rejects unsupported countries
- * cleanly so international payment providers (e.g. Stripe) can plug into the same adapter later.
+ * Computes server-authoritative checkout totals for subscriptions and one-time credit top-up packs.
+ * Supports INR (Razorpay live) and USD preview display.
  */
 export const computeIndiaCheckout = ({
     planId,
+    packId = null,
     billingCycle = "monthly",
     couponCode = "",
     country = SUPPORTED_COUNTRY,
+    currency = "INR",
 }) => {
     const normalizedCountry = String(country || SUPPORTED_COUNTRY).trim().toUpperCase()
-    if (normalizedCountry !== SUPPORTED_COUNTRY) {
+    const normalizedCurrency = String(currency || "INR").trim().toUpperCase()
+
+    if (normalizedCountry !== SUPPORTED_COUNTRY && normalizedCurrency === "INR") {
         throw new ApiError(
             422,
             "International payments are launching soon in your country — India (INR via Razorpay) is currently active."
         )
+    }
+
+    // One-time credit top-up pack checkout
+    if (packId) {
+        const pack = TOPUP_PACKS[packId]
+        if (!pack) {
+            throw new ApiError(400, "Select a valid credit top-up pack (cram_300 or booster_1000)")
+        }
+        const subtotalInr = pack.priceInr
+        const subtotalUsd = pack.priceUsd
+        const couponKey = String(couponCode || "").trim().toUpperCase()
+        const matchedCoupon = couponKey && COUPONS[couponKey]?.active ? COUPONS[couponKey] : null
+        const discountInr = matchedCoupon ? Math.round((subtotalInr * matchedCoupon.discountPercent) / 100) : 0
+        const discountUsd = matchedCoupon ? Number(((subtotalUsd * matchedCoupon.discountPercent) / 100).toFixed(2)) : 0
+        const totalInr = Math.max(1, subtotalInr - discountInr)
+        const totalUsd = Math.max(0.5, Number((subtotalUsd - discountUsd).toFixed(2)))
+
+        return {
+            itemType: "topup",
+            packId: pack.id,
+            planId: null,
+            planName: pack.name,
+            creditsGranted: pack.credits,
+            expiryMonths: pack.expiryMonths,
+            billingCycle: "one_time",
+            currency: normalizedCurrency === "USD" ? "USD" : "INR",
+            subtotalInr,
+            discountInr,
+            totalInr,
+            subtotalUsd,
+            discountUsd,
+            totalUsd,
+            amountPaise: Math.round(totalInr * 100),
+            amountCents: Math.round(totalUsd * 100),
+            couponApplied: matchedCoupon ? matchedCoupon.code : null,
+        }
     }
 
     const plan = PLAN_CATALOG[planId]
@@ -27,22 +67,34 @@ export const computeIndiaCheckout = ({
     }
 
     const subtotalInr = billingCycle === "yearly" ? plan.yearlyInr : plan.monthlyInr
+    const subtotalUsd = billingCycle === "yearly" ? plan.yearlyUsd : plan.monthlyUsd
     const couponKey = String(couponCode || "").trim().toUpperCase()
     const matchedCoupon = couponKey && COUPONS[couponKey]?.active ? COUPONS[couponKey] : null
     const discountInr = matchedCoupon
         ? Math.round((subtotalInr * matchedCoupon.discountPercent) / 100)
         : 0
+    const discountUsd = matchedCoupon
+        ? Number(((subtotalUsd * matchedCoupon.discountPercent) / 100).toFixed(2))
+        : 0
     const totalInr = Math.max(1, subtotalInr - discountInr)
+    const totalUsd = Math.max(1, Number((subtotalUsd - discountUsd).toFixed(2)))
 
     return {
+        itemType: "subscription",
         planId: plan.id,
+        packId: null,
         planName: plan.name,
+        creditsGranted: plan.monthlyCredits,
         billingCycle,
-        currency: "INR",
+        currency: normalizedCurrency === "USD" ? "USD" : "INR",
         subtotalInr,
         discountInr,
         totalInr,
+        subtotalUsd,
+        discountUsd,
+        totalUsd,
         amountPaise: Math.round(totalInr * 100),
+        amountCents: Math.round(totalUsd * 100),
         couponApplied: matchedCoupon ? matchedCoupon.code : null,
     }
 }
@@ -62,11 +114,11 @@ export const createPaymentGatewayAdapter = ({ RazorpayClass = Razorpay } = {}) =
         return instance
     }
 
-    const createOrder = async ({ amountPaise, receipt, notes = {} }) => {
+    const createOrder = async ({ amountPaise, currency = "INR", receipt, notes = {} }) => {
         const client = getClient()
         return client.orders.create({
             amount: amountPaise,
-            currency: "INR",
+            currency,
             receipt,
             notes,
         })
