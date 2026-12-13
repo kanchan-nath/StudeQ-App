@@ -122,9 +122,11 @@ const App = () => {
 
             {/* Batch 7: Collaborative Study Rooms, Live Quiz Battle & Billing / Account */}
             <Route path="/rooms" element={<ProtectedRoute component={<CollabBillingPage forceView="rooms" />} />} />
+            <Route path="/rooms/join/:code" element={<ProtectedRoute component={<CollabBillingPage forceView="join" />} />} />
             <Route path="/rooms/:roomId" element={<ProtectedRoute component={<CollabBillingPage forceView="rooms" />} />} />
             <Route path="/rooms/:roomId/battle" element={<ProtectedRoute component={<CollabBillingPage forceView="battle" />} />} />
             <Route path="/study-room" element={<ProtectedRoute component={<CollabBillingPage forceView="rooms" />} />} />
+            <Route path="/study-room/join/:code" element={<ProtectedRoute component={<CollabBillingPage forceView="join" />} />} />
             <Route path="/study-room/:roomId" element={<ProtectedRoute component={<CollabBillingPage forceView="rooms" />} />} />
             <Route path="/settings/billing" element={<ProtectedRoute component={<CollabBillingPage forceView="billing" />} />} />
             <Route path="/upgrade" element={<ProtectedRoute component={<CollabBillingPage forceView="billing" />} />} />
