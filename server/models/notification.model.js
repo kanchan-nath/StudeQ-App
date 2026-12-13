@@ -5,7 +5,13 @@ const notificationSchema = new mongoose.Schema(
         userId: { type: Number, required: true, index: true },
         type: {
             type: String,
-            enum: ["synthesis_completed", "synthesis_failed", "system"],
+            enum: [
+                "synthesis_completed",
+                "synthesis_failed",
+                "flashcard_completed",
+                "flashcard_failed",
+                "system",
+            ],
             default: "system",
         },
         title: { type: String, required: true, trim: true },
