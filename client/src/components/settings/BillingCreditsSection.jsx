@@ -5,8 +5,19 @@ import {
   ArrowUpRight,
   Zap,
   Award,
+  ShieldCheck,
+  Receipt,
+  RefreshCw,
+  Globe,
+  X,
 } from "lucide-react";
 import { formatMoney } from "../../lib/creditPricing.js";
+
+function computeGstTotal(baseAmount, gstRate = 18) {
+  const gst = Number(((baseAmount * gstRate) / 100).toFixed(2));
+  const total = Number((baseAmount + gst).toFixed(2));
+  return { gst, total };
+}
 
 export function CreditsLedgerPanel({
   effTotal,
@@ -176,6 +187,15 @@ export function CreditsLedgerPanel({
   );
 }
 
+const STATUS_STYLES = {
+  fulfilled: "bg-[#ecfdf5] text-[#059669]",
+  pending: "bg-amber-50 text-amber-700",
+  created: "bg-amber-50 text-amber-700",
+  failed: "bg-red-50 text-red-700",
+  refunded: "bg-slate-100 text-slate-700",
+  disputed: "bg-red-50 text-red-800",
+};
+
 export function BillingPlansPanel({
   currency,
   setCurrency,
@@ -189,12 +209,21 @@ export function BillingPlansPanel({
   featureChart,
   effPlanId,
   checkingOutId,
+  gstRatePercent = 18,
+  razorpayMode = "test",
+  paypalEnabled = false,
+  payments = [],
+  pendingOrder = null,
+  reconcilingOrderId = "",
+  usdComingSoonModal = null,
+  setUsdComingSoonModal = () => {},
   onCheckout,
+  onReconcileOrder = () => {},
 }) {
   return (
     <div className="space-y-6">
       <div className="bg-white border border-[#e9e4d9] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-[#686274]">Currency:</span>
           <div className="inline-flex rounded-xl bg-[#fbfaf6] border border-[#e9e4d9] p-1">
             {["INR", "USD"].map((curr) => (
@@ -210,6 +239,18 @@ export function BillingPlansPanel({
               </button>
             ))}
           </div>
+
+          {currency === "INR" ? (
+            <span className="inline-flex items-center gap-1 text-[11px] font-code-mono px-2.5 py-1 rounded-full bg-[#efe9fd] text-[#5b21b6]">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Razorpay {razorpayMode === "live" ? "Live" : "Test Mode"} · +{gstRatePercent}% GST
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-[11px] font-code-mono px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+              <Globe className="w-3.5 h-3.5" />
+              {paypalEnabled ? "PayPal USD Active" : "PayPal USD · Coming Soon"}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -233,6 +274,32 @@ export function BillingPlansPanel({
           </div>
         </div>
       </div>
+
+      {pendingOrder && (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-xs text-amber-900 space-y-0.5">
+            <p className="font-semibold">
+              Pending Checkout Order: {pendingOrder.receiptNumber || pendingOrder.orderId}
+            </p>
+            <p>
+              If your bank or UPI app already debited {formatMoney(pendingOrder.totalInr, "INR")}, click below to verify and credit your account immediately.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={reconcilingOrderId === pendingOrder.orderId}
+            onClick={() => onReconcileOrder(pendingOrder.orderId)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-700 text-white text-xs font-semibold hover:bg-amber-800 shrink-0"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${
+                reconcilingOrderId === pendingOrder.orderId ? "animate-spin" : ""
+              }`}
+            />
+            {reconcilingOrderId === pendingOrder.orderId ? "Checking..." : "Check Payment Status"}
+          </button>
+        </div>
+      )}
 
       <div className="bg-white border border-[#e9e4d9] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-[#3e3a47]">
@@ -263,7 +330,11 @@ export function BillingPlansPanel({
               : billingCycle === "yearly"
               ? plan.yearlyInr
               : plan.monthlyInr;
-          const finalPrice = couponValid && basePrice > 0 ? basePrice * 0.8 : basePrice;
+          const discountedPrice = couponValid && basePrice > 0 ? Number((basePrice * 0.8).toFixed(2)) : basePrice;
+          const gstCalc =
+            currency === "INR" && discountedPrice > 0
+              ? computeGstTotal(discountedPrice, gstRatePercent)
+              : null;
           const isCurrent = effPlanId === plan.id;
 
           return (
@@ -288,12 +359,21 @@ export function BillingPlansPanel({
 
                 <div className="pt-1">
                   <span className="text-3xl font-display font-bold text-[#1c1926]">
-                    {formatMoney(finalPrice, currency)}
+                    {formatMoney(discountedPrice, currency)}
                   </span>
                   {basePrice > 0 && (
                     <span className="text-xs text-[#686274]">
                       /{billingCycle === "yearly" ? "year" : "month"}
                     </span>
+                  )}
+                  {gstCalc && (
+                    <p className="text-[11px] font-code-mono text-[#686274] mt-0.5">
+                      +{gstRatePercent}% GST ({formatMoney(gstCalc.gst, "INR")}) ={" "}
+                      <span className="font-semibold text-[#1c1926]">
+                        {formatMoney(gstCalc.total, "INR")}
+                      </span>{" "}
+                      prepaid
+                    </p>
                   )}
                   <p className="text-xs font-code-mono font-semibold text-[#7c3aed] mt-1">
                     {plan.monthlyCredits > 0
@@ -328,7 +408,11 @@ export function BillingPlansPanel({
                     onClick={() => onCheckout({ planId: plan.id })}
                     className="btn-violet w-full py-2.5 text-xs font-semibold"
                   >
-                    {checkingOutId === plan.id ? "Creating Order..." : `Upgrade to ${plan.name}`}
+                    {checkingOutId === plan.id
+                      ? "Opening Checkout..."
+                      : currency === "USD" && !paypalEnabled
+                      ? `Pay in USD (Coming Soon)`
+                      : `Upgrade to ${plan.name}`}
                   </button>
                 )}
               </div>
@@ -349,6 +433,7 @@ export function BillingPlansPanel({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {topupPacks.map((pack) => {
             const price = currency === "USD" ? pack.priceUsd : pack.priceInr;
+            const gstCalc = currency === "INR" ? computeGstTotal(price, gstRatePercent) : null;
             return (
               <div
                 key={pack.id}
@@ -367,6 +452,11 @@ export function BillingPlansPanel({
                     +{pack.credits.toLocaleString()} AI Credits · 12-month validity
                   </p>
                   <p className="text-xs text-[#686274]">{pack.tagline}</p>
+                  {gstCalc && (
+                    <p className="text-[11px] font-code-mono text-[#686274]">
+                      +{gstRatePercent}% GST = {formatMoney(gstCalc.total, "INR")} total
+                    </p>
+                  )}
                 </div>
 
                 <button
@@ -375,12 +465,84 @@ export function BillingPlansPanel({
                   onClick={() => onCheckout({ packId: pack.id })}
                   className="btn-violet px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
                 >
-                  {checkingOutId === pack.id ? "..." : `Buy ${formatMoney(price, currency)}`}
+                  {checkingOutId === pack.id
+                    ? "..."
+                    : currency === "USD" && !paypalEnabled
+                    ? `USD (${formatMoney(price, "USD")})`
+                    : `Buy ${formatMoney(price, currency)}`}
                 </button>
               </div>
             );
           })}
         </div>
+      </div>
+
+      <div className="bg-white border border-[#e9e4d9] rounded-2xl p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <Receipt className="w-4 h-4 text-[#7c3aed]" />
+          <h2 className="text-base font-bold text-[#1c1926]">Payment History &amp; GST Receipts</h2>
+        </div>
+
+        {payments.length === 0 ? (
+          <p className="text-xs text-[#686274] py-5 text-center bg-[#fbfaf6] rounded-xl border border-dashed border-[#e9e4d9]">
+            No completed or pending payments yet. All Razorpay and PayPal receipts with GST breakdowns will appear here.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#e9e4d9] text-[#686274]">
+                  <th className="py-2.5 pr-3 font-semibold">Date</th>
+                  <th className="py-2.5 pr-3 font-semibold">Receipt #</th>
+                  <th className="py-2.5 pr-3 font-semibold">Item</th>
+                  <th className="py-2.5 pr-3 font-semibold text-right">Subtotal + Tax</th>
+                  <th className="py-2.5 pr-3 font-semibold text-right">Total</th>
+                  <th className="py-2.5 font-semibold text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#e9e4d9]/60">
+                {payments.map((p) => (
+                  <tr key={p.id || p.providerOrderId}>
+                    <td className="py-2.5 pr-3 font-code-mono text-[#686274] whitespace-nowrap">
+                      {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : "Today"}
+                    </td>
+                    <td className="py-2.5 pr-3 font-code-mono text-[#1c1926] whitespace-nowrap">
+                      {p.receiptNumber}
+                    </td>
+                    <td className="py-2.5 pr-3 font-medium text-[#1c1926]">
+                      {p.itemType === "topup" ? p.packId : `${p.planId} (${p.billingCycle})`}
+                    </td>
+                    <td className="py-2.5 pr-3 text-right font-code-mono text-[#686274] whitespace-nowrap">
+                      {formatMoney(p.subtotal, p.currency)}
+                      {p.tax > 0 ? ` + ${formatMoney(p.tax, p.currency)} (${p.taxRatePercent}%)` : ""}
+                    </td>
+                    <td className="py-2.5 pr-3 text-right font-code-mono font-semibold text-[#1c1926] whitespace-nowrap">
+                      {formatMoney(p.total, p.currency)}
+                    </td>
+                    <td className="py-2.5 text-right whitespace-nowrap">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-code-mono font-semibold uppercase ${
+                          STATUS_STYLES[p.status] || "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {p.status}
+                      </span>
+                      {(p.status === "pending" || p.status === "created") && (
+                        <button
+                          type="button"
+                          onClick={() => onReconcileOrder(p.providerOrderId)}
+                          className="ml-2 text-[11px] font-semibold text-[#7c3aed] hover:underline"
+                        >
+                          Verify
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <div className="bg-white border border-[#e9e4d9] rounded-2xl p-6 space-y-4">
@@ -423,6 +585,69 @@ export function BillingPlansPanel({
           </table>
         </div>
       </div>
+
+      {usdComingSoonModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="USD Payments Coming Soon"
+          className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+        >
+          <div className="bg-white border border-[#e9e4d9] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-[#efe9fd] text-[#7c3aed] flex items-center justify-center">
+                  <Globe className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[#1c1926]">
+                    USD Payments Coming Soon
+                  </h3>
+                  <p className="text-xs text-[#686274]">
+                    PayPal International Checkout
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close USD Coming Soon Dialog"
+                onClick={() => setUsdComingSoonModal(null)}
+                className="p-1 rounded-lg text-[#686274] hover:bg-[#fbfaf6]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-sm text-[#3e3a47] leading-relaxed">
+              International USD checkout for{" "}
+              <span className="font-semibold text-[#1c1926]">
+                {usdComingSoonModal.itemName}
+              </span>{" "}
+              via PayPal is launching soon. Indian users can complete checkout right now in INR using UPI, Cards, or NetBanking via Razorpay.
+            </p>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setUsdComingSoonModal(null)}
+                className="px-4 py-2 rounded-xl border border-[#e9e4d9] text-xs font-semibold text-[#3e3a47] hover:bg-[#fbfaf6]"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrency("INR");
+                  setUsdComingSoonModal(null);
+                }}
+                className="btn-violet px-4 py-2 text-xs font-semibold"
+              >
+                Switch to INR (Razorpay)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
