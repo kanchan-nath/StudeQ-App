@@ -29,10 +29,10 @@ This repository uses a strict **Feature Branch → Atomic Push → Pull Request 
      gh pr create --base main --head <branch> --title "<PR title>" --body "<summary>"
      ```
 
-4. **Merge the Pull Request into `main`**
-   - Merge the Pull Request into `main` (via GitHub PR merge, not direct push to `main`):
+4. **Merge the Pull Request into `main` (Keep Feature Branch)**
+   - Merge the Pull Request into `main` (via GitHub PR merge, not direct push to `main`). **Do not delete the feature branch.**
      ```bash
-     gh pr merge <branch> --merge --delete-branch
+     gh pr merge <branch> --merge
      ```
    - Sync local `main` afterwards:
      ```bash
