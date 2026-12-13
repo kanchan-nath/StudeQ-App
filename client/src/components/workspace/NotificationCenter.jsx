@@ -30,7 +30,7 @@ const formatRelativeTime = (isoOrDate) => {
 };
 
 const getNotificationVisual = (type) => {
-  if (type === "synthesis_completed") {
+  if (type === "synthesis_completed" || type === "flashcard_completed") {
     return {
       icon: CheckCircle2,
       iconBg: "bg-[#ecfdf5] text-[#059669] border-emerald-200",
@@ -38,7 +38,7 @@ const getNotificationVisual = (type) => {
       label: "Ready",
     };
   }
-  if (type === "synthesis_failed") {
+  if (type === "synthesis_failed" || type === "flashcard_failed") {
     return {
       icon: AlertTriangle,
       iconBg: "bg-[#fffbeb] text-[#d97706] border-amber-200",

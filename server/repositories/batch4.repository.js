@@ -60,28 +60,69 @@ export const createPlanningRepository = (
 export const createRoomRepository = (RoomModel = RoomTranscript) => ({
     listForUser: (userId) =>
         RoomModel.find({
-            $or: [{ createdById: Number(userId) }, { memberIds: Number(userId) }],
+            $or: [{ createdById: Number(userId) }, { hostId: Number(userId) }, { memberIds: Number(userId) }],
         })
             .sort({ updatedAt: -1 })
             .lean(),
 
+    listPublicRooms: ({ search = "", course = "", limit = 30 } = {}) => {
+        const filter = { visibility: "public" }
+        if (course && course !== "All Courses") {
+            filter.course = course
+        }
+        if (search && search.trim()) {
+            const safe = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+            filter.$or = [
+                { name: { $regex: safe, $options: "i" } },
+                { course: { $regex: safe, $options: "i" } },
+                { description: { $regex: safe, $options: "i" } },
+            ]
+        }
+        return RoomModel.find(filter).sort({ updatedAt: -1 }).limit(limit).lean()
+    },
+
     findByRoomKey: (roomKey) => RoomModel.findOne({ roomKey }).lean(),
 
-    findByInviteCode: (inviteCode) => RoomModel.findOne({ inviteCode }).lean(),
+    findByInviteCode: (inviteCode) =>
+        RoomModel.findOne({ inviteCode: String(inviteCode || "").trim().toUpperCase() }).lean(),
 
     createRoom: (payload) => RoomModel.create(payload),
 
-    joinMember: ({ roomKey, userId }) =>
-        RoomModel.findOneAndUpdate(
-            { roomKey },
-            { $addToSet: { memberIds: Number(userId) } },
+    joinMember: ({ roomKey, userId, memberDoc = null }) => {
+        const uid = Number(userId)
+        const update = { $addToSet: { memberIds: uid } }
+        if (memberDoc) {
+            update.$push = { members: memberDoc }
+        }
+        return RoomModel.findOneAndUpdate(
+            {
+                roomKey,
+                isLocked: { $ne: true },
+                bannedUserIds: { $ne: uid },
+                memberIds: { $ne: uid },
+                $expr: { $lt: [{ $size: { $ifNull: ["$memberIds", []] } }, { $ifNull: ["$maxCapacity", 25] }] },
+            },
+            update,
             { returnDocument: "after" }
-        ).lean(),
+        ).lean()
+    },
+
+    updateRoom: ({ roomKey, updates }) =>
+        RoomModel.findOneAndUpdate({ roomKey }, updates, { returnDocument: "after" }).lean(),
+
+    deleteRoom: (roomKey) => RoomModel.findOneAndDelete({ roomKey }).lean(),
 
     appendMessage: ({ roomKey, message }) =>
         RoomModel.findOneAndUpdate(
             { roomKey },
-            { $push: { messages: message } },
+            {
+                $push: {
+                    messages: {
+                        $each: [message],
+                        $slice: -300,
+                    },
+                },
+            },
             { returnDocument: "after" }
         ).lean(),
 })

@@ -43,6 +43,8 @@ import {
 
 const DEFAULT_FOCUS_SECONDS = 25 * 60;
 const ACTIVE_PDF_JOB_STORAGE_KEY = "studeq_active_pdf_job";
+const ACTIVE_FLASHCARD_JOB_STORAGE_KEY = "studeq_active_flashcard_job";
+const ACTIVE_RAG_JOB_STORAGE_KEY = "studeq_active_rag_job";
 
 export default function WorkspaceProvider({ children, initialStore = null }) {
   const userCtx = useUser();
@@ -57,6 +59,8 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   const [captureOpen, setCaptureOpen] = useState(false);
   const [paywallState, setPaywallState] = useState({ open: false, reason: "" });
   const [synthesisJob, setSynthesisJob] = useState(null);
+  const [flashcardJob, setFlashcardJob] = useState(null);
+  const [ragJob, setRagJob] = useState(null);
   const [synthesisToast, setSynthesisToast] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [soundEnabled, setSoundEnabled] = useState(() => isNotificationSoundEnabled());
@@ -68,10 +72,20 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   const [lastQuizResult, setLastQuizResult] = useState(null);
   const synthesisTimerRef = useRef(null);
   const synthesisJobRef = useRef(null);
+  const flashcardJobRef = useRef(null);
+  const ragJobRef = useRef(null);
 
   useEffect(() => {
     synthesisJobRef.current = synthesisJob;
   }, [synthesisJob]);
+
+  useEffect(() => {
+    flashcardJobRef.current = flashcardJob;
+  }, [flashcardJob]);
+
+  useEffect(() => {
+    ragJobRef.current = ragJob;
+  }, [ragJob]);
 
   const refreshWorkspace = useCallback(async () => {
     if (initialStore) return;
@@ -353,7 +367,170 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     }
   }, []);
 
-  // Hydrate persisted notifications & recover any active queued synthesis job after refresh/reopen
+  const handleFlashcardJobCompleted = useCallback((payload = {}) => {
+    try {
+      sessionStorage.removeItem(ACTIVE_FLASHCARD_JOB_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    const rawDeck = payload.deck;
+    const normalized = rawDeck ? normalizeDeck(rawDeck) : null;
+    const deckId = payload.deckId || normalized?.id || null;
+    const sourceLabel = payload.sourceType || flashcardJobRef.current?.sourceType || "Topic";
+    const deckTitle =
+      normalized?.title || payload.title || flashcardJobRef.current?.title || "Flashcard Deck";
+    const cardsCount = Number(payload.cardsGenerated || normalized?.cards?.length || 0);
+
+    if (normalized) {
+      setStore((prev) => ({
+        ...prev,
+        xp: prev.xp + 25,
+        decks: [normalized, ...prev.decks.filter((d) => d.id !== normalized.id)],
+      }));
+    }
+
+    setFlashcardJob(null);
+    setSynthesisToast({
+      id: payload.notification?._id || payload.jobId || `fc-done-${Date.now()}`,
+      type: "completed",
+      title: `Flashcards Ready: ${deckTitle}`,
+      message: `Generated ${cardsCount || "your"} FSRS flashcards from ${sourceLabel}. Ready to study now.`,
+      link: deckId ? `/flashcards/${deckId}/study` : "/flashcards",
+      ctaLabel: "Study Flashcards",
+    });
+    playNotificationSound("success");
+
+    if (typeof document !== "undefined" && document.hidden) {
+      showBrowserNotification({
+        id: payload.notification?._id || payload.jobId || deckId,
+        title: `StudeQ: ${deckTitle} Ready`,
+        body: `${cardsCount || "Your"} flashcards from ${sourceLabel} are ready to review.`,
+        link: deckId ? `/flashcards/${deckId}/study` : "/flashcards",
+      });
+    }
+  }, []);
+
+  const handleFlashcardJobFailed = useCallback((payload = {}) => {
+    try {
+      sessionStorage.removeItem(ACTIVE_FLASHCARD_JOB_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    const sourceLabel = payload.sourceType || flashcardJobRef.current?.sourceType || "Flashcards";
+    const message = payload.message || payload.errorMessage || "Flashcard generation failed.";
+    const title = payload.title || flashcardJobRef.current?.title || "Flashcard Deck";
+
+    setFlashcardJob(null);
+    setErrorState({
+      code: payload.errorCode || "FLASHCARD_GEN_ERROR",
+      title: "Flashcard Generation Failed",
+      message,
+    });
+    setSynthesisToast({
+      id: payload.notification?._id || payload.jobId || `fc-fail-${Date.now()}`,
+      type: "failed",
+      title: `Flashcards Failed: ${title}`,
+      message,
+      link: "/flashcards",
+      ctaLabel: "Open Flashcards Hub",
+    });
+    playNotificationSound("error");
+
+    if (typeof document !== "undefined" && document.hidden) {
+      showBrowserNotification({
+        id: payload.notification?._id || payload.jobId,
+        title: `StudeQ: ${title} Failed`,
+        body: `${sourceLabel}: ${message}`,
+        link: "/flashcards",
+      });
+    }
+  }, []);
+
+  const handleRagJobCompleted = useCallback((payload = {}) => {
+    try {
+      sessionStorage.removeItem(ACTIVE_RAG_JOB_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    const rawDoc = payload.document;
+    const normalized = rawDoc ? normalizeRagDoc(rawDoc) : null;
+    const docId = payload.docId || normalized?.id || null;
+    const sourceLabel = payload.sourceType || ragJobRef.current?.sourceType || "PDF";
+    const docTitle =
+      normalized?.title || payload.title || ragJobRef.current?.title || "RAG Notebook";
+
+    if (normalized) {
+      setStore((prev) => ({
+        ...prev,
+        xp: prev.xp + 20,
+        quota: {
+          ...prev.quota,
+          ragDocsUsed: prev.ragDocs.some((d) => d.id === normalized.id)
+            ? prev.ragDocs.length
+            : prev.ragDocs.length + 1,
+        },
+        ragDocs: [normalized, ...prev.ragDocs.filter((d) => d.id !== normalized.id)],
+      }));
+    }
+
+    setRagJob(null);
+    setSynthesisToast({
+      id: payload.notification?._id || payload.jobId || `rag-done-${Date.now()}`,
+      type: "completed",
+      title: `Notebook Source Indexed: ${docTitle}`,
+      message: `Your ${sourceLabel} source is indexed and ready for strictly grounded Q&A.`,
+      link: docId ? `/rag/${docId}` : "/rag",
+      ctaLabel: "Open Notebook",
+    });
+    playNotificationSound("success");
+
+    if (typeof document !== "undefined" && document.hidden) {
+      showBrowserNotification({
+        id: payload.notification?._id || payload.jobId || docId,
+        title: `StudeQ: ${docTitle} Indexed`,
+        body: `Your ${sourceLabel} source is ready in RAG Notebook.`,
+        link: docId ? `/rag/${docId}` : "/rag",
+      });
+    }
+  }, []);
+
+  const handleRagJobFailed = useCallback((payload = {}) => {
+    try {
+      sessionStorage.removeItem(ACTIVE_RAG_JOB_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    const sourceLabel = payload.sourceType || ragJobRef.current?.sourceType || "Source";
+    const message = payload.message || payload.errorMessage || "RAG source indexing failed.";
+    const title = payload.title || ragJobRef.current?.title || "RAG Notebook";
+
+    setRagJob(null);
+    setErrorState({
+      code: payload.errorCode || "RAG_INDEX_ERROR",
+      title: "Notebook Indexing Failed",
+      message,
+    });
+    setSynthesisToast({
+      id: payload.notification?._id || payload.jobId || `rag-fail-${Date.now()}`,
+      type: "failed",
+      title: `Indexing Failed: ${title}`,
+      message,
+      link: "/rag",
+      ctaLabel: "Open RAG Notebooks",
+    });
+    playNotificationSound("error");
+
+    if (typeof document !== "undefined" && document.hidden) {
+      showBrowserNotification({
+        id: payload.notification?._id || payload.jobId,
+        title: `StudeQ: ${title} Indexing Failed`,
+        body: `${sourceLabel}: ${message}`,
+        link: "/rag",
+      });
+    }
+  }, []);
+
+  // Hydrate persisted notifications & recover any active queued synthesis / flashcard / RAG jobs after refresh/reopen
   useEffect(() => {
     if (initialStore || !user || user.isTrial) {
       return undefined;
@@ -370,10 +547,16 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       .catch(() => {});
 
     let savedJobId;
+    let savedFlashcardJobId;
+    let savedRagJobId;
     try {
       savedJobId = sessionStorage.getItem(ACTIVE_PDF_JOB_STORAGE_KEY);
+      savedFlashcardJobId = sessionStorage.getItem(ACTIVE_FLASHCARD_JOB_STORAGE_KEY);
+      savedRagJobId = sessionStorage.getItem(ACTIVE_RAG_JOB_STORAGE_KEY);
     } catch {
       savedJobId = null;
+      savedFlashcardJobId = null;
+      savedRagJobId = null;
     }
 
     if (savedJobId) {
@@ -397,6 +580,62 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
           } else {
             try {
               sessionStorage.removeItem(ACTIVE_PDF_JOB_STORAGE_KEY);
+            } catch {
+              // ignore
+            }
+          }
+        })
+        .catch(() => {});
+    }
+
+    if (savedFlashcardJobId) {
+      apiFetch(`/api/flashcards/jobs/${savedFlashcardJobId}`, { method: "GET" })
+        .then(async (res) => {
+          if (!active || !res?.ok) return;
+          const payload = typeof res.json === "function" ? await res.json().catch(() => null) : res;
+          const job = payload?.data;
+          if (!job) return;
+          if (job.status === "queued" || job.status === "processing") {
+            setFlashcardJob({
+              jobId: job.jobId,
+              title: job.title,
+              sourceType: job.sourceType || "Topic",
+              course: job.course,
+              stage: job.stage || "queued",
+              progress: Number(job.progress || 10),
+              stageMeta: job.stageMeta || `Generating flashcards from ${job.sourceType || "Topic"}...`,
+            });
+          } else {
+            try {
+              sessionStorage.removeItem(ACTIVE_FLASHCARD_JOB_STORAGE_KEY);
+            } catch {
+              // ignore
+            }
+          }
+        })
+        .catch(() => {});
+    }
+
+    if (savedRagJobId) {
+      apiFetch(`/api/rag/jobs/${savedRagJobId}`, { method: "GET" })
+        .then(async (res) => {
+          if (!active || !res?.ok) return;
+          const payload = typeof res.json === "function" ? await res.json().catch(() => null) : res;
+          const job = payload?.data;
+          if (!job) return;
+          if (job.status === "queued" || job.status === "processing") {
+            setRagJob({
+              jobId: job.jobId,
+              title: job.title,
+              sourceType: job.sourceType || "PDF",
+              course: job.course,
+              stage: job.stage || "queued",
+              progress: Number(job.progress || 10),
+              stageMeta: job.stageMeta || `Indexing ${job.sourceType || "PDF"} in background...`,
+            });
+          } else {
+            try {
+              sessionStorage.removeItem(ACTIVE_RAG_JOB_STORAGE_KEY);
             } catch {
               // ignore
             }
@@ -438,6 +677,56 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       handlePdfJobFailed(payload);
     };
 
+    const onFlashcardProgress = (payload = {}) => {
+      setFlashcardJob((prev) => {
+        if (prev && prev.jobId && payload.jobId && prev.jobId !== payload.jobId) return prev;
+        const nextSource = payload.sourceType || prev?.sourceType || "Topic";
+        return {
+          ...(prev || {}),
+          jobId: payload.jobId || prev?.jobId,
+          title: payload.title || prev?.title || "Flashcard Deck",
+          sourceType: nextSource,
+          course: payload.course || prev?.course || "General",
+          stage: payload.stage || prev?.stage || "generating_cards",
+          progress: Number(payload.progress ?? prev?.progress ?? 20),
+          stageMeta: payload.stageMeta || prev?.stageMeta || `Generating flashcards from ${nextSource}...`,
+        };
+      });
+    };
+
+    const onFlashcardCompleted = (payload = {}) => {
+      handleFlashcardJobCompleted(payload);
+    };
+
+    const onFlashcardFailed = (payload = {}) => {
+      handleFlashcardJobFailed(payload);
+    };
+
+    const onRagProgress = (payload = {}) => {
+      setRagJob((prev) => {
+        if (prev && prev.jobId && payload.jobId && prev.jobId !== payload.jobId) return prev;
+        const nextSource = payload.sourceType || prev?.sourceType || "PDF";
+        return {
+          ...(prev || {}),
+          jobId: payload.jobId || prev?.jobId,
+          title: payload.title || prev?.title || "RAG Notebook",
+          sourceType: nextSource,
+          course: payload.course || prev?.course || "General",
+          stage: payload.stage || prev?.stage || "indexing",
+          progress: Number(payload.progress ?? prev?.progress ?? 20),
+          stageMeta: payload.stageMeta || prev?.stageMeta || `Indexing ${nextSource} source...`,
+        };
+      });
+    };
+
+    const onRagCompleted = (payload = {}) => {
+      handleRagJobCompleted(payload);
+    };
+
+    const onRagFailed = (payload = {}) => {
+      handleRagJobFailed(payload);
+    };
+
     const onNotification = (notif) => {
       if (!notif) return;
       const notifId = String(notif._id || notif.id || `n-${Date.now()}`);
@@ -459,16 +748,90 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     socket.on("synthesis:progress", onProgress);
     socket.on("synthesis:completed", onCompleted);
     socket.on("synthesis:failed", onFailed);
+    socket.on("flashcard:progress", onFlashcardProgress);
+    socket.on("flashcard:completed", onFlashcardCompleted);
+    socket.on("flashcard:failed", onFlashcardFailed);
+    socket.on("rag:progress", onRagProgress);
+    socket.on("rag:completed", onRagCompleted);
+    socket.on("rag:failed", onRagFailed);
+    const onRoomUpdated = (payload = {}) => {
+      if (!payload?.room) return;
+      const normalized = normalizeRoom(payload.room, user?.name || "You");
+      setStore((prev) => {
+        const exists = prev.studyRooms.some((r) => r.id === normalized.id);
+        return {
+          ...prev,
+          studyRooms: exists
+            ? prev.studyRooms.map((r) => (r.id === normalized.id ? normalized : r))
+            : [normalized, ...prev.studyRooms],
+        };
+      });
+    };
+
+    const onRoomDeletedOrKicked = (payload = {}) => {
+      const key = payload?.roomKey || payload?.roomId;
+      if (!key) return;
+      setStore((prev) => ({
+        ...prev,
+        studyRooms: prev.studyRooms.filter((r) => r.id !== key),
+      }));
+      setSynthesisToast({
+        id: `room-evict-${Date.now()}`,
+        type: "failed",
+        title: payload.banned ? "Removed from Study Room" : "Study Room Closed",
+        message: payload.message || "You are no longer in this study room.",
+        link: "/rooms",
+        ctaLabel: "Back to Rooms",
+      });
+    };
+
+    const onRoomHostChanged = (payload = {}) => {
+      if (!payload?.newHostName) return;
+      setSynthesisToast({
+        id: `room-host-${Date.now()}`,
+        type: "completed",
+        title: "New Room Host Assigned",
+        message: `${payload.newHostName} is now the host of this study room.`,
+        link: payload.roomKey ? `/rooms/${payload.roomKey}` : "/rooms",
+        ctaLabel: "Open Room",
+      });
+    };
+
     socket.on("notification:new", onNotification);
+    socket.on("room:updated", onRoomUpdated);
+    socket.on("room:deleted", onRoomDeletedOrKicked);
+    socket.on("room:kicked", onRoomDeletedOrKicked);
+    socket.on("room:host_changed", onRoomHostChanged);
 
     return () => {
       active = false;
       socket.off("synthesis:progress", onProgress);
       socket.off("synthesis:completed", onCompleted);
       socket.off("synthesis:failed", onFailed);
+      socket.off("flashcard:progress", onFlashcardProgress);
+      socket.off("flashcard:completed", onFlashcardCompleted);
+      socket.off("flashcard:failed", onFlashcardFailed);
+      socket.off("rag:progress", onRagProgress);
+      socket.off("rag:completed", onRagCompleted);
+      socket.off("rag:failed", onRagFailed);
       socket.off("notification:new", onNotification);
+      socket.off("room:updated", onRoomUpdated);
+      socket.off("room:deleted", onRoomDeletedOrKicked);
+      socket.off("room:kicked", onRoomDeletedOrKicked);
+      socket.off("room:host_changed", onRoomHostChanged);
     };
-  }, [user?.id, user?.isTrial, initialStore, fetchNotifications, handlePdfJobCompleted, handlePdfJobFailed]);
+  }, [
+    user?.id,
+    user?.isTrial,
+    initialStore,
+    fetchNotifications,
+    handlePdfJobCompleted,
+    handlePdfJobFailed,
+    handleFlashcardJobCompleted,
+    handleFlashcardJobFailed,
+    handleRagJobCompleted,
+    handleRagJobFailed,
+  ]);
 
   // Polling safety net while a queued PDF job is active (covers socket reconnects / tab sleep)
   useEffect(() => {
@@ -528,6 +891,133 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       clearInterval(id);
     };
   }, [synthesisJob?.jobId, initialStore, user, refreshWorkspace, fetchNotifications, handlePdfJobCompleted, handlePdfJobFailed]);
+
+  // Polling safety net while a queued flashcard job is active (covers socket reconnects / tab sleep)
+  useEffect(() => {
+    const activeJobId = flashcardJob?.jobId;
+    if (!activeJobId || initialStore || !user || user.isTrial) return undefined;
+
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const res = await apiFetch(`/api/flashcards/jobs/${activeJobId}`, { method: "GET" });
+        if (cancelled || !res?.ok) return;
+        const payload = typeof res.json === "function" ? await res.json().catch(() => null) : res;
+        const job = payload?.data;
+        if (!job) return;
+        if (job.status === "completed") {
+          await refreshWorkspace();
+          await fetchNotifications();
+          handleFlashcardJobCompleted({
+            jobId: job.jobId,
+            deckId: job.deckId,
+            title: job.title,
+            sourceType: job.sourceType,
+            cardsGenerated: job.cardsGenerated,
+          });
+        } else if (job.status === "failed") {
+          await fetchNotifications();
+          handleFlashcardJobFailed({
+            jobId: job.jobId,
+            title: job.title,
+            sourceType: job.sourceType,
+            errorCode: job.errorCode,
+            message: job.errorMessage,
+          });
+        } else {
+          setFlashcardJob((prev) =>
+            prev && prev.jobId === activeJobId
+              ? {
+                  ...prev,
+                  stage: job.stage || prev.stage,
+                  progress: Number(job.progress ?? prev.progress),
+                  stageMeta: job.stageMeta || prev.stageMeta,
+                }
+              : prev
+          );
+        }
+      } catch {
+        // non-fatal poll hiccup
+      }
+    };
+
+    const id = setInterval(poll, 2500);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [
+    flashcardJob?.jobId,
+    initialStore,
+    user,
+    refreshWorkspace,
+    fetchNotifications,
+    handleFlashcardJobCompleted,
+    handleFlashcardJobFailed,
+  ]);
+
+  // Polling safety net while a queued RAG indexing job is active
+  useEffect(() => {
+    const activeJobId = ragJob?.jobId;
+    if (!activeJobId || initialStore || !user || user.isTrial) return undefined;
+
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const res = await apiFetch(`/api/rag/jobs/${activeJobId}`, { method: "GET" });
+        if (cancelled || !res?.ok) return;
+        const payload = typeof res.json === "function" ? await res.json().catch(() => null) : res;
+        const job = payload?.data;
+        if (!job) return;
+        if (job.status === "completed") {
+          await refreshWorkspace();
+          await fetchNotifications();
+          handleRagJobCompleted({
+            jobId: job.jobId,
+            docId: job.docId,
+            title: job.title,
+            sourceType: job.sourceType,
+          });
+        } else if (job.status === "failed") {
+          await fetchNotifications();
+          handleRagJobFailed({
+            jobId: job.jobId,
+            title: job.title,
+            sourceType: job.sourceType,
+            errorCode: job.errorCode,
+            message: job.errorMessage,
+          });
+        } else {
+          setRagJob((prev) =>
+            prev && prev.jobId === activeJobId
+              ? {
+                  ...prev,
+                  stage: job.stage || prev.stage,
+                  progress: Number(job.progress ?? prev.progress),
+                  stageMeta: job.stageMeta || prev.stageMeta,
+                }
+              : prev
+          );
+        }
+      } catch {
+        // non-fatal poll hiccup
+      }
+    };
+
+    const id = setInterval(poll, 2500);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [
+    ragJob?.jobId,
+    initialStore,
+    user,
+    refreshWorkspace,
+    fetchNotifications,
+    handleRagJobCompleted,
+    handleRagJobFailed,
+  ]);
 
   const totalDueCards = useMemo(() => {
     return (store.decks || []).reduce((sum, deck) => sum + Number(deck.dueCount || 0), 0);
@@ -878,6 +1368,320 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     [store.isTrialMode, initialStore]
   );
 
+  const generateAiFlashcardDeck = useCallback(
+    async ({
+      title = "",
+      sourceType = "Topic",
+      topic = "",
+      rawText = "",
+      sourceUrl = "",
+      noteId = "",
+      file = null,
+      files = null,
+      course = "All Courses",
+      cardStyle = "mixed",
+      count = 10,
+    }) => {
+      const targetCourse = resolveCourse(course);
+      const safeCount = Math.max(3, Math.min(40, Number(count) || 10));
+      const fileList = Array.isArray(files) && files.length > 0 ? files : file ? [file] : [];
+      const firstFile = fileList[0] || null;
+      const fileTitle = firstFile?.name
+        ? firstFile.name.replace(/\.(pdf|png|jpe?g|webp|mp3|wav|m4a|mp4|webm|ogg|flac)$/i, "").trim()
+        : "";
+      const cleanTitle =
+        title?.trim() ||
+        fileTitle ||
+        (topic?.trim() ? `${topic.trim().slice(0, 48)} Deck` : `${sourceType} Flashcards`);
+      const cleanTopic = topic?.trim() || cleanTitle;
+
+      const localDeck = normalizeDeck({
+        id: `deck-${Date.now()}`,
+        title: cleanTitle,
+        course: targetCourse,
+        sourceType,
+        sourceLabel: firstFile?.name || sourceUrl || cleanTopic,
+        cardStyle,
+        dueCount: Math.min(safeCount, 4),
+        retention: 100,
+        cards: Array.from({ length: Math.min(safeCount, 4) }, (_, idx) => ({
+          id: `fc-ai-${Date.now()}-${idx}`,
+          front:
+            cardStyle === "cloze"
+              ? `Key principle #${idx + 1} of ${cleanTopic} involves [...].`
+              : `Explain core concept #${idx + 1} of ${cleanTopic}.`,
+          back: `Verified recall answer #${idx + 1} grounded in ${sourceType}: ${cleanTopic}.`,
+          clozeTemplate:
+            cardStyle === "cloze" || (cardStyle === "mixed" && idx % 2 === 1)
+              ? `Key principle #${idx + 1} of ${cleanTopic} involves [[active recall]].`
+              : "",
+          hint: `Focus on how ${cleanTopic} behaves under exam conditions.`,
+          starred: false,
+          topic: cleanTopic,
+          dueNow: true,
+        })),
+      });
+
+      let requestOptions;
+      if (fileList.length > 0 && (sourceType === "PDF" || sourceType === "Audio Rec" || sourceType === "Photo OCR")) {
+        const fd = new FormData();
+        if (sourceType === "Photo OCR") {
+          fileList.forEach((f) => fd.append("files", f));
+        } else {
+          fd.append("file", fileList[0]);
+        }
+        fd.append("title", cleanTitle);
+        fd.append("sourceType", sourceType);
+        fd.append("course", targetCourse);
+        fd.append("cardStyle", cardStyle);
+        fd.append("count", String(safeCount));
+        fd.append("asyncMode", "true");
+        if (topic?.trim()) fd.append("topic", topic.trim());
+        requestOptions = { method: "POST", body: fd };
+      } else {
+        requestOptions = {
+          method: "POST",
+          body: JSON.stringify({
+            title: cleanTitle,
+            sourceType,
+            topic: cleanTopic,
+            rawText: rawText?.trim() || "",
+            sourceUrl: sourceUrl?.trim() || "",
+            noteId: noteId || "",
+            course: targetCourse,
+            cardStyle,
+            count: safeCount,
+            asyncMode: true,
+          }),
+        };
+      }
+
+      const res = await syncWithServerOrLocal(
+        "/api/flashcards/generate",
+        requestOptions,
+        () => localDeck,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+
+      if (res.quotaExceeded) {
+        setPaywallState({ open: true, reason: "Credits exhausted for Flashcard generation." });
+        return { blockedByQuota: true };
+      }
+      if (!res.ok) {
+        setErrorState({
+          code: res.status || "ERROR",
+          title: "Flashcard Generation Failed",
+          message: res.message || "Could not generate flashcards.",
+        });
+        return { error: res.message };
+      }
+
+      // Async 202 Accepted background job
+      if (res.fromServer && res.data?.status === "queued" && res.data?.jobId) {
+        try {
+          sessionStorage.setItem(ACTIVE_FLASHCARD_JOB_STORAGE_KEY, res.data.jobId);
+        } catch {
+          // ignore
+        }
+        setFlashcardJob({
+          jobId: res.data.jobId,
+          title: res.data.title || cleanTitle,
+          sourceType: res.data.sourceType || sourceType,
+          course: res.data.course || targetCourse,
+          stage: "queued",
+          progress: 10,
+          stageMeta: `Generating ${safeCount} flashcards from ${sourceType} in background...`,
+        });
+        return { queued: true, jobId: res.data.jobId, title: res.data.title || cleanTitle };
+      }
+
+      const saved = res.fromServer ? normalizeDeck(res.data) : localDeck;
+      setStore((prev) => ({
+        ...prev,
+        decks: [saved, ...prev.decks.filter((d) => d.id !== saved.id)],
+      }));
+      setSynthesisToast({
+        id: `fc-done-${Date.now()}`,
+        type: "completed",
+        title: `Flashcards Ready: ${saved.title}`,
+        message: `Generated ${saved.cards.length} FSRS flashcards from ${sourceType}.`,
+        link: `/flashcards/${saved.id}/study`,
+        ctaLabel: "Study Flashcards",
+      });
+      playNotificationSound("success");
+      return { deck: saved, id: saved.id };
+    },
+    [resolveCourse, store.isTrialMode, initialStore]
+  );
+
+  const addFlashcardToDeck = useCallback(
+    async (deckId, card) => {
+      const localCard = {
+        id: `fc-card-${Date.now()}`,
+        front: card.front,
+        back: card.back,
+        clozeTemplate: card.clozeTemplate || "",
+        hint: card.hint || "",
+        starred: Boolean(card.starred),
+        topic: card.topic || "General",
+        intervalDays: 0,
+        easeFactor: 2.5,
+        reps: 0,
+        lapses: 0,
+        dueNow: true,
+      };
+      const res = await syncWithServerOrLocal(
+        `/api/flashcards/${deckId}/cards`,
+        { method: "POST", body: JSON.stringify(card) },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "Add Card Failed", message: res.message });
+        return null;
+      }
+      if (res.fromServer && res.data) {
+        const updated = normalizeDeck(res.data.deck || res.data);
+        setStore((prev) => ({
+          ...prev,
+          decks: prev.decks.map((d) => (d.id === deckId ? updated : d)),
+        }));
+        return updated;
+      }
+      setStore((prev) => ({
+        ...prev,
+        decks: prev.decks.map((d) => {
+          if (d.id !== deckId) return d;
+          const nextCards = [...d.cards, localCard];
+          return { ...d, cards: nextCards, dueCount: nextCards.filter((c) => c.dueNow !== false).length };
+        }),
+      }));
+      return localCard;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const updateFlashcardInDeck = useCallback(
+    async (deckId, cardId, patch) => {
+      setStore((prev) => ({
+        ...prev,
+        decks: prev.decks.map((d) =>
+          d.id !== deckId
+            ? d
+            : {
+                ...d,
+                cards: d.cards.map((c) => (c.id === cardId ? { ...c, ...patch } : c)),
+              }
+        ),
+      }));
+      if (!store.isTrialMode && !initialStore) {
+        const res = await syncWithServerOrLocal(
+          `/api/flashcards/${deckId}/cards/${cardId}`,
+          { method: "PATCH", body: JSON.stringify(patch) },
+          null,
+          { allowFallback: false }
+        );
+        if (res.ok && res.data) {
+          const updated = normalizeDeck(res.data.deck || res.data);
+          setStore((prev) => ({
+            ...prev,
+            decks: prev.decks.map((d) => (d.id === deckId ? updated : d)),
+          }));
+          return updated;
+        }
+      }
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const deleteFlashcardFromDeck = useCallback(
+    async (deckId, cardId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/flashcards/${deckId}/cards/${cardId}`,
+        { method: "DELETE" },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return false;
+      if (res.fromServer && res.data) {
+        const updated = normalizeDeck(res.data);
+        setStore((prev) => ({
+          ...prev,
+          decks: prev.decks.map((d) => (d.id === deckId ? updated : d)),
+        }));
+        return true;
+      }
+      setStore((prev) => ({
+        ...prev,
+        decks: prev.decks.map((d) => {
+          if (d.id !== deckId) return d;
+          const nextCards = d.cards.filter((c) => c.id !== cardId);
+          return { ...d, cards: nextCards, dueCount: nextCards.filter((c) => c.dueNow !== false).length };
+        }),
+      }));
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const importFlashcardsCsv = useCallback(
+    async ({ title, course, csvText }) => {
+      const targetCourse = resolveCourse(course);
+      const parseLocalCsv = (raw) => {
+        const lines = String(raw || "")
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+        const parsed = [];
+        lines.forEach((line, idx) => {
+          const cols = line.split(",").map((s) => s.replace(/^"|"$/g, "").trim());
+          if (idx === 0 && /^front$/i.test(cols[0]) && /^back$/i.test(cols[1] || "")) return;
+          if (cols[0] && cols[1]) {
+            parsed.push({
+              id: `fc-csv-${Date.now()}-${idx}`,
+              front: cols[0],
+              back: cols[1],
+              topic: cols[2] || "Imported",
+              hint: cols[3] || "",
+              starred: false,
+              dueNow: true,
+            });
+          }
+        });
+        return parsed;
+      };
+
+      const localCards = parseLocalCsv(csvText);
+      const localDeck = normalizeDeck({
+        id: `deck-csv-${Date.now()}`,
+        title: title?.trim() || "Imported CSV Deck",
+        course: targetCourse,
+        sourceType: "CSV Import",
+        cards: localCards,
+      });
+
+      const res = await syncWithServerOrLocal(
+        "/api/flashcards/import-csv",
+        {
+          method: "POST",
+          body: JSON.stringify({ title: title?.trim() || "Imported CSV Deck", course: targetCourse, csvText }),
+        },
+        () => localDeck,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "CSV Import Failed", message: res.message });
+        return null;
+      }
+      const saved = res.fromServer ? normalizeDeck(res.data) : localDeck;
+      setStore((prev) => ({ ...prev, decks: [saved, ...prev.decks] }));
+      return saved;
+    },
+    [resolveCourse, store.isTrialMode, initialStore]
+  );
+
   const addOcclusionMask = useCallback(
     async ({ occId = null, title = "Study Diagram", course = "All Courses", label, x, y, w = 22, h = 16 }) => {
       const targetCourse = resolveCourse(course);
@@ -888,12 +1692,16 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
           method: "POST",
           body: JSON.stringify({ title, course: targetCourse, label, x, y, w, h }),
         },
-        () => ({
-          id: occId || `occ-${Date.now()}`,
-          title,
-          course: targetCourse,
-          masks: [{ id: `m-${Date.now()}`, label, x, y, w, h, revealed: false }],
-        }),
+        () => {
+          const existing = store.occlusionDecks.find((o) => o.id === occId);
+          return {
+            id: occId || `occ-${Date.now()}`,
+            title: existing?.title || title,
+            course: existing?.course || targetCourse,
+            imageUrl: existing?.imageUrl || "",
+            masks: [...(existing?.masks || []), { id: `m-${Date.now()}`, label, x, y, w, h, revealed: false }],
+          };
+        },
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
       if (!res.ok) return null;
@@ -909,7 +1717,75 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       });
       return saved;
     },
-    [resolveCourse, store.isTrialMode, initialStore]
+    [resolveCourse, store.occlusionDecks, store.isTrialMode, initialStore]
+  );
+
+  const saveOcclusionDiagram = useCallback(
+    async ({ occId = null, title = "Study Diagram", course = "All Courses", imageUrl }) => {
+      const targetCourse = resolveCourse(course);
+      const res = await syncWithServerOrLocal(
+        "/api/flashcards/occlusion/diagram",
+        {
+          method: "POST",
+          body: JSON.stringify({ occId: occId || undefined, title, course: targetCourse, imageUrl }),
+        },
+        () => {
+          const existing = store.occlusionDecks.find((o) => o.id === occId);
+          return {
+            id: occId || `occ-${Date.now()}`,
+            title,
+            course: targetCourse,
+            imageUrl,
+            masks: existing?.masks || [],
+          };
+        },
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      const saved = res.fromServer ? normalizeOcclusion(res.data) : res.data;
+      setStore((prev) => {
+        const exists = prev.occlusionDecks.some((o) => o.id === saved.id);
+        return {
+          ...prev,
+          occlusionDecks: exists
+            ? prev.occlusionDecks.map((o) => (o.id === saved.id ? saved : o))
+            : [saved, ...prev.occlusionDecks],
+        };
+      });
+      return saved;
+    },
+    [resolveCourse, store.occlusionDecks, store.isTrialMode, initialStore]
+  );
+
+  const removeOcclusionMask = useCallback(
+    async (occId, maskId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/flashcards/occlusion/${occId}/masks/${maskId}`,
+        { method: "DELETE" },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      if (res.fromServer && res.data) {
+        const saved = normalizeOcclusion(res.data);
+        setStore((prev) => ({
+          ...prev,
+          occlusionDecks: prev.occlusionDecks.map((o) => (o.id === occId ? saved : o)),
+        }));
+        return saved;
+      }
+      let updatedLocal = null;
+      setStore((prev) => ({
+        ...prev,
+        occlusionDecks: prev.occlusionDecks.map((o) => {
+          if (o.id !== occId) return o;
+          updatedLocal = { ...o, masks: o.masks.filter((m) => m.id !== maskId) };
+          return updatedLocal;
+        }),
+      }));
+      return updatedLocal;
+    },
+    [store.isTrialMode, initialStore]
   );
 
   // --- Section 3: Adaptive Quizzes ---
@@ -1220,80 +2096,452 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
 
   // --- Section 5 & 6: RAG Notebook & Audio Podcasts ---
   const uploadRagDocument = useCallback(
-    async ({ title = "", rawText = "", file = null, course = "All Courses" }) => {
+    async ({
+      title = "",
+      sourceType = "Paste",
+      rawText = "",
+      sourceUrl = "",
+      noteId = "",
+      file = null,
+      files = null,
+      course = "All Courses",
+    }) => {
       const targetCourse = resolveCourse(course);
+      const fileList = Array.isArray(files) && files.length > 0 ? files : file ? [file] : [];
+      const firstFile = fileList[0] || null;
+      const fileTitle = firstFile?.name
+        ? firstFile.name.replace(/\.(pdf|png|jpe?g|webp|mp3|wav|m4a|mp4|webm|ogg|flac)$/i, "").trim()
+        : "";
+      const resolvedNote = noteId ? (store.notes || []).find((n) => n.id === noteId) : null;
+      const cleanTitle =
+        title.trim() ||
+        fileTitle ||
+        resolvedNote?.title ||
+        (sourceUrl?.trim() ? `${sourceType} Study Source` : "Study Notebook");
+      const resolvedSourceType =
+        sourceType || (firstFile ? "PDF" : sourceUrl ? "YouTube" : noteId ? "Note" : "Paste");
+
       if (store.isTrialMode || initialStore) {
-        const localDoc = {
+        const srcId = `src-${Date.now()}`;
+        const excerpt =
+          rawText.trim() ||
+          resolvedNote?.summary ||
+          (sourceUrl ? `Transcript excerpt from ${sourceUrl}` : "Indexed study material ready for strictly grounded Q&A.");
+        const localDoc = normalizeRagDoc({
           id: `rag-${Date.now()}`,
-          title: title.trim() || file?.name || "Uploaded Study Source.pdf",
+          title: cleanTitle,
           course: targetCourse,
+          summary: excerpt.slice(0, 180),
+          starterQuestions: [
+            `Summarize the key concepts in ${cleanTitle}`,
+            `What are the most testable rules or definitions in ${cleanTitle}?`,
+          ],
           pages: 1,
-          vectors: 12,
-          updatedAt: "Just now",
-          pageExcerpts: { 1: rawText.trim() || "Indexed study material ready for cited Q&A." },
+          vectors: 14,
+          updatedAt: new Date().toISOString(),
+          pageExcerpts: { 1: excerpt },
+          sources: [
+            {
+              sourceId: srcId,
+              title: firstFile?.name || cleanTitle,
+              sourceType: resolvedSourceType,
+              sourceLabel: firstFile?.name || sourceUrl || cleanTitle,
+              pages: 1,
+              chunkCount: 4,
+              selected: true,
+              summary: excerpt.slice(0, 120),
+            },
+          ],
+          studioArtifacts: [],
           messages: [
             {
               id: `msg-${Date.now()}`,
               role: "assistant",
-              text: "Indexed source ready. Ask any question to see cited passages [p. 1].",
+              text: `Indexed "${cleanTitle}" (${resolvedSourceType}). Strict Grounded-Only mode is active — ask any question to inspect exact citations [p. 1].`,
               citations: [1],
+              citationDetails: [
+                {
+                  citationNum: 1,
+                  pageNumber: 1,
+                  sourceId: srcId,
+                  sourceTitle: firstFile?.name || cleanTitle,
+                  snippet: excerpt.slice(0, 220),
+                },
+              ],
+              suggestedQuestions: [
+                `What are the main takeaways from ${cleanTitle}?`,
+                `List key definitions from ${cleanTitle}`,
+              ],
+              grounded: true,
             },
           ],
-        };
+        });
         setStore((prev) => ({ ...prev, ragDocs: [localDoc, ...prev.ragDocs] }));
         return localDoc;
       }
 
+      const isHeavySource = ["PDF", "YouTube", "Audio Rec", "Photo OCR"].includes(resolvedSourceType);
       let options;
-      if (file) {
+      if (fileList.length > 0) {
         const fd = new FormData();
-        fd.append("file", file);
-        if (title.trim()) fd.append("title", title.trim());
+        if (resolvedSourceType === "Photo OCR") {
+          fileList.forEach((f) => fd.append("files", f));
+        } else {
+          fd.append("file", fileList[0]);
+        }
+        fd.append("title", cleanTitle);
+        fd.append("sourceType", resolvedSourceType);
         fd.append("course", targetCourse);
+        fd.append("asyncMode", isHeavySource ? "true" : "false");
         if (rawText.trim()) fd.append("rawText", rawText.trim());
         options = { method: "POST", body: fd };
       } else {
         options = {
           method: "POST",
           body: JSON.stringify({
-            title: title.trim() || "Study Source",
+            title: cleanTitle,
+            sourceType: resolvedSourceType,
             course: targetCourse,
-            rawText: rawText.trim(),
+            rawText: rawText.trim() || undefined,
+            sourceUrl: sourceUrl?.trim() || undefined,
+            noteId: noteId || undefined,
+            asyncMode: isHeavySource,
           }),
         };
       }
 
       const res = await syncWithServerOrLocal("/api/rag/upload", options, null, { allowFallback: false });
       if (res.quotaExceeded) {
-        setPaywallState({ open: true, reason: "Credits exhausted for RAG PDF indexing." });
-        return null;
+        setPaywallState({ open: true, reason: "Credits exhausted for RAG Notebook indexing." });
+        return { blockedByQuota: true };
       }
       if (!res.ok) {
         setErrorState({ code: res.status || "ERROR", title: "RAG Upload Failed", message: res.message });
-        return null;
+        return { error: res.message };
+      }
+      if (res.data?.status === "queued" && res.data?.jobId) {
+        try {
+          sessionStorage.setItem(ACTIVE_RAG_JOB_STORAGE_KEY, res.data.jobId);
+        } catch {
+          // ignore
+        }
+        setRagJob({
+          jobId: res.data.jobId,
+          title: res.data.title || cleanTitle,
+          sourceType: res.data.sourceType || resolvedSourceType,
+          course: res.data.course || targetCourse,
+          stage: "queued",
+          progress: 10,
+          stageMeta: `Indexing ${resolvedSourceType} source in background...`,
+        });
+        return { queued: true, jobId: res.data.jobId, title: res.data.title || cleanTitle };
       }
       const saved = normalizeRagDoc(res.data);
       setStore((prev) => ({
         ...prev,
         quota: { ...prev.quota, ragDocsUsed: prev.ragDocs.length + 1 },
-        ragDocs: [saved, ...prev.ragDocs],
+        ragDocs: [saved, ...prev.ragDocs.filter((d) => d.id !== saved.id)],
       }));
       return saved;
     },
-    [resolveCourse, store.isTrialMode, initialStore]
+    [resolveCourse, store.isTrialMode, store.notes, initialStore]
+  );
+
+  const addRagSource = useCallback(
+    async (docId, { title = "", sourceType = "Paste", rawText = "", sourceUrl = "", noteId = "", file = null, files = null }) => {
+      const fileList = Array.isArray(files) && files.length > 0 ? files : file ? [file] : [];
+      const firstFile = fileList[0] || null;
+      const resolvedNote = noteId ? (store.notes || []).find((n) => n.id === noteId) : null;
+      const cleanTitle =
+        title.trim() ||
+        firstFile?.name ||
+        resolvedNote?.title ||
+        (sourceUrl?.trim() ? `${sourceType} Source` : `Additional ${sourceType}`);
+
+      if (store.isTrialMode || initialStore) {
+        const srcId = `src-${Date.now()}`;
+        const excerpt =
+          rawText.trim() ||
+          resolvedNote?.summary ||
+          (sourceUrl ? `Transcript from ${sourceUrl}` : `Indexed content for ${cleanTitle}.`);
+        let updatedDoc = null;
+        setStore((prev) => ({
+          ...prev,
+          ragDocs: prev.ragDocs.map((doc) => {
+            if (doc.id !== docId) return doc;
+            const existingPages = Object.keys(doc.pageExcerpts || {}).map(Number).filter(Boolean);
+            const nextPage = (existingPages.length ? Math.max(...existingPages) : 0) + 1;
+            const existingSources = Array.isArray(doc.sources) && doc.sources.length
+              ? doc.sources
+              : [
+                  {
+                    sourceId: "src-primary",
+                    title: doc.title,
+                    sourceType: "PDF",
+                    pages: doc.pages || 1,
+                    chunkCount: Math.max(1, existingPages.length),
+                    selected: true,
+                  },
+                ];
+            updatedDoc = {
+              ...doc,
+              pages: (doc.pages || 1) + 1,
+              vectors: (doc.vectors || 0) + 8,
+              pageExcerpts: { ...(doc.pageExcerpts || {}), [nextPage]: excerpt },
+              sources: [
+                ...existingSources,
+                {
+                  sourceId: srcId,
+                  title: cleanTitle,
+                  sourceType,
+                  sourceLabel: firstFile?.name || sourceUrl || cleanTitle,
+                  pages: 1,
+                  chunkCount: 3,
+                  selected: true,
+                  summary: excerpt.slice(0, 120),
+                },
+              ],
+            };
+            return updatedDoc;
+          }),
+        }));
+        return updatedDoc;
+      }
+
+      const isHeavySource = ["PDF", "YouTube", "Audio Rec", "Photo OCR"].includes(sourceType);
+      let options;
+      if (fileList.length > 0) {
+        const fd = new FormData();
+        if (sourceType === "Photo OCR") {
+          fileList.forEach((f) => fd.append("files", f));
+        } else {
+          fd.append("file", fileList[0]);
+        }
+        fd.append("title", cleanTitle);
+        fd.append("sourceType", sourceType);
+        fd.append("asyncMode", isHeavySource ? "true" : "false");
+        if (rawText.trim()) fd.append("rawText", rawText.trim());
+        options = { method: "POST", body: fd };
+      } else {
+        options = {
+          method: "POST",
+          body: JSON.stringify({
+            title: cleanTitle,
+            sourceType,
+            rawText: rawText.trim() || undefined,
+            sourceUrl: sourceUrl?.trim() || undefined,
+            noteId: noteId || undefined,
+            asyncMode: isHeavySource,
+          }),
+        };
+      }
+
+      const res = await syncWithServerOrLocal(`/api/rag/${docId}/sources`, options, null, { allowFallback: false });
+      if (res.quotaExceeded) {
+        setPaywallState({ open: true, reason: "Credits exhausted for adding a notebook source." });
+        return { blockedByQuota: true };
+      }
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "Add Source Failed", message: res.message });
+        return { error: res.message };
+      }
+      if (res.data?.status === "queued" && res.data?.jobId) {
+        try {
+          sessionStorage.setItem(ACTIVE_RAG_JOB_STORAGE_KEY, res.data.jobId);
+        } catch {
+          // ignore
+        }
+        setRagJob({
+          jobId: res.data.jobId,
+          title: res.data.title || cleanTitle,
+          sourceType: res.data.sourceType || sourceType,
+          stage: "queued",
+          progress: 10,
+          stageMeta: `Adding ${sourceType} source to notebook in background...`,
+        });
+        return { queued: true, jobId: res.data.jobId, title: res.data.title || cleanTitle };
+      }
+      const saved = normalizeRagDoc(res.data);
+      setStore((prev) => ({
+        ...prev,
+        ragDocs: prev.ragDocs.map((d) => (d.id === docId ? saved : d)),
+      }));
+      return saved;
+    },
+    [store.isTrialMode, store.notes, initialStore]
+  );
+
+  const toggleRagSource = useCallback(
+    async (docId, sourceId, selected) => {
+      setStore((prev) => ({
+        ...prev,
+        ragDocs: prev.ragDocs.map((doc) => {
+          if (doc.id !== docId) return doc;
+          const sources = (doc.sources || []).map((s) =>
+            s.sourceId === sourceId ? { ...s, selected: Boolean(selected) } : s
+          );
+          return { ...doc, sources };
+        }),
+      }));
+      if (!store.isTrialMode && !initialStore) {
+        const res = await syncWithServerOrLocal(
+          `/api/rag/${docId}/sources/${sourceId}`,
+          { method: "PATCH", body: JSON.stringify({ selected: Boolean(selected) }) },
+          null,
+          { allowFallback: false }
+        );
+        if (res.ok && res.data) {
+          const saved = normalizeRagDoc(res.data);
+          setStore((prev) => ({
+            ...prev,
+            ragDocs: prev.ragDocs.map((d) => (d.id === docId ? saved : d)),
+          }));
+        }
+      }
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const removeRagSource = useCallback(
+    async (docId, sourceId) => {
+      if (store.isTrialMode || initialStore) {
+        setStore((prev) => ({
+          ...prev,
+          ragDocs: prev.ragDocs.map((doc) => {
+            if (doc.id !== docId) return doc;
+            const nextSources = (doc.sources || []).filter((s) => s.sourceId !== sourceId);
+            return { ...doc, sources: nextSources };
+          }),
+        }));
+        return true;
+      }
+      const res = await syncWithServerOrLocal(
+        `/api/rag/${docId}/sources/${sourceId}`,
+        { method: "DELETE" },
+        null,
+        { allowFallback: false }
+      );
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "Remove Source Failed", message: res.message });
+        return false;
+      }
+      if (res.data) {
+        const saved = normalizeRagDoc(res.data);
+        setStore((prev) => ({
+          ...prev,
+          ragDocs: prev.ragDocs.map((d) => (d.id === docId ? saved : d)),
+        }));
+      }
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const renameRagDocument = useCallback(
+    async (docId, { title, course } = {}) => {
+      const cleanTitle = title?.trim();
+      if (!cleanTitle) return null;
+      setStore((prev) => ({
+        ...prev,
+        ragDocs: prev.ragDocs.map((d) =>
+          d.id === docId ? { ...d, title: cleanTitle, ...(course ? { course } : {}) } : d
+        ),
+      }));
+      if (!store.isTrialMode && !initialStore) {
+        const res = await syncWithServerOrLocal(
+          `/api/rag/${docId}`,
+          { method: "PATCH", body: JSON.stringify({ title: cleanTitle, ...(course ? { course } : {}) }) },
+          null,
+          { allowFallback: false }
+        );
+        if (res.ok && res.data) {
+          const saved = normalizeRagDoc(res.data);
+          setStore((prev) => ({
+            ...prev,
+            ragDocs: prev.ragDocs.map((d) => (d.id === docId ? saved : d)),
+          }));
+          return saved;
+        }
+      }
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const deleteRagDocument = useCallback(
+    async (docId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/rag/${docId}`,
+        { method: "DELETE" },
+        () => ({}),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "Delete Notebook Failed", message: res.message });
+        return false;
+      }
+      setStore((prev) => ({
+        ...prev,
+        ragDocs: prev.ragDocs.filter((d) => d.id !== docId),
+      }));
+      return true;
+    },
+    [store.isTrialMode, initialStore]
   );
 
   const sendRagPrompt = useCallback(
-    async (docId, prompt) => {
+    async (docId, prompt, { selectedSourceIds } = {}) => {
       const clean = prompt.trim();
       if (!clean) return null;
+      if (Array.isArray(selectedSourceIds) && selectedSourceIds.length === 0) {
+        return { error: "Select at least one source before asking a question." };
+      }
 
       if (store.isTrialMode || initialStore) {
         setStore((prev) => ({
           ...prev,
           ragDocs: prev.ragDocs.map((doc) => {
             if (doc.id !== docId) return doc;
-            const firstPage = Number(Object.keys(doc.pageExcerpts || { 1: "" })[0] || 1);
+            const activeSources = (doc.sources || []).filter((s) =>
+              Array.isArray(selectedSourceIds)
+                ? selectedSourceIds.includes(s.sourceId)
+                : s.selected !== false
+            );
+            const pages = Object.entries(doc.pageExcerpts || {});
+            const firstPage = Number(pages[0]?.[0] || 1);
+            const firstExcerpt = String(pages[0]?.[1] || "");
+            const corpus = `${doc.title} ${activeSources.map((s) => `${s.title} ${s.summary || ""}`).join(" ")} ${pages.map(([, t]) => t).join(" ")}`.toLowerCase();
+            const queryTokens = clean
+              .toLowerCase()
+              .replace(/[^a-z0-9\s]/g, " ")
+              .split(/\s+/)
+              .filter((t) => t.length >= 4 && !["what", "when", "where", "which", "about", "explain", "describe", "please", "from", "this", "that", "with", "your", "does", "have"].includes(t));
+            const hasOverlap =
+              queryTokens.length === 0 ||
+              queryTokens.some((tok) => corpus.includes(tok));
+
+            if (!hasOverlap && queryTokens.length > 0) {
+              return {
+                ...doc,
+                messages: [
+                  ...(doc.messages || []),
+                  { id: `u-${Date.now()}`, role: "user", text: clean },
+                  {
+                    id: `a-${Date.now() + 1}`,
+                    role: "assistant",
+                    text: "Not found in your selected sources. Strict Grounded-Only mode only answers from checked notebook sources.",
+                    citations: [],
+                    citationDetails: [],
+                    suggestedQuestions: [
+                      `Summarize key concepts in ${doc.title}`,
+                      `What evidence is shown on page ${firstPage}?`,
+                    ],
+                    grounded: false,
+                  },
+                ],
+              };
+            }
+
             return {
               ...doc,
               messages: [
@@ -1302,8 +2550,22 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
                 {
                   id: `a-${Date.now() + 1}`,
                   role: "assistant",
-                  text: `Grounded answer for "${clean}": Verified against ${doc.title} — see [p. ${firstPage}] for primary derivation and experimental conditions.`,
+                  text: `Grounded answer for "${clean}": Verified against ${activeSources[0]?.title || doc.title} — see [p. ${firstPage}] for primary derivation and experimental conditions.`,
                   citations: [firstPage],
+                  citationDetails: [
+                    {
+                      citationNum: 1,
+                      pageNumber: firstPage,
+                      sourceId: activeSources[0]?.sourceId || "src-primary",
+                      sourceTitle: activeSources[0]?.title || doc.title,
+                      snippet: firstExcerpt.slice(0, 240),
+                    },
+                  ],
+                  suggestedQuestions: [
+                    `Compare key mechanisms on page ${firstPage}`,
+                    `Generate a quick exam question from ${activeSources[0]?.title || doc.title}`,
+                  ],
+                  grounded: true,
                 },
               ],
             };
@@ -1312,7 +2574,6 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         return { ok: true };
       }
 
-      // Optimistic user message
       const tempUserMsgId = `u-${Date.now()}`;
       setStore((prev) => ({
         ...prev,
@@ -1325,22 +2586,43 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
 
       const res = await syncWithServerOrLocal(
         `/api/rag/${docId}/ask`,
-        { method: "POST", body: JSON.stringify({ query: clean, mode: "strict" }) },
+        {
+          method: "POST",
+          body: JSON.stringify({
+            query: clean,
+            mode: "strict",
+            ...(Array.isArray(selectedSourceIds) ? { selectedSourceIds } : {}),
+          }),
+        },
         null,
         { allowFallback: false }
       );
 
       if (res.quotaExceeded) {
         setPaywallState({ open: true, reason: "Credits exhausted for RAG query." });
-        return null;
+        return { blockedByQuota: true };
       }
       if (!res.ok) {
         setErrorState({ code: res.status || "ERROR", title: "RAG Query Failed", message: res.message });
-        return null;
+        return { error: res.message };
       }
 
-      const answerText = res.data?.answer || res.data?.text || "Answer generated.";
-      const citations = Array.isArray(res.data?.citations) ? res.data.citations : [];
+      if (res.data?.document) {
+        const updatedDoc = normalizeRagDoc(res.data.document);
+        setStore((prev) => ({
+          ...prev,
+          ragDocs: prev.ragDocs.map((doc) => (doc.id === docId ? updatedDoc : doc)),
+        }));
+        return res.data;
+      }
+
+      const answerObj = typeof res.data?.answer === "object" ? res.data.answer : null;
+      const answerText = answerObj?.text || res.data?.answer || res.data?.text || "Answer generated.";
+      const citations = Array.isArray(answerObj?.citations)
+        ? answerObj.citations
+        : Array.isArray(res.data?.citations)
+        ? res.data.citations
+        : [];
       setStore((prev) => ({
         ...prev,
         ragDocs: prev.ragDocs.map((doc) =>
@@ -1350,10 +2632,14 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
                 messages: [
                   ...(doc.messages || []),
                   {
-                    id: `a-${Date.now()}`,
+                    id: answerObj?.id || `a-${Date.now()}`,
                     role: "assistant",
                     text: answerText,
                     citations,
+                    citationDetails: Array.isArray(answerObj?.citationDetails) ? answerObj.citationDetails : [],
+                    suggestedQuestions: Array.isArray(answerObj?.suggestedQuestions) ? answerObj.suggestedQuestions : [],
+                    grounded: answerObj?.grounded !== false,
+                    extractiveFallback: Boolean(answerObj?.extractiveFallback),
                   },
                 ],
               }
@@ -1363,6 +2649,310 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       return res.data;
     },
     [store.isTrialMode, initialStore]
+  );
+
+  const clearRagChat = useCallback(
+    async (docId) => {
+      if (store.isTrialMode || initialStore) {
+        setStore((prev) => ({
+          ...prev,
+          ragDocs: prev.ragDocs.map((doc) => (doc.id === docId ? { ...doc, messages: [] } : doc)),
+        }));
+        return true;
+      }
+      const res = await syncWithServerOrLocal(
+        `/api/rag/${docId}/messages`,
+        { method: "DELETE" },
+        null,
+        { allowFallback: false }
+      );
+      if (!res.ok) return false;
+      const saved = res.data ? normalizeRagDoc(res.data) : null;
+      setStore((prev) => ({
+        ...prev,
+        ragDocs: prev.ragDocs.map((doc) =>
+          doc.id === docId ? saved || { ...doc, messages: [] } : doc
+        ),
+      }));
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const pinRagMessageToNote = useCallback(
+    async (docId, messageId) => {
+      if (store.isTrialMode || initialStore) {
+        const doc = store.ragDocs.find((d) => d.id === docId);
+        const msg = doc?.messages?.find((m) => m.id === messageId);
+        if (!doc || !msg) return null;
+        const noteId = `note-pin-${Date.now()}`;
+        const newNote = normalizeNote({
+          id: noteId,
+          title: `Pinned Insight: ${doc.title}`,
+          course: doc.course,
+          summary: msg.text.slice(0, 180),
+          sections: [{ heading: "Grounded Insight", body: msg.text, highlight: doc.title }],
+          keyTakeaway: msg.text.slice(0, 140),
+        });
+        setStore((prev) => ({
+          ...prev,
+          notes: [newNote, ...prev.notes],
+          ragDocs: prev.ragDocs.map((d) =>
+            d.id !== docId
+              ? d
+              : {
+                  ...d,
+                  messages: d.messages.map((m) =>
+                    m.id === messageId ? { ...m, pinnedNoteId: noteId } : m
+                  ),
+                }
+          ),
+        }));
+        return { note: newNote };
+      }
+      const res = await syncWithServerOrLocal(
+        `/api/rag/${docId}/messages/${messageId}/pin`,
+        { method: "POST" },
+        null,
+        { allowFallback: false }
+      );
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "Pin Failed", message: res.message });
+        return null;
+      }
+      const note = res.data?.note ? normalizeNote(res.data.note) : null;
+      const updatedDoc = res.data?.document ? normalizeRagDoc(res.data.document) : null;
+      setStore((prev) => ({
+        ...prev,
+        notes: note ? [note, ...prev.notes.filter((n) => n.id !== note.id)] : prev.notes,
+        ragDocs: updatedDoc
+          ? prev.ragDocs.map((d) => (d.id === docId ? updatedDoc : d))
+          : prev.ragDocs,
+      }));
+      return res.data;
+    },
+    [store.ragDocs, store.isTrialMode, initialStore]
+  );
+
+  const generateRagStudioArtifact = useCallback(
+    async (docId, { type = "study_guide", selectedSourceIds } = {}) => {
+      if (store.isTrialMode || initialStore) {
+        const doc = store.ragDocs.find((d) => d.id === docId);
+        if (!doc) return null;
+        const labels = {
+          study_guide: "Study Guide",
+          briefing: "Executive Briefing",
+          faq: "Exam FAQ",
+          timeline: "Concept Timeline",
+          flashcards: "Flashcard Deck Draft",
+          quiz: "Timed Quiz Draft",
+        };
+        const label = labels[type] || "Study Guide";
+        const firstExcerpt = Object.values(doc.pageExcerpts || {})[0] || doc.title;
+        const artifact = {
+          id: `art-${Date.now()}`,
+          type,
+          title: `${label} — ${doc.title}`,
+          content: `## ${label}\n\nGrounded strictly in **${doc.title}**:\n- ${firstExcerpt}\n- Review cited passages and test yourself before saving to Workspace.`,
+          structuredData:
+            type === "flashcards"
+              ? {
+                  cards: [
+                    {
+                      front: `Core concept from ${doc.title}?`,
+                      back: firstExcerpt,
+                      topic: doc.course,
+                    },
+                  ],
+                }
+              : type === "quiz"
+              ? {
+                  questions: [
+                    {
+                      prompt: `Which principle is directly stated in ${doc.title}?`,
+                      options: [firstExcerpt.slice(0, 80), "Unrelated distractor", "Opposite claim", "None"],
+                      correctOption: 0,
+                      explanation: firstExcerpt,
+                      topic: doc.course,
+                    },
+                  ],
+                }
+              : null,
+          sourceIds: Array.isArray(selectedSourceIds) ? selectedSourceIds : [],
+          savedEntityType: "",
+          savedEntityId: "",
+          createdAt: new Date().toISOString(),
+        };
+        setStore((prev) => ({
+          ...prev,
+          ragDocs: prev.ragDocs.map((d) =>
+            d.id === docId
+              ? { ...d, studioArtifacts: [artifact, ...(d.studioArtifacts || [])] }
+              : d
+          ),
+        }));
+        return { artifact };
+      }
+
+      const res = await syncWithServerOrLocal(
+        `/api/rag/${docId}/studio`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            type,
+            ...(Array.isArray(selectedSourceIds) ? { selectedSourceIds } : {}),
+          }),
+        },
+        null,
+        { allowFallback: false }
+      );
+      if (res.quotaExceeded) {
+        setPaywallState({ open: true, reason: "Credits exhausted for Notebook Studio generation." });
+        return { blockedByQuota: true };
+      }
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "Studio Generation Failed", message: res.message });
+        return { error: res.message };
+      }
+      const updatedDoc = res.data?.document ? normalizeRagDoc(res.data.document) : null;
+      if (updatedDoc) {
+        setStore((prev) => ({
+          ...prev,
+          ragDocs: prev.ragDocs.map((d) => (d.id === docId ? updatedDoc : d)),
+        }));
+      }
+      return res.data;
+    },
+    [store.ragDocs, store.isTrialMode, initialStore]
+  );
+
+  const saveRagStudioArtifactToWorkspace = useCallback(
+    async (docId, artifactId) => {
+      if (store.isTrialMode || initialStore) {
+        const doc = store.ragDocs.find((d) => d.id === docId);
+        const artifact = doc?.studioArtifacts?.find((a) => a.id === artifactId);
+        if (!doc || !artifact) return null;
+        if (artifact.savedEntityId) {
+          return {
+            alreadySaved: true,
+            savedEntityId: artifact.savedEntityId,
+            savedEntityType: artifact.savedEntityType,
+          };
+        }
+        let savedEntityType = "note";
+        let savedEntityId = `note-studio-${Date.now()}`;
+        if (artifact.type === "flashcards") {
+          savedEntityType = "deck";
+          savedEntityId = `deck-studio-${Date.now()}`;
+          const deck = normalizeDeck({
+            id: savedEntityId,
+            title: artifact.title,
+            course: doc.course,
+            sourceType: "RAG Notebook",
+            cards: artifact.structuredData?.cards || [
+              { front: `Key concept from ${doc.title}`, back: artifact.content.slice(0, 160), topic: doc.course },
+            ],
+          });
+          setStore((prev) => ({
+            ...prev,
+            decks: [deck, ...prev.decks],
+            ragDocs: prev.ragDocs.map((d) =>
+              d.id !== docId
+                ? d
+                : {
+                    ...d,
+                    studioArtifacts: (d.studioArtifacts || []).map((a) =>
+                      a.id === artifactId ? { ...a, savedEntityType, savedEntityId } : a
+                    ),
+                  }
+            ),
+          }));
+          return { alreadySaved: false, savedEntityType, savedEntityId, savedEntity: deck };
+        }
+        if (artifact.type === "quiz") {
+          savedEntityType = "quiz";
+          savedEntityId = `quiz-studio-${Date.now()}`;
+          const quiz = normalizeQuiz({
+            id: savedEntityId,
+            title: artifact.title,
+            course: doc.course,
+            sourceType: "RAG Notebook",
+            questions: artifact.structuredData?.questions || [],
+          });
+          setStore((prev) => ({
+            ...prev,
+            quizzes: [quiz, ...prev.quizzes],
+            ragDocs: prev.ragDocs.map((d) =>
+              d.id !== docId
+                ? d
+                : {
+                    ...d,
+                    studioArtifacts: (d.studioArtifacts || []).map((a) =>
+                      a.id === artifactId ? { ...a, savedEntityType, savedEntityId } : a
+                    ),
+                  }
+            ),
+          }));
+          return { alreadySaved: false, savedEntityType, savedEntityId, savedEntity: quiz };
+        }
+        const note = normalizeNote({
+          id: savedEntityId,
+          title: artifact.title,
+          course: doc.course,
+          summary: artifact.content.slice(0, 200),
+          sections: [{ heading: artifact.title, body: artifact.content }],
+        });
+        setStore((prev) => ({
+          ...prev,
+          notes: [note, ...prev.notes],
+          ragDocs: prev.ragDocs.map((d) =>
+            d.id !== docId
+              ? d
+              : {
+                  ...d,
+                  studioArtifacts: (d.studioArtifacts || []).map((a) =>
+                    a.id === artifactId ? { ...a, savedEntityType, savedEntityId } : a
+                  ),
+                }
+          ),
+        }));
+        return { alreadySaved: false, savedEntityType, savedEntityId, savedEntity: note };
+      }
+
+      const res = await syncWithServerOrLocal(
+        `/api/rag/${docId}/studio/${artifactId}/save`,
+        { method: "POST" },
+        null,
+        { allowFallback: false }
+      );
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "Save to Workspace Failed", message: res.message });
+        return { error: res.message };
+      }
+      const updatedDoc = res.data?.document ? normalizeRagDoc(res.data.document) : null;
+      const entityType = res.data?.savedEntityType;
+      const entity = res.data?.savedEntity;
+      setStore((prev) => ({
+        ...prev,
+        notes:
+          entityType === "note" && entity
+            ? [normalizeNote(entity), ...prev.notes.filter((n) => n.id !== String(entity._id || entity.id))]
+            : prev.notes,
+        decks:
+          entityType === "deck" && entity
+            ? [normalizeDeck(entity), ...prev.decks.filter((d) => d.id !== String(entity._id || entity.id))]
+            : prev.decks,
+        quizzes:
+          entityType === "quiz" && entity
+            ? [normalizeQuiz(entity), ...prev.quizzes.filter((q) => q.id !== String(entity._id || entity.id))]
+            : prev.quizzes,
+        ragDocs: updatedDoc
+          ? prev.ragDocs.map((d) => (d.id === docId ? updatedDoc : d))
+          : prev.ragDocs,
+      }));
+      return res.data;
+    },
+    [store.ragDocs, store.isTrialMode, initialStore]
   );
 
   const generatePodcastEpisode = useCallback(
@@ -1624,42 +3214,159 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     [store.doiCatalog, store.isTrialMode, initialStore]
   );
 
-  // --- Section 7: Study Rooms & Quiz Battle ---
+  // --- Section 7: Collaborative Study Rooms & Live Quiz Battle ---
+  const discoverStudyRooms = useCallback(
+    async ({ search = "", course = "" } = {}) => {
+      if (store.isTrialMode || initialStore) {
+        return (store.studyRooms || []).map((r) => ({
+          roomKey: r.id,
+          name: r.name,
+          course: r.course,
+          description: r.description || "Collaborative study sprint",
+          visibility: "public",
+          isLocked: Boolean(r.isLocked),
+          memberCount: r.peers?.length || 1,
+          maxCapacity: r.maxCapacity || 25,
+          isFull: (r.peers?.length || 1) >= (r.maxCapacity || 25),
+          hostName: r.peers?.[0]?.name || "Host",
+          isMember: true,
+        }));
+      }
+      const params = new URLSearchParams();
+      if (search.trim()) params.set("q", search.trim());
+      if (course && course !== "All Courses") params.set("course", course);
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/discover${params.toString() ? `?${params.toString()}` : ""}`,
+        { method: "GET" },
+        () => [],
+        { allowFallback: false }
+      );
+      return res.ok && Array.isArray(res.data) ? res.data : [];
+    },
+    [store.isTrialMode, store.studyRooms, initialStore]
+  );
+
+  const previewRoomInvite = useCallback(
+    async (inviteCode) => {
+      const clean = String(inviteCode || "").trim().toUpperCase();
+      if (!clean) return { error: "Invite code is required" };
+      if (store.isTrialMode || initialStore) {
+        const match = (store.studyRooms || []).find(
+          (r) => String(r.inviteCode || "").toUpperCase() === clean
+        );
+        if (!match) return { error: "Invalid or expired invite code" };
+        return {
+          roomKey: match.id,
+          inviteCode: match.inviteCode,
+          name: match.name,
+          course: match.course,
+          description: match.description || "Collaborative study room",
+          visibility: match.visibility || "private",
+          isLocked: Boolean(match.isLocked),
+          memberCount: match.peers?.length || 1,
+          maxCapacity: match.maxCapacity || 25,
+          isFull: false,
+          isMember: true,
+          hostName: match.peers?.[0]?.name || "Host",
+        };
+      }
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/preview/${encodeURIComponent(clean)}`,
+        { method: "GET" },
+        null,
+        { allowFallback: false }
+      );
+      if (!res.ok) return { error: res.message || "Invalid invite code", status: res.status };
+      return res.data;
+    },
+    [store.isTrialMode, store.studyRooms, initialStore]
+  );
+
   const createStudyRoom = useCallback(
-    async ({ name, course = "All Courses" }) => {
+    async ({ name, course = "All Courses", description = "", visibility = "private", maxCapacity = 25 }) => {
       const targetCourse = resolveCourse(course);
+      const selfName = user?.name || "You";
+      const selfId = String(user?.id || "p-self");
       const res = await syncWithServerOrLocal(
         "/api/rooms",
-        { method: "POST", body: JSON.stringify({ name: name.trim(), course: targetCourse }) },
-        () => ({
-          id: `room-${Date.now()}`,
-          name: name.trim(),
-          course: targetCourse,
-          inviteCode: `STQ-${String(Date.now()).slice(-6)}`,
-          peers: [{ id: "p-self", name: user?.name || "You", initials: (user?.name || "YO").slice(0, 2).toUpperCase(), streak: store.streakDays, status: "Focused" }],
-          messages: [],
-        }),
+        {
+          method: "POST",
+          body: JSON.stringify({
+            name: name.trim(),
+            course: targetCourse,
+            description: description.trim(),
+            visibility,
+            maxCapacity: Number(maxCapacity || 25),
+          }),
+        },
+        () =>
+          normalizeRoom(
+            {
+              roomKey: `room-${Date.now()}`,
+              name: name.trim(),
+              course: targetCourse,
+              description: description.trim(),
+              visibility,
+              maxCapacity: Number(maxCapacity || 25),
+              isLocked: false,
+              hostId: selfId,
+              inviteCode: `STQ-${String(Date.now()).slice(-6)}`,
+              members: [
+                {
+                  userId: selfId,
+                  name: selfName,
+                  initials: selfName.slice(0, 2).toUpperCase(),
+                  role: "host",
+                  streak: store.streakDays,
+                  status: "Focused",
+                },
+              ],
+              goals: [],
+              sharedAssets: [],
+              messages: [
+                {
+                  id: `sys-${Date.now()}`,
+                  sender: "System",
+                  type: "system",
+                  text: `Room "${name.trim()}" created.`,
+                  timeLabel: "Just now",
+                },
+              ],
+            },
+            selfName
+          ),
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
-      if (!res.ok) return null;
-      const saved = res.fromServer ? normalizeRoom(res.data, user?.name || "You") : res.data;
-      setStore((prev) => ({ ...prev, studyRooms: [saved, ...prev.studyRooms] }));
+      if (!res.ok) {
+        setErrorState({ code: res.status || "400", title: "Create Room Failed", message: res.message });
+        return null;
+      }
+      const saved = res.fromServer ? normalizeRoom(res.data, selfName) : res.data;
+      setStore((prev) => ({ ...prev, studyRooms: [saved, ...prev.studyRooms.filter((r) => r.id !== saved.id)] }));
       return saved;
     },
-    [resolveCourse, user?.name, store.streakDays, store.isTrialMode, initialStore]
+    [resolveCourse, user?.id, user?.name, store.streakDays, store.isTrialMode, initialStore]
   );
 
   const joinStudyRoom = useCallback(
     async (inviteCode) => {
+      const clean = String(inviteCode || "").trim().toUpperCase();
+      if (store.isTrialMode || initialStore) {
+        const match = (store.studyRooms || []).find(
+          (r) => String(r.inviteCode || "").toUpperCase() === clean
+        );
+        if (match) return match;
+        return { error: "Invalid invite code" };
+      }
       const res = await syncWithServerOrLocal(
         "/api/rooms/join",
-        { method: "POST", body: JSON.stringify({ inviteCode: inviteCode.trim() }) },
+        { method: "POST", body: JSON.stringify({ inviteCode: clean }) },
         null,
         { allowFallback: false }
       );
       if (!res.ok) {
         setErrorState({ code: res.status || "404", title: "Room Join Failed", message: res.message });
-        return null;
+        return { error: res.message || "Could not join room", status: res.status };
       }
       const saved = normalizeRoom(res.data, user?.name || "You");
       setStore((prev) => ({
@@ -1668,29 +3375,215 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }));
       return saved;
     },
-    [user?.name]
+    [user?.name, store.isTrialMode, store.studyRooms, initialStore]
   );
 
-  const sendRoomMessage = useCallback(
-    async (roomId, text, sender = null) => {
-      const clean = text.trim();
-      if (!clean) return;
-      const senderName = sender || user?.name || "You";
-
+  const joinPublicStudyRoom = useCallback(
+    async (roomKey) => {
+      if (store.isTrialMode || initialStore) {
+        return (store.studyRooms || []).find((r) => r.id === roomKey) || null;
+      }
       const res = await syncWithServerOrLocal(
-        `/api/rooms/${roomId}/messages`,
-        { method: "POST", body: JSON.stringify({ text: clean }) },
+        `/api/rooms/${roomKey}/join-public`,
+        { method: "POST" },
+        null,
+        { allowFallback: false }
+      );
+      if (!res.ok) {
+        setErrorState({ code: res.status || "400", title: "Join Public Room Failed", message: res.message });
+        return { error: res.message, status: res.status };
+      }
+      const saved = normalizeRoom(res.data, user?.name || "You");
+      setStore((prev) => ({
+        ...prev,
+        studyRooms: [saved, ...prev.studyRooms.filter((r) => r.id !== saved.id)],
+      }));
+      return saved;
+    },
+    [user?.name, store.isTrialMode, store.studyRooms, initialStore]
+  );
+
+  const updateStudyRoom = useCallback(
+    async (roomId, patch) => {
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}`,
+        { method: "PATCH", body: JSON.stringify(patch) },
         () => null,
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
-
-      if (res.ok && res.fromServer && res.data) {
+      if (!res.ok) {
+        setErrorState({ code: res.status || "400", title: "Update Room Failed", message: res.message });
+        return null;
+      }
+      if (res.fromServer && res.data) {
         const updated = normalizeRoom(res.data, user?.name || "You");
         setStore((prev) => ({
           ...prev,
           studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? updated : r)),
         }));
-        return;
+        return updated;
+      }
+      setStore((prev) => ({
+        ...prev,
+        studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? { ...r, ...patch } : r)),
+      }));
+      return true;
+    },
+    [user?.name, store.isTrialMode, initialStore]
+  );
+
+  const regenerateRoomInvite = useCallback(
+    async (roomId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/invite/regenerate`,
+        { method: "POST" },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      if (res.fromServer && res.data) {
+        const updated = normalizeRoom(res.data, user?.name || "You");
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? updated : r)),
+        }));
+        return updated;
+      }
+      const newCode = `STQ-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+      setStore((prev) => ({
+        ...prev,
+        studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? { ...r, inviteCode: newCode } : r)),
+      }));
+      return { inviteCode: newCode };
+    },
+    [user?.name, store.isTrialMode, initialStore]
+  );
+
+  const leaveStudyRoom = useCallback(
+    async (roomId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/leave`,
+        { method: "POST" },
+        () => ({ deleted: false }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return false;
+      setStore((prev) => ({
+        ...prev,
+        studyRooms: prev.studyRooms.filter((r) => r.id !== roomId),
+      }));
+      return res.data || true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const deleteStudyRoom = useCallback(
+    async (roomId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}`,
+        { method: "DELETE" },
+        () => ({ deleted: true }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return false;
+      setStore((prev) => ({
+        ...prev,
+        studyRooms: prev.studyRooms.filter((r) => r.id !== roomId),
+      }));
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const updateRoomMember = useCallback(
+    async (roomId, memberId, patch) => {
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/members/${memberId}`,
+        { method: "PATCH", body: JSON.stringify(patch) },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      if (res.fromServer && res.data) {
+        const updated = normalizeRoom(res.data, user?.name || "You");
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? updated : r)),
+        }));
+        return updated;
+      }
+      setStore((prev) => ({
+        ...prev,
+        studyRooms: prev.studyRooms.map((r) =>
+          r.id !== roomId
+            ? r
+            : {
+                ...r,
+                peers: (r.peers || []).map((p) =>
+                  String(p.id) === String(memberId) ? { ...p, ...patch } : p
+                ),
+              }
+        ),
+      }));
+      return true;
+    },
+    [user?.name, store.isTrialMode, initialStore]
+  );
+
+  const kickRoomMember = useCallback(
+    async (roomId, memberId, { ban = false } = {}) => {
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/members/${memberId}/kick`,
+        { method: "POST", body: JSON.stringify({ ban }) },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      if (res.fromServer && res.data) {
+        const updated = normalizeRoom(res.data, user?.name || "You");
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? updated : r)),
+        }));
+        return updated;
+      }
+      setStore((prev) => ({
+        ...prev,
+        studyRooms: prev.studyRooms.map((r) =>
+          r.id !== roomId ? r : { ...r, peers: (r.peers || []).filter((p) => String(p.id) !== String(memberId)) }
+        ),
+      }));
+      return true;
+    },
+    [user?.name, store.isTrialMode, initialStore]
+  );
+
+  const sendRoomMessage = useCallback(
+    async (roomId, text, sender = null, { replyTo = null, mentions = [] } = {}) => {
+      const clean = text.trim();
+      if (!clean) return null;
+      const senderName = sender || user?.name || "You";
+      const clientMessageId = `cid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/messages`,
+        { method: "POST", body: JSON.stringify({ text: clean, clientMessageId, replyTo, mentions }) },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+
+      if (!res.ok) {
+        setErrorState({ code: res.status || "400", title: "Message Failed", message: res.message });
+        return { error: res.message };
+      }
+
+      if (res.fromServer && res.data) {
+        const updated = normalizeRoom(res.data, user?.name || "You");
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? updated : r)),
+        }));
+        return updated;
       }
 
       if (store.isTrialMode || initialStore) {
@@ -1701,11 +3594,108 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
               ? {
                   ...r,
                   messages: [
-                    ...r.messages,
-                    { id: `rm-${Date.now()}`, sender: senderName, text: clean, time: "Just now" },
+                    ...(r.messages || []),
+                    {
+                      id: `rm-${Date.now()}`,
+                      clientMessageId,
+                      sender: senderName,
+                      senderId: String(user?.id || "p-self"),
+                      type: "chat",
+                      text: clean,
+                      replyTo,
+                      mentions,
+                      reactions: [],
+                      pinned: false,
+                      deleted: false,
+                      time: "Just now",
+                    },
                   ],
                 }
               : r
+          ),
+        }));
+      }
+      return true;
+    },
+    [user?.id, user?.name, store.isTrialMode, initialStore]
+  );
+
+  const toggleRoomReaction = useCallback(
+    async (roomId, msgId, emoji) => {
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/messages/${msgId}/react`,
+        { method: "POST", body: JSON.stringify({ emoji }) },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (res.ok && res.fromServer && res.data) {
+        const updated = normalizeRoom(res.data, user?.name || "You");
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? updated : r)),
+        }));
+        return;
+      }
+      if (store.isTrialMode || initialStore) {
+        const uid = String(user?.id || "p-self");
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) =>
+            r.id !== roomId
+              ? r
+              : {
+                  ...r,
+                  messages: (r.messages || []).map((m) => {
+                    if (m.id !== msgId) return m;
+                    const list = Array.isArray(m.reactions) ? [...m.reactions] : [];
+                    const idx = list.findIndex((x) => x.emoji === emoji);
+                    if (idx === -1) list.push({ emoji, userIds: [uid] });
+                    else {
+                      const has = list[idx].userIds.map(String).includes(uid);
+                      const next = has
+                        ? list[idx].userIds.filter((id) => String(id) !== uid)
+                        : [...list[idx].userIds, uid];
+                      if (next.length === 0) list.splice(idx, 1);
+                      else list[idx] = { emoji, userIds: next };
+                    }
+                    return { ...m, reactions: list };
+                  }),
+                }
+          ),
+        }));
+      }
+    },
+    [user?.id, user?.name, store.isTrialMode, initialStore]
+  );
+
+  const toggleRoomPin = useCallback(
+    async (roomId, msgId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/messages/${msgId}/pin`,
+        { method: "POST" },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (res.ok && res.fromServer && res.data) {
+        const updated = normalizeRoom(res.data, user?.name || "You");
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? updated : r)),
+        }));
+        return;
+      }
+      if (store.isTrialMode || initialStore) {
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) =>
+            r.id !== roomId
+              ? r
+              : {
+                  ...r,
+                  messages: (r.messages || []).map((m) =>
+                    m.id === msgId ? { ...m, pinned: !m.pinned } : m
+                  ),
+                }
           ),
         }));
       }
@@ -1713,12 +3703,298 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     [user?.name, store.isTrialMode, initialStore]
   );
 
+  const deleteRoomMessage = useCallback(
+    async (roomId, msgId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/messages/${msgId}`,
+        { method: "DELETE" },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (res.ok && res.fromServer && res.data) {
+        const updated = normalizeRoom(res.data, user?.name || "You");
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? updated : r)),
+        }));
+        return;
+      }
+      if (store.isTrialMode || initialStore) {
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) =>
+            r.id !== roomId
+              ? r
+              : {
+                  ...r,
+                  messages: (r.messages || []).map((m) =>
+                    m.id === msgId ? { ...m, deleted: true, text: "This message was deleted", pinned: false } : m
+                  ),
+                }
+          ),
+        }));
+      }
+    },
+    [user?.name, store.isTrialMode, initialStore]
+  );
+
+  const addRoomGoal = useCallback(
+    async (roomId, title) => {
+      const clean = title.trim();
+      if (!clean) return null;
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/goals`,
+        { method: "POST", body: JSON.stringify({ title: clean }) },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (res.ok && res.fromServer && res.data) {
+        const updated = normalizeRoom(res.data, user?.name || "You");
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? updated : r)),
+        }));
+        return updated;
+      }
+      if (store.isTrialMode || initialStore) {
+        const goal = { id: `goal-${Date.now()}`, title: clean, done: false, createdByName: user?.name || "You" };
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) =>
+            r.id === roomId ? { ...r, goals: [...(r.goals || []), goal] } : r
+          ),
+        }));
+      }
+      return true;
+    },
+    [user?.name, store.isTrialMode, initialStore]
+  );
+
+  const toggleRoomGoal = useCallback(
+    async (roomId, goalId, done) => {
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/goals/${goalId}`,
+        { method: "PATCH", body: JSON.stringify({ done }) },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (res.ok && res.fromServer && res.data) {
+        const updated = normalizeRoom(res.data, user?.name || "You");
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? updated : r)),
+        }));
+        return;
+      }
+      if (store.isTrialMode || initialStore) {
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) =>
+            r.id !== roomId
+              ? r
+              : {
+                  ...r,
+                  goals: (r.goals || []).map((g) =>
+                    g.id === goalId ? { ...g, done: done !== undefined ? Boolean(done) : !g.done } : g
+                  ),
+                }
+          ),
+        }));
+      }
+    },
+    [user?.name, store.isTrialMode, initialStore]
+  );
+
+  const deleteRoomGoal = useCallback(
+    async (roomId, goalId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/goals/${goalId}`,
+        { method: "DELETE" },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (res.ok && res.fromServer && res.data) {
+        const updated = normalizeRoom(res.data, user?.name || "You");
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? updated : r)),
+        }));
+        return;
+      }
+      if (store.isTrialMode || initialStore) {
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) =>
+            r.id !== roomId ? r : { ...r, goals: (r.goals || []).filter((g) => g.id !== goalId) }
+          ),
+        }));
+      }
+    },
+    [user?.name, store.isTrialMode, initialStore]
+  );
+
+  const shareRoomAsset = useCallback(
+    async (roomId, { assetType, assetId, title, course }) => {
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/assets`,
+        { method: "POST", body: JSON.stringify({ assetType, assetId, title, course }) },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) {
+        setErrorState({ code: res.status || "400", title: "Share Asset Failed", message: res.message });
+        return null;
+      }
+      if (res.fromServer && res.data) {
+        const updated = normalizeRoom(res.data, user?.name || "You");
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? updated : r)),
+        }));
+        return updated;
+      }
+      if (store.isTrialMode || initialStore) {
+        const assetRecord = {
+          id: `asset-${Date.now()}`,
+          assetType,
+          assetId,
+          title: title || `Shared ${assetType}`,
+          course: course || "General",
+          sharedById: String(user?.id || "p-self"),
+          sharedByName: user?.name || "You",
+        };
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) =>
+            r.id !== roomId
+              ? r
+              : {
+                  ...r,
+                  sharedAssets: [assetRecord, ...(r.sharedAssets || [])],
+                  messages: [
+                    ...(r.messages || []),
+                    {
+                      id: `rm-asset-${Date.now()}`,
+                      sender: user?.name || "You",
+                      type: "asset",
+                      text: `Shared a live read-only ${assetType.toUpperCase()}: "${assetRecord.title}"`,
+                      assetRef: assetRecord,
+                      time: "Just now",
+                    },
+                  ],
+                }
+          ),
+        }));
+      }
+      return true;
+    },
+    [user?.id, user?.name, store.isTrialMode, initialStore]
+  );
+
+  const revokeRoomAsset = useCallback(
+    async (roomId, sharedAssetId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/assets/${sharedAssetId}`,
+        { method: "DELETE" },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (res.ok && res.fromServer && res.data) {
+        const updated = normalizeRoom(res.data, user?.name || "You");
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) => (r.id === roomId ? updated : r)),
+        }));
+        return;
+      }
+      if (store.isTrialMode || initialStore) {
+        setStore((prev) => ({
+          ...prev,
+          studyRooms: prev.studyRooms.map((r) =>
+            r.id !== roomId
+              ? r
+              : { ...r, sharedAssets: (r.sharedAssets || []).filter((a) => a.id !== sharedAssetId) }
+          ),
+        }));
+      }
+    },
+    [user?.name, store.isTrialMode, initialStore]
+  );
+
+  const fetchRoomSharedAsset = useCallback(
+    async (roomId, sharedAsset) => {
+      if (store.isTrialMode || initialStore) {
+        const map = {
+          note: store.notes.find((n) => n.id === sharedAsset.assetId),
+          deck: store.decks.find((d) => d.id === sharedAsset.assetId),
+          quiz: store.quizzes.find((q) => q.id === sharedAsset.assetId),
+          rag: store.ragDocs.find((r) => r.id === sharedAsset.assetId),
+        };
+        return { sharedAsset, content: map[sharedAsset.assetType] || null, readOnly: true };
+      }
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/assets/${sharedAsset.id}`,
+        { method: "GET" },
+        null,
+        { allowFallback: false }
+      );
+      return res.ok ? res.data : { error: res.message || "Asset unavailable" };
+    },
+    [store.isTrialMode, store.notes, store.decks, store.quizzes, store.ragDocs, initialStore]
+  );
+
+  const syncRoomTimerState = useCallback(
+    async (roomId, payload) => {
+      if (store.isTrialMode || initialStore) return payload;
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/timer`,
+        { method: "POST", body: JSON.stringify(payload) },
+        null,
+        { allowFallback: false }
+      );
+      return res.ok ? res.data : null;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const startRoomBattle = useCallback(
+    async (roomId, payload = {}) => {
+      if (store.isTrialMode || initialStore) {
+        return { activeBattle: { battleId: `battle-${Date.now()}`, status: "active", ...payload }, leaderboard: [] };
+      }
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/battle/start`,
+        { method: "POST", body: JSON.stringify(payload) },
+        null,
+        { allowFallback: false }
+      );
+      return res.ok ? res.data : null;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const rematchRoomBattle = useCallback(
+    async (roomId) => {
+      if (store.isTrialMode || initialStore) {
+        return { activeBattle: { battleId: `battle-${Date.now()}`, status: "active" }, leaderboard: [] };
+      }
+      const res = await syncWithServerOrLocal(
+        `/api/rooms/${roomId}/battle/rematch`,
+        { method: "POST" },
+        null,
+        { allowFallback: false }
+      );
+      return res.ok ? res.data : null;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
   const submitBattleAnswer = useCallback(
-    async (roomId, questionId, isCorrect) => {
+    async (roomId, questionId, isCorrect, { battleId = "", roundIndex = 0 } = {}) => {
       if (store.isTrialMode || initialStore) return null;
       const res = await syncWithServerOrLocal(
         `/api/rooms/${roomId}/battle/answer`,
-        { method: "POST", body: JSON.stringify({ questionId, isCorrect }) },
+        { method: "POST", body: JSON.stringify({ questionId, isCorrect, battleId, roundIndex }) },
         null,
         { allowFallback: false }
       );
@@ -1802,6 +4078,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     setPaywallState,
     synthesisJob,
     setSynthesisJob,
+    flashcardJob,
+    setFlashcardJob,
+    ragJob,
+    setRagJob,
     synthesisToast,
     dismissSynthesisToast,
     notifications: visibleNotifications,
@@ -1831,14 +4111,30 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     gradeFlashcard,
     createDeck,
     deleteDeck,
+    generateAiFlashcardDeck,
+    addFlashcardToDeck,
+    updateFlashcardInDeck,
+    deleteFlashcardFromDeck,
+    importFlashcardsCsv,
     addOcclusionMask,
+    saveOcclusionDiagram,
+    removeOcclusionMask,
     createQuizAndSubmit,
     addCustomQuiz,
     resetQuizAttempts,
     deleteQuiz,
     remediateQuizMissed,
     uploadRagDocument,
+    addRagSource,
+    toggleRagSource,
+    removeRagSource,
+    renameRagDocument,
+    deleteRagDocument,
     sendRagPrompt,
+    clearRagChat,
+    pinRagMessageToNote,
+    generateRagStudioArtifact,
+    saveRagStudioArtifactToWorkspace,
     generatePodcastEpisode,
     interruptPodcastHost,
     addTimetableEvent,
@@ -1848,9 +4144,30 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     generateAiExamPlan,
     searchAcademicDois,
     togglePinDoi,
+    discoverStudyRooms,
+    previewRoomInvite,
     createStudyRoom,
     joinStudyRoom,
+    joinPublicStudyRoom,
+    updateStudyRoom,
+    regenerateRoomInvite,
+    leaveStudyRoom,
+    deleteStudyRoom,
+    updateRoomMember,
+    kickRoomMember,
     sendRoomMessage,
+    toggleRoomReaction,
+    toggleRoomPin,
+    deleteRoomMessage,
+    addRoomGoal,
+    toggleRoomGoal,
+    deleteRoomGoal,
+    shareRoomAsset,
+    revokeRoomAsset,
+    fetchRoomSharedAsset,
+    syncRoomTimerState,
+    startRoomBattle,
+    rematchRoomBattle,
     submitBattleAnswer,
     completeOnboarding,
     upgradePlan,

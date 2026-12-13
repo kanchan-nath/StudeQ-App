@@ -1,5 +1,5 @@
 import React, { useCallback } from "react";
-import { useNavigate, useRouteError } from "react-router-dom";
+import { useInRouterContext, useNavigate, useRouteError } from "react-router-dom";
 import styles from "../Error.module.css";
 import ErrorIllustration from "./ErrorIllustration.jsx";
 import {
@@ -8,37 +8,8 @@ import {
   resolveErrorType,
 } from "../config/errorConfig.js";
 
-// ── Starfield ─────────────────────────────────────────────────────────────────
-const STARS = Array.from({ length: 40 }, (_, i) => ({
-  id: i,
-  top: `${Math.random() * 100}%`,
-  left: `${Math.random() * 100}%`,
-  dur: `${2 + Math.random() * 4}s`,
-  delay: `${Math.random() * 4}s`,
-}));
-
-const Starfield = () => (
-  <div
-    className={styles.starfield}
-    aria-hidden="true"
-  >
-    {STARS.map((s) => (
-      <span
-        key={s.id}
-        className={styles.star}
-        style={{
-          top: s.top,
-          left: s.left,
-          "--dur": s.dur,
-          "--delay": s.delay,
-        }}
-      />
-    ))}
-  </div>
-);
-
-// ── CTA button factory ────────────────────────────────────────────────────────
-const CTAButton = ({ label, action, onRetry, index }) => {
+// ── Router-safe CTA button factory ────────────────────────────────────────────
+const RouterCTAButton = ({ label, action, onRetry, index }) => {
   const navigate = useNavigate();
 
   const handleClick = useCallback(() => {
@@ -53,6 +24,7 @@ const CTAButton = ({ label, action, onRetry, index }) => {
 
   return (
     <button
+      type="button"
       className={isPrimary ? styles.btnPrimary : styles.btnSecondary}
       onClick={handleClick}
     >
@@ -61,18 +33,36 @@ const CTAButton = ({ label, action, onRetry, index }) => {
   );
 };
 
+const FallbackCTAButton = ({ label, action, onRetry, index }) => {
+  const handleClick = useCallback(() => {
+    if (action === "back") window.history.back();
+    else if (action === "home") window.location.assign("/dashboard");
+    else if (action === "login") window.location.assign("/login");
+    else if (action === "retry" && onRetry) onRetry();
+    else if (action === "retry") window.location.reload();
+  }, [action, onRetry]);
+
+  const isPrimary = index === 0;
+
+  return (
+    <button
+      type="button"
+      className={isPrimary ? styles.btnPrimary : styles.btnSecondary}
+      onClick={handleClick}
+    >
+      {label}
+    </button>
+  );
+};
+
+const CTAButton = (props) => {
+  const inRouter = useInRouterContext();
+  return inRouter ? <RouterCTAButton {...props} /> : <FallbackCTAButton {...props} />;
+};
+
 // ── Main ErrorPage ────────────────────────────────────────────────────────────
 /**
- * ErrorPage — full-page error display
- *
- * Props:
- *   type      – ERROR_TYPES key (overrides auto-resolution)
- *   error     – raw error object / HTTP status
- *   onRetry   – optional retry callback
- *   inline    – if true, render compact inline version (no starfield, no full-page)
- *   emptyState – if true, render soft empty-state variant
- *   customHeadline / customDescription – override copy
- *   children  – optional CTA override slot
+ * ErrorPage — full-page error display styled in StudeQ Academic Violet Studio.
  */
 const ErrorPage = ({
   type,
@@ -85,7 +75,7 @@ const ErrorPage = ({
   children,
 }) => {
   const resolvedType = type ?? resolveErrorType(error) ?? ERROR_TYPES.UNKNOWN;
-  const config = ERROR_CONFIG[resolvedType];
+  const config = ERROR_CONFIG[resolvedType] || ERROR_CONFIG[ERROR_TYPES.UNKNOWN];
 
   const headline = customHeadline ?? config.headline;
   const description = customDescription ?? config.description;
@@ -147,10 +137,8 @@ const ErrorPage = ({
       role="main"
       aria-label={`Error page: ${headline}`}
     >
-      <Starfield />
       <div
         className={styles.orb}
-        style={{ "--orb": 1 }}
         aria-hidden="true"
       >
         <div className={styles.orb1} />
@@ -161,7 +149,6 @@ const ErrorPage = ({
         className={styles.card}
         tabIndex={-1}
       >
-        {/* Scan-line detail for server errors */}
         {resolvedType === ERROR_TYPES.SERVER_ERROR && (
           <div
             className={styles.scanEffect}
@@ -169,14 +156,21 @@ const ErrorPage = ({
           />
         )}
 
-        {config.code && (
-          <div
-            className={styles.codeBadge}
-            aria-label={`Error code ${config.code}`}
-          >
-            {config.code}
-          </div>
-        )}
+        <div className={styles.brandRow} aria-hidden="true">
+          <span className={styles.brandMark}>S</span>
+          <span className={styles.brandName}>StudeQ Workspace</span>
+        </div>
+
+        <div>
+          {config.code && (
+            <div
+              className={styles.codeBadge}
+              aria-label={`Error code ${config.code}`}
+            >
+              {config.code}
+            </div>
+          )}
+        </div>
 
         <ErrorIllustration
           icon={config.icon}
@@ -211,13 +205,6 @@ const ErrorPage = ({
 export default ErrorPage;
 
 // ── Route-aware wrapper for React Router errorElement ────────────────────────
-/**
- * RouteErrorPage — used as errorElement in router config.
- * Auto-reads useRouteError() from RR v6.
- *
- * Usage:
- *   <Route path="*" errorElement={<RouteErrorPage />} />
- */
 export const RouteErrorPage = ({ onRetry }) => {
   const routeError = useRouteError?.();
   return (

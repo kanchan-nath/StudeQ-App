@@ -498,6 +498,10 @@ export function normalizeDeck(d) {
     front: c.front || "",
     back: c.back || "",
     clozeTemplate: c.clozeTemplate || "",
+    hint: c.hint || "",
+    starred: Boolean(c.starred),
+    citation: c.citation || "",
+    cardType: c.cardType || (c.clozeTemplate ? "cloze" : "basic"),
     topic: c.topic || "General",
     intervalDays: Number(c.intervalDays || 0),
     easeFactor: Number(c.easeFactor || 2.5),
@@ -513,8 +517,13 @@ export function normalizeDeck(d) {
     id: String(d._id || d.id),
     title: d.title || "Untitled Deck",
     course: d.course || "General",
+    sourceType: d.sourceType || "Manual",
+    sourceLabel: d.sourceLabel || "",
+    cardStyle: d.cardStyle || "mixed",
     dueCount,
     retention: Number(d.retention ?? 0),
+    createdAt: d.createdAt || null,
+    updatedAt: d.updatedAt || null,
     cards,
   };
 }
@@ -525,6 +534,7 @@ export function normalizeOcclusion(o) {
     id: String(o._id || o.id),
     title: o.title || "Image Occlusion Diagram",
     course: o.course || "General",
+    imageUrl: o.imageUrl || "",
     masks: (Array.isArray(o.masks) ? o.masks : []).map((m, idx) => ({
       id: String(m.id || m._id || `m-${idx}`),
       label: m.label || "Hidden Region",
@@ -625,19 +635,76 @@ export function normalizeRagDoc(doc) {
   if (!doc) return null;
   const pageExcerpts =
     doc.pageExcerpts && typeof doc.pageExcerpts === "object" ? doc.pageExcerpts : {};
+  const docId = String(doc._id || doc.id);
+  const title = doc.title || "Uploaded Document";
+  const pages = Number(doc.pages || Object.keys(pageExcerpts).length || 1);
+  const vectors = Number(doc.vectors || 0);
+
+  const rawSources = Array.isArray(doc.sources) ? doc.sources : [];
+  const sources =
+    rawSources.length > 0
+      ? rawSources.map((s, idx) => ({
+          sourceId: String(s.sourceId || s.id || `src-${idx + 1}`),
+          title: s.title || title,
+          sourceType: s.sourceType || "PDF",
+          sourceLabel: s.sourceLabel || s.title || "",
+          pages: Number(s.pages || 1),
+          chunkCount: Number(s.chunkCount || 1),
+          selected: s.selected !== false,
+          summary: s.summary || "",
+          addedAt: s.addedAt || doc.createdAt || null,
+        }))
+      : [
+          {
+            sourceId: "src-primary",
+            title,
+            sourceType: "PDF",
+            sourceLabel: title,
+            pages,
+            chunkCount: Math.max(1, Object.keys(pageExcerpts).length),
+            selected: true,
+            summary: doc.summary || "",
+            addedAt: doc.createdAt || null,
+          },
+        ];
+
+  const studioArtifacts = (Array.isArray(doc.studioArtifacts) ? doc.studioArtifacts : []).map(
+    (a, idx) => ({
+      id: String(a.id || a._id || `art-${idx}`),
+      type: a.type || "study_guide",
+      title: a.title || "Studio Artifact",
+      content: a.content || "",
+      structuredData: a.structuredData || null,
+      sourceIds: Array.isArray(a.sourceIds) ? a.sourceIds : [],
+      savedEntityType: a.savedEntityType || "",
+      savedEntityId: a.savedEntityId || "",
+      createdAt: a.createdAt || null,
+    })
+  );
+
   return {
-    id: String(doc._id || doc.id),
-    title: doc.title || "Uploaded Document",
+    id: docId,
+    title,
     course: doc.course || "General",
-    pages: Number(doc.pages || Object.keys(pageExcerpts).length || 1),
-    vectors: Number(doc.vectors || 0),
+    summary: doc.summary || "",
+    starterQuestions: Array.isArray(doc.starterQuestions) ? doc.starterQuestions : [],
+    pages,
+    vectors,
     updatedAt: formatRelativeDate(doc.updatedAt || doc.createdAt),
     pageExcerpts,
+    sources,
+    studioArtifacts,
     messages: (Array.isArray(doc.messages) ? doc.messages : []).map((m, idx) => ({
       id: String(m.id || m._id || `msg-${idx}`),
       role: m.role || "assistant",
       text: m.text || "",
       citations: Array.isArray(m.citations) ? m.citations : [],
+      citationDetails: Array.isArray(m.citationDetails) ? m.citationDetails : [],
+      suggestedQuestions: Array.isArray(m.suggestedQuestions) ? m.suggestedQuestions : [],
+      grounded: m.grounded !== false,
+      extractiveFallback: Boolean(m.extractiveFallback),
+      pinnedNoteId: m.pinnedNoteId || "",
+      createdAt: m.createdAt || null,
     })),
   };
 }
@@ -686,28 +753,95 @@ export function normalizeExamPlan(plan) {
 
 export function normalizeRoom(room, currentUserName = "You") {
   if (!room) return null;
-  const members = Array.isArray(room.memberIds) ? room.memberIds : [];
-  const peers =
-    Array.isArray(room.peers) && room.peers.length
-      ? room.peers
-      : members.map((uid, idx) => ({
-          id: String(uid),
-          name: idx === 0 ? currentUserName : `Peer #${uid}`,
-          initials: idx === 0 ? currentUserName.slice(0, 2).toUpperCase() : `P${idx}`,
-          streak: 0,
-          status: "Online",
-        }));
+  const hostId = room.hostId ?? room.createdById ?? null;
+  const rawMembers = Array.isArray(room.members) && room.members.length ? room.members : null;
+  const memberIds = Array.isArray(room.memberIds) ? room.memberIds : [];
+
+  const peers = rawMembers
+    ? rawMembers.map((m, idx) => ({
+        id: String(m.userId ?? m.id ?? `p-${idx}`),
+        userId: m.userId ?? null,
+        name: m.name || (idx === 0 ? currentUserName : `Scholar #${m.userId || idx}`),
+        initials: m.initials || String(m.name || currentUserName).slice(0, 2).toUpperCase(),
+        role: m.role || (hostId !== null && String(m.userId) === String(hostId) ? "host" : "member"),
+        streak: Number(m.streak || 0),
+        status: m.status || "Focused",
+        muted: Boolean(m.muted),
+        joinedAt: m.joinedAt || null,
+      }))
+    : Array.isArray(room.peers) && room.peers.length
+    ? room.peers.map((p, idx) => ({
+        id: String(p.id ?? p.userId ?? `p-${idx}`),
+        userId: p.userId ?? p.id ?? null,
+        name: p.name || currentUserName,
+        initials: p.initials || String(p.name || currentUserName).slice(0, 2).toUpperCase(),
+        role: p.role || (idx === 0 ? "host" : "member"),
+        streak: Number(p.streak || 0),
+        status: p.status || "Focused",
+        muted: Boolean(p.muted),
+        joinedAt: p.joinedAt || null,
+      }))
+    : memberIds.map((uid, idx) => ({
+        id: String(uid),
+        userId: uid,
+        name: idx === 0 ? currentUserName : `Peer #${uid}`,
+        initials: idx === 0 ? currentUserName.slice(0, 2).toUpperCase() : `P${idx}`,
+        role: idx === 0 ? "host" : "member",
+        streak: 0,
+        status: "Focused",
+        muted: false,
+        joinedAt: null,
+      }));
 
   return {
     id: String(room.roomKey || room.id || room._id),
+    roomKey: String(room.roomKey || room.id || room._id),
     name: room.name || "Study Room",
     course: room.course || "General",
+    description: room.description || "",
     inviteCode: room.inviteCode || "",
+    visibility: room.visibility || "private",
+    isLocked: Boolean(room.isLocked),
+    maxCapacity: Number(room.maxCapacity || 25),
+    hostId: hostId !== null ? String(hostId) : peers[0]?.id || null,
     peers,
+    goals: Array.isArray(room.goals)
+      ? room.goals.map((g, idx) => ({
+          id: String(g.id || g._id || `goal-${idx}`),
+          title: g.title || "",
+          done: Boolean(g.done),
+          createdByName: g.createdByName || "Member",
+          completedByName: g.completedByName || "",
+        }))
+      : [],
+    sharedAssets: Array.isArray(room.sharedAssets)
+      ? room.sharedAssets.map((a, idx) => ({
+          id: String(a.id || a._id || `asset-${idx}`),
+          assetType: a.assetType || "note",
+          assetId: String(a.assetId || ""),
+          title: a.title || "Shared Resource",
+          course: a.course || "General",
+          sharedById: a.sharedById !== undefined ? String(a.sharedById) : "",
+          sharedByName: a.sharedByName || "Member",
+          sharedAt: a.sharedAt || null,
+        }))
+      : [],
+    timerState: room.timerState || null,
+    activeBattle: room.activeBattle || null,
     messages: (Array.isArray(room.messages) ? room.messages : []).map((m, idx) => ({
-      id: String(m._id || m.id || `rm-${idx}`),
+      id: String(m.id || m._id || `rm-${idx}`),
+      clientMessageId: m.clientMessageId || "",
       sender: m.sender || "Member",
+      senderId: m.senderId !== undefined ? String(m.senderId) : "",
+      type: m.type || (m.sender === "System" ? "system" : "chat"),
       text: m.text || "",
+      replyTo: m.replyTo?.id ? m.replyTo : null,
+      mentions: Array.isArray(m.mentions) ? m.mentions : [],
+      reactions: Array.isArray(m.reactions) ? m.reactions : [],
+      pinned: Boolean(m.pinned),
+      editedAt: m.editedAt || null,
+      deleted: Boolean(m.deleted),
+      assetRef: m.assetRef?.assetId ? m.assetRef : null,
       time: m.time || m.timeLabel || formatRelativeDate(m.createdAt),
     })),
   };

@@ -1,4 +1,4 @@
-import { RagDocument, DocumentChunk } from "../models/rag.model.js"
+import { RagDocument, DocumentChunk, RagIndexJob } from "../models/rag.model.js"
 import { PodcastEpisode } from "../models/podcast.model.js"
 
 export const createRagRepository = (DocModel = RagDocument, ChunkModel = DocumentChunk) => ({
@@ -15,13 +15,42 @@ export const createRagRepository = (DocModel = RagDocument, ChunkModel = Documen
     findDocOwned: ({ docId, userId }) =>
         DocModel.findOne({ _id: docId, userId: Number(userId) }).lean(),
 
-    findChunksByDoc: ({ docId, userId }) =>
-        ChunkModel.find({ docId, userId: Number(userId) }).sort({ pageNumber: 1, chunkIndex: 1 }).lean(),
+    findChunksByDoc: ({ docId, userId, sourceIds = null }) => {
+        const filter = { docId, userId: Number(userId) }
+        if (Array.isArray(sourceIds) && sourceIds.length > 0) {
+            filter.sourceId = { $in: sourceIds }
+        }
+        return ChunkModel.find(filter).sort({ pageNumber: 1, chunkIndex: 1 }).lean()
+    },
+
+    deleteChunksBySource: ({ docId, sourceId, userId }) =>
+        ChunkModel.deleteMany({ docId, sourceId, userId: Number(userId) }),
+
+    updateDocumentOwned: ({ docId, userId, patch }) =>
+        DocModel.findOneAndUpdate(
+            { _id: docId, userId: Number(userId) },
+            { $set: patch },
+            { returnDocument: "after" }
+        ).lean(),
 
     appendMessages: ({ docId, userId, newMessages }) =>
         DocModel.findOneAndUpdate(
             { _id: docId, userId: Number(userId) },
             { $push: { messages: { $each: newMessages } } },
+            { returnDocument: "after" }
+        ).lean(),
+
+    clearMessages: ({ docId, userId, welcomeMessage = null }) =>
+        DocModel.findOneAndUpdate(
+            { _id: docId, userId: Number(userId) },
+            { $set: { messages: welcomeMessage ? [welcomeMessage] : [] } },
+            { returnDocument: "after" }
+        ).lean(),
+
+    appendStudioArtifact: ({ docId, userId, artifact }) =>
+        DocModel.findOneAndUpdate(
+            { _id: docId, userId: Number(userId) },
+            { $push: { studioArtifacts: { $each: [artifact], $position: 0 } } },
             { returnDocument: "after" }
         ).lean(),
 
@@ -32,6 +61,23 @@ export const createRagRepository = (DocModel = RagDocument, ChunkModel = Documen
         }
         return deleted
     },
+})
+
+export const createRagJobRepository = (JobModel = RagIndexJob) => ({
+    create: (payload) => JobModel.create(payload),
+
+    findByJobIdForUser: (jobId, userId) =>
+        JobModel.findOne({ jobId, userId: Number(userId) }).lean(),
+
+    updateByJobId: (jobId, patch) =>
+        JobModel.findOneAndUpdate({ jobId }, { $set: patch }, { returnDocument: "after" }).lean(),
+
+    markCreditRefunded: (jobId) =>
+        JobModel.findOneAndUpdate(
+            { jobId, creditRefunded: { $ne: true } },
+            { $set: { creditRefunded: true } },
+            { returnDocument: "after" }
+        ).lean(),
 })
 
 export const createPodcastRepository = (PodcastModel = PodcastEpisode) => ({
@@ -48,4 +94,5 @@ export const createPodcastRepository = (PodcastModel = PodcastEpisode) => ({
 })
 
 export const ragRepository = createRagRepository()
+export const ragJobRepository = createRagJobRepository()
 export const podcastRepository = createPodcastRepository()
