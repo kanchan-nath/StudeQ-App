@@ -25,15 +25,43 @@ export const togglePinSchema = z.object({
     isPinned: z.boolean(),
 })
 
+const boolCoerce = z.preprocess((v) => {
+    if (v === true || v === "true" || v === "1") return true
+    if (v === false || v === "false" || v === "0") return false
+    return undefined
+}, z.boolean().optional())
+
 export const ragUploadBodySchema = z.object({
-    title: z.string().trim().max(160).optional(),
-    course: z.string().trim().max(80).default("General"),
-    rawText: z.string().trim().max(120000).optional(),
+    title: z.string().trim().max(160).optional().default(""),
+    course: z.string().trim().max(80).optional().default("General"),
+    sourceType: z
+        .enum(["PDF", "YouTube", "Audio Rec", "Photo OCR", "Paste", "Note"])
+        .optional()
+        .default("PDF"),
+    rawText: z.string().trim().max(120000).optional().default(""),
+    sourceUrl: z.string().trim().max(500).optional().default(""),
+    noteId: z.string().trim().max(80).optional().default(""),
+    asyncMode: boolCoerce,
+})
+
+export const ragUpdateSchema = z.object({
+    title: z.string().trim().min(1, "Title is required").max(160).optional(),
+    course: z.string().trim().min(1).max(80).optional(),
+})
+
+export const ragToggleSourceSchema = z.object({
+    selected: z.boolean(),
 })
 
 export const ragAskSchema = z.object({
     query: z.string().trim().min(2, "Question is required").max(2000),
-    mode: z.enum(["strict", "socratic", "intuitive"]).default("strict"),
+    mode: z.enum(["strict", "socratic", "intuitive"]).optional().default("strict"),
+    selectedSourceIds: z.array(z.string().trim().min(1)).optional(),
+})
+
+export const ragStudioGenerateSchema = z.object({
+    type: z.enum(["study_guide", "briefing", "faq", "timeline", "flashcards", "quiz"]),
+    selectedSourceIds: z.array(z.string().trim().min(1)).optional(),
 })
 
 export const generatePodcastSchema = z.object({
