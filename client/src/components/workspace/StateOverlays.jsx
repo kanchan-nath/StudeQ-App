@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search,
@@ -536,9 +536,21 @@ export function SynthesisMotionOverlay() {
  */
 export function SynthesisToastBanner() {
   const { synthesisJob, setSynthesisJob, synthesisToast, dismissSynthesisToast } = useWorkspace();
+  const [hovered, setHovered] = useState(false);
   const navigate = useNavigate();
 
+  // Auto-dismiss in-app toast after 7 seconds unless user is hovering over it
+  useEffect(() => {
+    if (!synthesisToast || hovered) return undefined;
+    const timer = setTimeout(() => {
+      dismissSynthesisToast();
+    }, 7000);
+    return () => clearTimeout(timer);
+  }, [synthesisToast, hovered, dismissSynthesisToast]);
+
   if (!synthesisToast && !synthesisJob?.background) return null;
+
+  const isFailed = synthesisToast?.type === "failed";
 
   return (
     <div className="fixed bottom-20 md:bottom-5 right-4 z-40 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)]">
@@ -572,27 +584,38 @@ export function SynthesisToastBanner() {
       {synthesisToast && (
         <div
           role="status"
-          className={`card-paper p-4 space-y-2.5 animate-fade-slide ${
-            synthesisToast.type === "failed" ? "border-amber-300 bg-[#fffbeb]" : "border-[#d9ccf8]"
+          aria-live="polite"
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          className={`card-paper p-4 space-y-2.5 animate-fade-slide border-l-4 shadow-xl ${
+            isFailed
+              ? "border-amber-300 border-l-[#d97706] bg-[#fffbeb]"
+              : "border-[#d9ccf8] border-l-[#059669] bg-white"
           }`}
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start gap-2 min-w-0">
-              {synthesisToast.type === "failed" ? (
-                <AlertTriangle className="w-4 h-4 text-[#d97706] shrink-0 mt-0.5" />
-              ) : (
-                <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
-              )}
+            <div className="flex items-start gap-2.5 min-w-0">
+              <span
+                className={`w-7 h-7 rounded-lg inline-flex items-center justify-center shrink-0 mt-0.5 ${
+                  isFailed ? "bg-amber-100 text-[#d97706]" : "bg-[#ecfdf5] text-[#059669]"
+                }`}
+              >
+                {isFailed ? (
+                  <AlertTriangle className="w-4 h-4" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4" />
+                )}
+              </span>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#1c1926] truncate">{synthesisToast.title}</p>
-                <p className="text-xs text-[#3e3a47] mt-0.5">{synthesisToast.message}</p>
+                <p className="text-xs font-semibold text-[#1c1926] line-clamp-1">{synthesisToast.title}</p>
+                <p className="text-xs text-[#3e3a47] mt-0.5 leading-relaxed">{synthesisToast.message}</p>
               </div>
             </div>
             <button
               type="button"
               aria-label="Dismiss synthesis notification"
               onClick={dismissSynthesisToast}
-              className="p-1 rounded-lg text-[#686274] hover:bg-[#f3efe6]"
+              className="p-1 rounded-lg text-[#686274] hover:bg-[#f3efe6] shrink-0"
             >
               <X className="w-3.5 h-3.5" />
             </button>
