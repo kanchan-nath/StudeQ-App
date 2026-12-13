@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import ThemeToggle from "../ThemeToggle.jsx";
 import Breadcrumb from "../Breadcrumb.jsx";
+import BrandLogo from "../BrandLogo.jsx";
 import styles from "./PublicLayout.module.css";
 
 function useScrolled(threshold = 40) {
@@ -135,9 +136,7 @@ const PublicLayout = () => {
             >
                 <div className={styles.navInner}>
                     <div className={styles.navLeft}>
-                        <Link to="/" className={styles.navLogo}>
-                            Stude<span>Q</span>
-                        </Link>
+                        <BrandLogo to="/" size="md" className={styles.navLogo} />
                         <ul className={styles.navLinks} role="list">
                             <li className={`${styles.navItem} ${styles.hasDropdown}`} role="presentation">
                                 <button
@@ -269,9 +268,7 @@ const PublicLayout = () => {
             <footer className={styles.footer}>
                 <div className={styles.footerTop}>
                     <div className={styles.footerLogoBlock}>
-                        <Link to="/" className={styles.footerLogo}>
-                            Stude<span>Q</span>
-                        </Link>
+                        <BrandLogo to="/" size="md" className={styles.footerLogo} testId="footer-brand-logo" />
                         <p className={styles.footerTagline}>Your AI-powered study companion.</p>
                         <p className={styles.footerCopyright}>© 2026 StudeQ Inc.</p>
                         <div className={styles.footerSocials}>
