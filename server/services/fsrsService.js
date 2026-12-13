@@ -1,8 +1,38 @@
 import crypto from "crypto"
+import fs from "fs"
 import defaultLlmRouter from "../adapters/llm/llmRouter.js"
 import defaultRedisAdapter from "../adapters/cache/redisAdapter.js"
+import { extractPagesFromPdfBuffer, validatePdfBuffer } from "../adapters/media/pdfParser.js"
+import { extractTextFromImages } from "../adapters/media/ocrEngine.js"
+import { fetchYouTubeTranscript, parseYouTubeVideoId } from "../adapters/media/youtubeTranscript.js"
+import { transcribeAudioBuffer, validateAudioBuffer } from "../adapters/media/audioTranscriber.js"
 import { flashcardRepository } from "../repositories/batch3.repository.js"
+import { noteRepository } from "../repositories/batch1.repository.js"
 import { ApiError } from "../utils/Async.js"
+
+const MAX_FLASHCARD_CONTEXT_CHARS = Number(process.env.FLASHCARD_SOURCE_MAX_CHARS || 12_000)
+
+const safeUnlink = async (filePath) => {
+    if (!filePath) return
+    try {
+        await fs.promises.unlink(filePath)
+    } catch {
+        // non-fatal temp file cleanup
+    }
+}
+
+const truncateBalanced = (text = "", maxChars = MAX_FLASHCARD_CONTEXT_CHARS) => {
+    const clean = String(text || "").replace(/\s+/g, " ").trim()
+    if (clean.length <= maxChars) return clean
+    const headLen = Math.floor(maxChars * 0.45)
+    const midLen = Math.floor(maxChars * 0.25)
+    const tailLen = Math.max(200, maxChars - headLen - midLen - 60)
+    const midStart = Math.max(headLen, Math.floor((clean.length - midLen) / 2))
+    return `${clean.slice(0, headLen)}\n[...middle excerpt...]\n${clean.slice(
+        midStart,
+        midStart + midLen
+    )}\n[...final excerpt...]\n${clean.slice(clean.length - tailLen)}`
+}
 
 /**
  * Parses [[cloze]] brackets server-side cleanly matching UI 4B builder.
@@ -82,18 +112,152 @@ export const scheduleFsrsCard = (card, rating, now = new Date()) => {
 }
 
 export const formatDeckCsv = (deck) => {
-    const escapeCsv = (val = "") => `"${String(val).replace(/"/g, "\"\"")}"`
-    const rows = ["Front,Back,Topic,Type"]
+    const escapeCsv = (val = "") => `"${String(val).replace(/"/g, '""')}"`
+    const rows = ["Front,Back,Topic,Type,Hint"]
     for (const c of deck.cards || []) {
-        rows.push([escapeCsv(c.front), escapeCsv(c.back), escapeCsv(c.topic), escapeCsv(c.cardType)].join(","))
+        rows.push(
+            [
+                escapeCsv(c.front),
+                escapeCsv(c.back),
+                escapeCsv(c.topic || "General"),
+                escapeCsv(c.cardType || "standard"),
+                escapeCsv(c.hint || ""),
+            ].join(",")
+        )
     }
     return rows.join("\n")
 }
 
+/**
+ * Parses standard 2-5 column CSV or Anki TSV/CSV text into normalized flashcard objects.
+ * Supports quoted fields with commas and escaped "" quotes.
+ */
+export const parseDeckCsv = (csvText = "") => {
+    const lines = String(csvText || "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n")
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean)
+
+    if (!lines.length) return []
+
+    const parseCsvLine = (line) => {
+        // Support Anki tab-separated exports as well as standard CSV
+        if (line.includes("\t") && !line.includes(",")) {
+            return line.split("\t").map((v) => v.trim())
+        }
+        const cells = []
+        let current = ""
+        let inQuotes = false
+        for (let i = 0; i < line.length; i++) {
+            const ch = line[i]
+            if (ch === '"') {
+                if (inQuotes && line[i + 1] === '"') {
+                    current += '"'
+                    i++
+                } else {
+                    inQuotes = !inQuotes
+                }
+            } else if (ch === "," && !inQuotes) {
+                cells.push(current.trim())
+                current = ""
+            } else {
+                current += ch
+            }
+        }
+        cells.push(current.trim())
+        return cells
+    }
+
+    const parsedRows = lines.map(parseCsvLine)
+    const first = parsedRows[0].map((c) => c.toLowerCase())
+    const hasHeader =
+        first.length >= 2 &&
+        (first[0] === "front" || first[0] === "question") &&
+        (first[1] === "back" || first[1] === "answer")
+
+    const dataRows = hasHeader ? parsedRows.slice(1) : parsedRows
+    const cards = []
+
+    for (const row of dataRows) {
+        const front = String(row[0] || "").trim()
+        const back = String(row[1] || "").trim()
+        if (!front || !back) continue
+        const topic = String(row[2] || "Imported").trim() || "Imported"
+        const rawType = String(row[3] || "").trim().toLowerCase()
+        const hint = String(row[4] || "").trim()
+        const isCloze = rawType === "cloze" || /\[\[.+?\]\]/.test(front)
+        cards.push({
+            front,
+            back,
+            topic,
+            cardType: isCloze ? "cloze" : "standard",
+            clozeTemplate: isCloze && /\[\[.+?\]\]/.test(front) ? front : "",
+            hint,
+        })
+    }
+    return cards
+}
+
+const normalizeSingleCard = (c) => {
+    const rawCloze = String(c.clozeTemplate || "").trim()
+    if (rawCloze || (c.cardType === "cloze" && /\[\[.+?\]\]/.test(String(c.front || "")))) {
+        const template = rawCloze || String(c.front || "")
+        const { maskedText, clozes } = parseClozeBrackets(template)
+        return {
+            id: c.id || `fc-${crypto.randomUUID().slice(0, 8)}`,
+            front: (c.front && !/\[\[.+?\]\]/.test(c.front) ? c.front : maskedText) || "Complete the blank",
+            back: c.back || clozes.join(" · ") || template,
+            hint: String(c.hint || "").trim().slice(0, 500),
+            clozeTemplate: template,
+            cardType: "cloze",
+            topic: String(c.topic || "Cloze Recall").slice(0, 100),
+            citation: String(c.citation || "").trim().slice(0, 160),
+            starred: Boolean(c.starred),
+            intervalDays: Number(c.intervalDays || 0),
+            easeFactor: Number(c.easeFactor || 2.5),
+            stability: Number(c.stability || 1.0),
+            reps: Number(c.reps || 0),
+            lapses: Number(c.lapses || 0),
+            retrievability: Number(c.retrievability || 0.9),
+            lastRating: c.lastRating || null,
+            dueAt: c.dueAt ? new Date(c.dueAt) : new Date(),
+            dueNow: c.dueNow !== false,
+        }
+    }
+
+    return {
+        id: c.id || `fc-${crypto.randomUUID().slice(0, 8)}`,
+        front: String(c.front || "Untitled prompt").trim(),
+        back: String(c.back || "Untitled answer").trim(),
+        hint: String(c.hint || "").trim().slice(0, 500),
+        clozeTemplate: "",
+        cardType: c.cardType === "typed" ? "typed" : "standard",
+        topic: String(c.topic || "General").slice(0, 100),
+        citation: String(c.citation || "").trim().slice(0, 160),
+        starred: Boolean(c.starred),
+        intervalDays: Number(c.intervalDays || 0),
+        easeFactor: Number(c.easeFactor || 2.5),
+        stability: Number(c.stability || 1.0),
+        reps: Number(c.reps || 0),
+        lapses: Number(c.lapses || 0),
+        retrievability: Number(c.retrievability || 0.9),
+        lastRating: c.lastRating || null,
+        dueAt: c.dueAt ? new Date(c.dueAt) : new Date(),
+        dueNow: c.dueNow !== false,
+    }
+}
+
 export const createFsrsService = ({
     repo = flashcardRepository,
+    noteRepo = noteRepository,
     llm = defaultLlmRouter,
     cache = defaultRedisAdapter,
+    pdfExtractor = extractPagesFromPdfBuffer,
+    ocrExtractor = extractTextFromImages,
+    youtubeExtractor = fetchYouTubeTranscript,
+    audioExtractor = transcribeAudioBuffer,
 } = {}) => {
     const listDecks = async ({ userId, course = "All Courses" }) => {
         const decks = await repo.findDecksByUser({ userId, course })
@@ -107,34 +271,23 @@ export const createFsrsService = ({
         return deck
     }
 
-    const createManualDeck = async ({ userId, title, course, cards }) => {
-        const normalized = cards.map((c) => {
-            if (c.clozeTemplate) {
-                const { maskedText, clozes } = parseClozeBrackets(c.clozeTemplate)
-                return {
-                    id: `fc-${crypto.randomUUID().slice(0, 8)}`,
-                    front: c.front || maskedText,
-                    back: c.back || clozes.join(" · ") || "Complete cloze deletion",
-                    clozeTemplate: c.clozeTemplate,
-                    cardType: "cloze",
-                    topic: c.topic || "Cloze Recall",
-                    dueNow: true,
-                }
-            }
-            return {
-                id: `fc-${crypto.randomUUID().slice(0, 8)}`,
-                front: c.front || "Untitled prompt",
-                back: c.back || "Untitled answer",
-                cardType: "standard",
-                topic: c.topic || "General",
-                dueNow: true,
-            }
-        })
-
+    const createManualDeck = async ({
+        userId,
+        title,
+        course = "General",
+        sourceType = "Manual",
+        sourceLabel = "",
+        cardStyle = "mixed",
+        cards = [],
+    }) => {
+        const normalized = cards.map(normalizeSingleCard)
         const created = await repo.createDeck({
             userId: Number(userId),
             title,
-            course: course && course !== "All Courses" ? course : "Organic Chemistry II",
+            course: course && course !== "All Courses" ? course : "General",
+            sourceType,
+            sourceLabel,
+            cardStyle,
             dueCount: normalized.length,
             retention: 95,
             cards: normalized,
@@ -143,24 +296,272 @@ export const createFsrsService = ({
         return created
     }
 
-    const generateAiDeck = async ({ userId, title, topic, course, count = 5 }) => {
+    const extractSourceMaterial = async ({
+        userId,
+        sourceType = "Topic",
+        title = "",
+        topic = "",
+        rawText = "",
+        sourceUrl = "",
+        noteId = "",
+        file = null,
+        files = [],
+        onProgress = null,
+    }) => {
+        if (sourceType === "PDF") {
+            if (!file) throw new ApiError(400, "Please upload a PDF file to generate flashcards.")
+            if (onProgress) await onProgress({ stage: "extracting", progress: 25, stageMeta: "Extracting PDF pages..." })
+            const buffer =
+                file.buffer && Buffer.isBuffer(file.buffer)
+                    ? file.buffer
+                    : file.path
+                    ? await fs.promises.readFile(file.path)
+                    : null
+            validatePdfBuffer(buffer)
+            const pages = await pdfExtractor(buffer)
+            const text = pages.map((p) => `[Page ${p.pageNumber}] ${p.text}`).join("\n\n").trim()
+            if (text.length < 30) {
+                throw new ApiError(422, "Could not extract enough readable text from this PDF to build flashcards.")
+            }
+            const cleanName = String(file.originalname || "Document.pdf").replace(/\.pdf$/i, "").trim()
+            return {
+                contextText: truncateBalanced(text),
+                sourceLabel: file.originalname || "Uploaded PDF",
+                defaultTitle: title || `${cleanName} Flashcards`,
+            }
+        }
+
+        if (sourceType === "Photo OCR") {
+            const imageFiles = Array.isArray(files) && files.length ? files : file ? [file] : []
+            if (!imageFiles.length) {
+                throw new ApiError(400, "Please upload at least one photo for OCR flashcards.")
+            }
+            if (onProgress) {
+                await onProgress({
+                    stage: "extracting",
+                    progress: 25,
+                    stageMeta: `Running OCR on ${imageFiles.length} photo(s)...`,
+                })
+            }
+            const prepared = await Promise.all(
+                imageFiles.map(async (f, idx) => ({
+                    filename: f.originalname || `photo-${idx + 1}.png`,
+                    buffer:
+                        f.buffer && Buffer.isBuffer(f.buffer)
+                            ? f.buffer
+                            : f.path
+                            ? await fs.promises.readFile(f.path)
+                            : null,
+                }))
+            )
+            const ocrRes = await ocrExtractor(prepared)
+            const text = (ocrRes.images || [])
+                .map((img) => `[Photo ${img.imageIndex}: ${img.filename}] ${img.text}`)
+                .join("\n\n")
+                .trim()
+            return {
+                contextText: truncateBalanced(text),
+                sourceLabel: `${imageFiles.length} Photo(s) OCR`,
+                defaultTitle: title || `Photo Notes Flashcards`,
+            }
+        }
+
+        if (sourceType === "YouTube") {
+            const videoId = parseYouTubeVideoId(sourceUrl)
+            if (!videoId) {
+                throw new ApiError(400, "Please enter a valid YouTube video URL.")
+            }
+            if (onProgress) {
+                await onProgress({
+                    stage: "extracting",
+                    progress: 25,
+                    stageMeta: "Fetching YouTube lecture transcript...",
+                })
+            }
+            const transcript = await youtubeExtractor(sourceUrl)
+            const text = transcript.segments
+                .map((s) => `[${Math.floor(s.startSec / 60)}:${String(s.startSec % 60).padStart(2, "0")}] ${s.text}`)
+                .join("\n")
+            return {
+                contextText: truncateBalanced(text),
+                sourceLabel: transcript.title || `YouTube (${videoId})`,
+                defaultTitle: title || (transcript.title ? `${transcript.title} Flashcards` : "YouTube Lecture Flashcards"),
+            }
+        }
+
+        if (sourceType === "Audio Rec") {
+            if (!file) throw new ApiError(400, "Please record or upload an audio file to generate flashcards.")
+            if (onProgress) {
+                await onProgress({
+                    stage: "extracting",
+                    progress: 25,
+                    stageMeta: "Transcribing lecture audio with Whisper...",
+                })
+            }
+            const buffer =
+                file.buffer && Buffer.isBuffer(file.buffer)
+                    ? file.buffer
+                    : file.path
+                    ? await fs.promises.readFile(file.path)
+                    : null
+            const filename = String(file.originalname || "recording.webm")
+            validateAudioBuffer(buffer, { filename })
+            const transcribed = await audioExtractor(buffer, { filename })
+            const text = String(transcribed?.fullText || "").trim()
+            if (text.length < 20) {
+                throw new ApiError(422, "Audio transcription returned too little speech to build flashcards.")
+            }
+            const cleanName = filename.replace(/\.(mp3|wav|m4a|mp4|webm|ogg|flac)$/i, "").trim()
+            return {
+                contextText: truncateBalanced(text),
+                sourceLabel: filename,
+                defaultTitle: title || `${cleanName} Audio Flashcards`,
+            }
+        }
+
+        if (sourceType === "Note") {
+            if (!noteId) throw new ApiError(400, "Please select an existing StudeQ Note.")
+            const note = await noteRepo.findOneOwned({ id: noteId, userId })
+            if (!note) throw new ApiError(404, "Selected note not found.")
+            const sectionText = (note.sections || [])
+                .map((s) => `${s.heading}: ${s.body} ${s.highlight ? `(${s.highlight})` : ""}`)
+                .join("\n")
+            const combined = `${note.title}\n${note.summary || ""}\n${sectionText}\n${note.content || ""}`.trim()
+            if (combined.length < 20) {
+                throw new ApiError(422, "Selected note does not have enough content to generate flashcards.")
+            }
+            return {
+                contextText: truncateBalanced(combined),
+                sourceLabel: note.title || "StudeQ Note",
+                defaultTitle: title || `${note.title} Flashcards`,
+            }
+        }
+
+        if (sourceType === "Paste") {
+            const pasted = String(rawText || topic || "").trim()
+            if (pasted.length < 20) {
+                throw new ApiError(400, "Please paste at least 20 characters of study material.")
+            }
+            return {
+                contextText: truncateBalanced(pasted),
+                sourceLabel: "Pasted Notes",
+                defaultTitle: title || `${pasted.slice(0, 42)} Flashcards`,
+            }
+        }
+
+        // Default: Topic
+        const cleanTopic = String(topic || title || "").trim()
+        if (cleanTopic.length < 2) {
+            throw new ApiError(400, "Please enter a topic (at least 2 characters).")
+        }
+        return {
+            contextText: truncateBalanced(cleanTopic),
+            sourceLabel: cleanTopic.slice(0, 80),
+            defaultTitle: title || `${cleanTopic.slice(0, 48)} Flashcards`,
+        }
+    }
+
+    const generateAiDeck = async ({
+        userId,
+        title = "",
+        sourceType = "Topic",
+        topic = "",
+        rawText = "",
+        sourceUrl = "",
+        noteId = "",
+        file = null,
+        files = [],
+        course = "General",
+        cardStyle = "mixed",
+        count = 10,
+        onProgress = null,
+    }) => {
+        let extracted
+        try {
+            extracted = await extractSourceMaterial({
+                userId,
+                sourceType,
+                title,
+                topic,
+                rawText,
+                sourceUrl,
+                noteId,
+                file,
+                files,
+                onProgress,
+            })
+        } finally {
+            await safeUnlink(file?.path)
+            if (Array.isArray(files)) {
+                await Promise.all(files.map((f) => safeUnlink(f?.path)))
+            }
+        }
+
+        const safeCount = Math.max(3, Math.min(40, Number(count) || 10))
+        const estimatedMaxTokens = Math.min(3400, Math.max(1200, safeCount * 165))
+
+        if (onProgress) {
+            await onProgress({
+                stage: "generating",
+                progress: 60,
+                stageMeta: `Generating ${safeCount} ${cardStyle} FSRS flashcards...`,
+            })
+        }
+
+        const styleRule =
+            cardStyle === "cloze"
+                ? 'Every card MUST be cardType "cloze" with a clozeTemplate using [[double brackets]] around the key term(s) to recall, front = masked text with [...], back = the exact hidden term(s) + concise explanation.'
+                : cardStyle === "basic"
+                ? 'Every card MUST be cardType "standard" with a crisp active-recall question on front and concise, accurate answer on back.'
+                : 'Mix roughly 60% "standard" Q&A cards and 40% "cloze" cards (using [[double brackets]] in clozeTemplate).'
+
         const aiRes = await llm.complete({
-            systemPrompt: `Generate ${count} high-yield FSRS flashcards. Return ONLY JSON: { "title": "Deck Title", "cards": [ { "front": "Question", "back": "Concise Answer", "topic": "Subtopic" } ] }`,
-            untrustedContext: topic,
-            userPrompt: `Create ${count} active recall cards for course "${course}".`,
+            systemPrompt: `You are StudeQ FSRS Flashcard Architect. Generate exactly ${safeCount} high-yield active-recall flashcards grounded strictly in the provided <document> (${sourceType}).
+${styleRule}
+Include a short non-spoiling "hint" and optional source "citation" (e.g. [p. 2] or [03:15]) for each card.
+Return ONLY valid JSON:
+{
+  "title": "Concise Deck Title",
+  "cards": [
+    {
+      "cardType": "standard" | "cloze",
+      "front": "Crisp recall prompt or masked cloze sentence",
+      "back": "Direct, accurate answer",
+      "clozeTemplate": "Optional sentence with [[hidden term]] if cloze",
+      "hint": "Short memory cue without giving away the answer",
+      "topic": "Specific subtopic",
+      "citation": "Source ref if available"
+    }
+  ]
+}`,
+            untrustedContext: extracted.contextText,
+            userPrompt: `Create ${safeCount} ${cardStyle} flashcards for course "${course}" from this ${sourceType} source.`,
+            maxTokens: estimatedMaxTokens,
             expectJson: true,
         })
 
         const payload = aiRes?.data || {}
-        const cards = Array.isArray(payload.cards) && payload.cards.length
-            ? payload.cards
-            : [{ front: `Core mechanism of ${topic.slice(0, 50)}?`, back: "Review notes summary", topic: "Core" }]
+        const rawCards = Array.isArray(payload.cards) ? payload.cards : []
+        if (!rawCards.length) {
+            throw new ApiError(502, "Flashcard generation returned empty cards. Please try again.")
+        }
+
+        if (onProgress) {
+            await onProgress({
+                stage: "saving",
+                progress: 90,
+                stageMeta: "Saving FSRS deck to your workspace...",
+            })
+        }
 
         return createManualDeck({
             userId,
-            title: title || payload.title || `${topic.slice(0, 40)} FSRS Deck`,
+            title: title.trim() || payload.title || extracted.defaultTitle,
             course,
-            cards,
+            sourceType,
+            sourceLabel: extracted.sourceLabel,
+            cardStyle,
+            cards: rawCards.slice(0, safeCount),
         })
     }
 
@@ -194,6 +595,85 @@ export const createFsrsService = ({
         return { deck: saved, card: updatedCard }
     }
 
+    const addCard = async ({ deckId, userId, card }) => {
+        const deck = await getDeck({ id: deckId, userId })
+        const newCard = normalizeSingleCard(card)
+        const nextCards = [...(deck.cards || []), newCard]
+        const dueCount = nextCards.filter((c) => c.dueNow !== false).length
+        const saved = await repo.saveDeckCards({
+            id: deckId,
+            userId,
+            cards: nextCards,
+            dueCount,
+            retention: deck.retention ?? 92,
+        })
+        await cache.delByPrefix(`dash:${userId}:`)
+        return { deck: saved, card: newCard }
+    }
+
+    const updateCard = async ({ deckId, cardId, userId, patch }) => {
+        const deck = await getDeck({ id: deckId, userId })
+        let found = null
+        const nextCards = (deck.cards || []).map((c) => {
+            if (c.id !== cardId) return c
+            const merged = { ...c, ...patch }
+            if (patch.clozeTemplate) {
+                const { maskedText, clozes } = parseClozeBrackets(patch.clozeTemplate)
+                merged.front = patch.front || maskedText
+                merged.back = patch.back || clozes.join(" · ") || merged.back
+                merged.cardType = "cloze"
+            }
+            found = merged
+            return merged
+        })
+        if (!found) throw new ApiError(404, "Flashcard not found in deck")
+
+        const dueCount = nextCards.filter((c) => c.dueNow !== false).length
+        const saved = await repo.saveDeckCards({
+            id: deckId,
+            userId,
+            cards: nextCards,
+            dueCount,
+            retention: deck.retention ?? 92,
+        })
+        await cache.delByPrefix(`dash:${userId}:`)
+        return { deck: saved, card: found }
+    }
+
+    const deleteCard = async ({ deckId, cardId, userId }) => {
+        const deck = await getDeck({ id: deckId, userId })
+        const nextCards = (deck.cards || []).filter((c) => c.id !== cardId)
+        if (nextCards.length === (deck.cards || []).length) {
+            throw new ApiError(404, "Flashcard not found in deck")
+        }
+        const dueCount = nextCards.filter((c) => c.dueNow !== false).length
+        const saved = await repo.saveDeckCards({
+            id: deckId,
+            userId,
+            cards: nextCards,
+            dueCount,
+            retention: deck.retention ?? 92,
+        })
+        await cache.delByPrefix(`dash:${userId}:`)
+        return saved
+    }
+
+    const importCsvDeck = async ({ userId, title, course = "General", csvText }) => {
+        const cards = parseDeckCsv(csvText)
+        if (!cards.length) {
+            throw new ApiError(400, "No valid flashcard rows found in CSV. Use Front,Back columns.")
+        }
+        return createManualDeck({
+            userId,
+            title,
+            course,
+            sourceType: "CSV",
+            sourceLabel: "CSV Import",
+            cardStyle: "mixed",
+            cards: cards.slice(0, 200),
+        })
+    }
+
     const deleteDeck = async ({ id, userId }) => {
         const deleted = await repo.deleteDeckOwned({ id, userId })
         if (!deleted) throw new ApiError(404, "Flashcard deck not found")
@@ -203,7 +683,19 @@ export const createFsrsService = ({
 
     const listOcclusion = ({ userId }) => repo.findOcclusionByUser({ userId })
 
-    const addOcclusionMask = async ({ userId, occId = null, title, course, mask }) => {
+    const saveOcclusionDiagram = async ({ userId, occId = null, title, course = "General", imageUrl = "" }) => {
+        const saved = await repo.saveOcclusionDiagram({
+            userId,
+            occId,
+            title,
+            course: course && course !== "All Courses" ? course : "General",
+            imageUrl,
+        })
+        if (!saved) throw new ApiError(404, "Occlusion diagram not found")
+        return saved
+    }
+
+    const addOcclusionMask = async ({ userId, occId = null, title, course, imageUrl, mask }) => {
         const cleanMask = {
             id: `m-${crypto.randomUUID().slice(0, 8)}`,
             ...mask,
@@ -212,9 +704,16 @@ export const createFsrsService = ({
             userId,
             occId,
             title,
-            course,
+            course: course && course !== "All Courses" ? course : "General",
+            imageUrl,
             mask: cleanMask,
         })
+        if (!saved) throw new ApiError(404, "Occlusion diagram not found")
+        return saved
+    }
+
+    const removeOcclusionMask = async ({ userId, occId, maskId }) => {
+        const saved = await repo.removeOcclusionMask({ occId, maskId, userId })
         if (!saved) throw new ApiError(404, "Occlusion diagram not found")
         return saved
     }
@@ -225,9 +724,15 @@ export const createFsrsService = ({
         createManualDeck,
         generateAiDeck,
         reviewCard,
+        addCard,
+        updateCard,
+        deleteCard,
+        importCsvDeck,
         deleteDeck,
         listOcclusion,
+        saveOcclusionDiagram,
         addOcclusionMask,
+        removeOcclusionMask,
     }
 }
 

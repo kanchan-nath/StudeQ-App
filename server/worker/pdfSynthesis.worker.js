@@ -11,6 +11,7 @@ import {
 } from "../repositories/pdfSynthesis.repository.js"
 import defaultCreditService from "../services/creditService.js"
 import { emitToUserSockets } from "../services/queueEvents.js"
+import { sendWebPushToUser } from "../adapters/notifications/webPush.js"
 import logger from "../logger/index.js"
 
 const NON_RETRYABLE_CODES = new Set([
@@ -73,6 +74,7 @@ export const createPdfSynthesisProcessor = ({
     jobRepo = synthesisJobRepository,
     notifRepo = notificationRepository,
     creditSvc = defaultCreditService,
+    pushSender = sendWebPushToUser,
     userSocketMap = null,
     io = null,
 } = {}) => {
@@ -151,6 +153,11 @@ export const createPdfSynthesisProcessor = ({
         })
         if (notification) {
             emitUserEvent(userId, "notification:new", notification)
+            try {
+                await pushSender({ userId, payload: notification })
+            } catch (pushErr) {
+                logger.warn(`Web Push failure dispatch non-fatal error for ${jobId}:`, pushErr.message)
+            }
         }
     }
 
@@ -287,6 +294,11 @@ export const createPdfSynthesisProcessor = ({
             })
             if (notification) {
                 emitUserEvent(userId, "notification:new", notification)
+                try {
+                    await pushSender({ userId, payload: notification })
+                } catch (pushErr) {
+                    logger.warn(`Web Push completion dispatch non-fatal error for ${jobId}:`, pushErr.message)
+                }
             }
 
             return { jobId, sourceType, noteId, stats }

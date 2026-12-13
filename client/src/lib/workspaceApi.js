@@ -539,12 +539,75 @@ export function normalizeOcclusion(o) {
 
 export function normalizeQuiz(q) {
   if (!q) return null;
+  const scheme = q.markingScheme || {};
+  const positiveMarks = Math.max(0.5, Number(scheme.positiveMarks ?? 1));
+  const negativeMarkingEnabled = Boolean(scheme.negativeMarkingEnabled);
+  const negativeMarks = negativeMarkingEnabled ? Math.max(0, Number(scheme.negativeMarks ?? 0)) : 0;
+
+  const normalizeAttempt = (att) => {
+    if (!att) return null;
+    return {
+      attemptId: String(att.attemptId || att._id || `att-${Date.now()}`),
+      attemptNumber: Number(att.attemptNumber || 1),
+      mode: att.mode || "full",
+      totalQuestions: Number(att.totalQuestions || 0),
+      attemptedCount: Number(att.attemptedCount ?? att.totalQuestions ?? 0),
+      unattemptedCount: Number(att.unattemptedCount || 0),
+      correctCount: Number(att.correctCount || 0),
+      wrongCount: Number(att.wrongCount || 0),
+      rawMarks: Number(att.rawMarks ?? att.correctCount ?? 0),
+      maxMarks: Number(att.maxMarks ?? att.totalQuestions ?? 0),
+      negativeMarksDeducted: Number(att.negativeMarksDeducted || 0),
+      percentage: Number(att.percentage || 0),
+      accuracyOnAttempted: Number(att.accuracyOnAttempted ?? att.percentage ?? 0),
+      passed: Boolean(att.passed),
+      timeSpentSec: Number(att.timeSpentSec || 0),
+      timedOut: Boolean(att.timedOut),
+      topicBreakdown: Array.isArray(att.topicBreakdown) ? att.topicBreakdown : [],
+      weakTopics: Array.isArray(att.weakTopics) ? att.weakTopics : [],
+      missedQuestionIds: Array.isArray(att.missedQuestionIds) ? att.missedQuestionIds : [],
+      unattemptedQuestionIds: Array.isArray(att.unattemptedQuestionIds)
+        ? att.unattemptedQuestionIds
+        : [],
+      results: Array.isArray(att.results) ? att.results : [],
+      aiAdvice: att.aiAdvice || null,
+      submittedAt: att.submittedAt || null,
+    };
+  };
+
+  const lastAttempt = normalizeAttempt(q.lastAttempt);
+  const attempts = Array.isArray(q.attempts)
+    ? q.attempts.map(normalizeAttempt).filter(Boolean)
+    : lastAttempt
+    ? [lastAttempt]
+    : [];
+  const attemptCount = Number(q.attemptCount ?? attempts.length ?? (q.lastScore !== null && q.lastScore !== undefined ? 1 : 0));
+  const attemptStatus =
+    q.attemptStatus || (attemptCount > 0 || lastAttempt ? "attempted" : "unattempted");
+
   return {
     id: String(q._id || q.id),
     title: q.title || "Adaptive Quiz",
     course: q.course || "General",
-    durationMinutes: Number(q.durationMinutes || 10),
+    sourceType: q.sourceType || "Topic",
+    sourceLabel: q.sourceLabel || "",
+    sourceUrl: q.sourceUrl || "",
+    timerMode: q.timerMode || "total",
+    durationMinutes: Number(q.durationMinutes ?? 10),
+    secondsPerQuestion: Number(q.secondsPerQuestion ?? 60),
+    markingScheme: {
+      positiveMarks,
+      negativeMarkingEnabled,
+      negativeMarks,
+    },
+    attemptStatus,
+    attemptCount,
     lastScore: typeof q.lastScore === "number" ? q.lastScore : null,
+    bestScore: typeof q.bestScore === "number" ? q.bestScore : typeof q.lastScore === "number" ? q.lastScore : null,
+    lastAttempt,
+    attempts,
+    createdAt: q.createdAt || null,
+    updatedAt: q.updatedAt || null,
     questions: (Array.isArray(q.questions) ? q.questions : []).map((item, idx) => ({
       id: String(item.id || item._id || `q-${idx}`),
       topic: item.topic || "General",

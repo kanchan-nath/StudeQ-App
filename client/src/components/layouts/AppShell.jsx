@@ -15,7 +15,6 @@ import {
   Search,
   Timer,
   Flame,
-  Bell,
   ChevronLeft,
   ChevronRight,
   Menu,
@@ -36,6 +35,7 @@ import {
   PaywallModal,
   GlobalErrorBanner,
 } from "../workspace/StateOverlays.jsx";
+import NotificationCenter, { NotificationPermissionPrompt } from "../workspace/NotificationCenter.jsx";
 
 export function BrandLogo({ compact = false }) {
   return (
@@ -64,15 +64,10 @@ export default function AppShell() {
     timerSeconds,
     timerRunning,
     toggleTimer,
-    notifications,
-    unreadNotificationsCount,
-    markNotificationRead,
-    markAllNotificationsRead,
   } = useWorkspace();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -345,76 +340,7 @@ export default function AppShell() {
               <span>{store.streakDays}d Streak</span>
             </span>
 
-            <div className="relative">
-              <button
-                type="button"
-                aria-label="Notifications"
-                onClick={() => setNotifOpen((o) => !o)}
-                className="relative p-2 rounded-xl bg-white border border-[#e9e4d9] text-[#3e3a47] hover:bg-[#f3efe6]"
-              >
-                <Bell className="w-4 h-4" />
-                {unreadNotificationsCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#7c3aed] text-white text-[10px] font-code-mono font-semibold inline-flex items-center justify-center">
-                    {unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount}
-                  </span>
-                )}
-              </button>
-              {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white border border-[#e9e4d9] rounded-xl shadow-xl p-3 text-xs space-y-2.5 z-50">
-                  <div className="flex items-center justify-between">
-                    <p className="font-semibold text-[#1c1926]">Workspace Alerts</p>
-                    {unreadNotificationsCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={markAllNotificationsRead}
-                        className="text-[11px] font-semibold text-[#7c3aed] hover:underline"
-                      >
-                        Mark all read
-                      </button>
-                    )}
-                  </div>
-
-                  {notifications.length > 0 && (
-                    <div className="max-h-56 overflow-y-auto divide-y divide-[#e9e4d9]">
-                      {notifications.slice(0, 8).map((item) => {
-                        const itemId = item._id || item.id;
-                        return (
-                          <button
-                            key={itemId}
-                            type="button"
-                            onClick={() => {
-                              markNotificationRead?.(itemId);
-                              setNotifOpen(false);
-                              if (item.link) navigate(item.link);
-                            }}
-                            className={`w-full text-left py-2 px-2 rounded-lg transition-colors ${
-                              item.read ? "hover:bg-[#fbfaf6]" : "bg-[#efe9fd]/45 hover:bg-[#efe9fd]/75"
-                            }`}
-                          >
-                            <p className="font-semibold text-[#1c1926] line-clamp-1">{item.title}</p>
-                            <p className="text-[#3e3a47] line-clamp-2 mt-0.5">{item.message}</p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  <div className="pt-2 border-t border-[#e9e4d9] space-y-1.5">
-                    <p className="text-[#3e3a47]">{totalDueCards} FSRS flashcards are optimized for review right now.</p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNotifOpen(false);
-                        navigate("/flashcards");
-                      }}
-                      className="text-[#7c3aed] font-semibold hover:underline"
-                    >
-                      Open FSRS Queue →
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+            <NotificationCenter />
 
             <Link
               to="/settings/billing"
@@ -457,6 +383,7 @@ export default function AppShell() {
             >
               <Search className="w-4 h-4" />
             </button>
+            <NotificationCenter compact />
             <button
               type="button"
               aria-label="Quick Capture Session"
@@ -539,6 +466,7 @@ export default function AppShell() {
 
         {/* Main Workspace Content + Global Banner + Synced Footer */}
         <main className="flex-1 px-4 md:px-8 pt-5 pb-24 md:pb-8 max-w-[1240px] w-full mx-auto">
+          <NotificationPermissionPrompt />
           <GlobalErrorBanner />
           <Outlet />
 

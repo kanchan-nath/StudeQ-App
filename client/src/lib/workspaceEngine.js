@@ -80,63 +80,115 @@ export function scheduleFsrsCard(card, rating, now = new Date()) {
   };
 }
 
+const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
 /**
- * Scores a completed quiz submission and aggregates topic-level weakness remediation data.
+ * Scores a completed quiz submission with optional negative marking and aggregates
+ * topic-level weakness remediation data. Unattempted questions always score 0.
  * @param {Array<object>} questions - Array of quiz question objects
- * @param {Record<string, number|string>} answers - Map of questionId -> selected option index or string
+ * @param {Record<string, number|string|null>} answers - Map of questionId -> selected option index or null
+ * @param {object} markingScheme - { positiveMarks, negativeMarkingEnabled, negativeMarks }
  * @returns {object} Detailed score summary, per-question breakdown, and weakTopics (< 70%)
  */
-export function scoreQuizSubmission(questions = [], answers = {}) {
+export function scoreQuizSubmission(
+  questions = [],
+  answers = {},
+  markingScheme = { positiveMarks: 1, negativeMarkingEnabled: false, negativeMarks: 0 }
+) {
+  const positiveMarks = Math.max(0.5, Number(markingScheme?.positiveMarks || 1));
+  const negativeEnabled = Boolean(markingScheme?.negativeMarkingEnabled);
+  const negativeMarks = negativeEnabled ? Math.max(0, Number(markingScheme?.negativeMarks || 0)) : 0;
+
   if (!Array.isArray(questions) || questions.length === 0) {
     return {
       totalQuestions: 0,
+      attemptedCount: 0,
+      unattemptedCount: 0,
       correctCount: 0,
+      wrongCount: 0,
+      rawMarks: 0,
+      maxMarks: 0,
+      negativeMarksDeducted: 0,
       percentage: 0,
+      accuracyOnAttempted: 0,
       passed: false,
       topicBreakdown: [],
       weakTopics: [],
       missedQuestionIds: [],
+      unattemptedQuestionIds: [],
       results: [],
     };
   }
 
   let correctCount = 0;
+  let wrongCount = 0;
+  let unattemptedCount = 0;
   const topicStats = new Map();
   const missedQuestionIds = [];
+  const unattemptedQuestionIds = [];
   const results = [];
 
   for (const q of questions) {
-    const selected = answers[q.id];
-    const isCorrect =
-      selected !== undefined &&
-      selected !== null &&
-      String(selected) === String(q.correctOption);
+    const selected = answers?.[q.id];
+    const isUnattempted = selected === undefined || selected === null || selected === "";
+    const isCorrect = !isUnattempted && String(selected) === String(q.correctOption);
 
-    if (isCorrect) correctCount += 1;
-    else missedQuestionIds.push(q.id);
+    let marksAwarded = 0;
+    if (isUnattempted) {
+      unattemptedCount += 1;
+      unattemptedQuestionIds.push(q.id);
+      missedQuestionIds.push(q.id);
+      marksAwarded = 0;
+    } else if (isCorrect) {
+      correctCount += 1;
+      marksAwarded = positiveMarks;
+    } else {
+      wrongCount += 1;
+      missedQuestionIds.push(q.id);
+      marksAwarded = negativeMarks > 0 ? -negativeMarks : 0;
+    }
 
     const topic = q.topic || "General";
-    const prev = topicStats.get(topic) || { topic, total: 0, correct: 0 };
+    const prev = topicStats.get(topic) || {
+      topic,
+      total: 0,
+      correct: 0,
+      wrong: 0,
+      unattempted: 0,
+    };
     prev.total += 1;
     if (isCorrect) prev.correct += 1;
+    else if (isUnattempted) prev.unattempted += 1;
+    else prev.wrong += 1;
     topicStats.set(topic, prev);
 
     results.push({
       questionId: q.id,
+      prompt: q.prompt || "",
       topic,
       bloomLevel: q.bloomLevel || "Understand",
-      selectedOption: selected ?? null,
-      correctOption: q.correctOption,
+      selectedOption: isUnattempted ? null : Number(selected),
+      correctOption: Number(q.correctOption),
       isCorrect,
+      isUnattempted,
+      marksAwarded: round2(marksAwarded),
       explanation: q.explanation || "",
       citation: q.citation || "",
     });
   }
 
-  const percentage = Math.round((correctCount / questions.length) * 100);
+  const attemptedCount = correctCount + wrongCount;
+  const maxMarks = round2(questions.length * positiveMarks);
+  const negativeMarksDeducted = round2(wrongCount * negativeMarks);
+  const rawMarks = round2(correctCount * positiveMarks - negativeMarksDeducted);
+  const percentage =
+    maxMarks > 0 ? Math.max(0, Math.min(100, Math.round((rawMarks / maxMarks) * 100))) : 0;
+  const accuracyOnAttempted =
+    attemptedCount > 0 ? Math.round((correctCount / attemptedCount) * 100) : 0;
+
   const topicBreakdown = Array.from(topicStats.values()).map((entry) => ({
     ...entry,
-    accuracy: Math.round((entry.correct / entry.total) * 100),
+    accuracy: Math.round((entry.correct / Math.max(1, entry.total)) * 100),
   }));
   const weakTopics = topicBreakdown
     .filter((entry) => entry.accuracy < 70)
@@ -144,13 +196,96 @@ export function scoreQuizSubmission(questions = [], answers = {}) {
 
   return {
     totalQuestions: questions.length,
+    attemptedCount,
+    unattemptedCount,
     correctCount,
+    wrongCount,
+    rawMarks,
+    maxMarks,
+    negativeMarksDeducted,
     percentage,
+    accuracyOnAttempted,
     passed: percentage >= 70,
     topicBreakdown,
     weakTopics,
     missedQuestionIds,
+    unattemptedQuestionIds,
     results,
+  };
+}
+
+/**
+ * Deterministic, data-backed coaching fallback when LLM coaching is unavailable
+ * or running in trial/offline mode.
+ */
+export function buildLocalQuizCoaching({
+  graded,
+  markingScheme = {},
+  timeSpentSec = 0,
+  timedOut = false,
+}) {
+  const dos = [];
+  const donts = [];
+  const weakNames = (graded?.weakTopics || [])
+    .slice(0, 3)
+    .map((t) => `${t.topic} (${t.accuracy}%)`);
+
+  if (weakNames.length > 0) {
+    dos.push(`Prioritize revising ${weakNames.join(", ")} before reattempting this exam.`);
+    dos.push("Convert your missed questions into an FSRS flashcard deck and drill them within 24 hours.");
+  } else if ((graded?.percentage || 0) >= 85) {
+    dos.push("Move up to Analyze-level questions or tighten the per-question timer to build exam speed.");
+    dos.push("Reattempt this quiz in 3–5 days to lock in long-term retention.");
+  } else {
+    dos.push("Review every rationale for wrong and skipped items, then run a Missed-Only retake.");
+  }
+
+  if (timedOut) {
+    dos.push("Practice with Per-Question Timer mode (45–60s/question) so time doesn't run out on later items.");
+    donts.push("Don't spend over 2 minutes stuck on a single question — flag it, move on, and return at the end.");
+  } else if ((graded?.totalQuestions || 0) > 0 && timeSpentSec > 0) {
+    const avgSec = Math.round(timeSpentSec / graded.totalQuestions);
+    if (avgSec < 12 && (graded?.wrongCount || 0) > 0) {
+      donts.push(`Don't rush through stems (avg ${avgSec}s/Q) — slow down to read qualifiers and edge cases.`);
+    }
+  }
+
+  if (markingScheme?.negativeMarkingEnabled && (graded?.negativeMarksDeducted || 0) > 0) {
+    donts.push(
+      `Don't guess blindly under negative marking — ${graded.wrongCount} wrong answer(s) cost you -${graded.negativeMarksDeducted} marks.`
+    );
+    dos.push("Use the Clear/Skip button whenever you can't eliminate at least two distractors.");
+  } else if ((graded?.unattemptedCount || 0) > 0 && !markingScheme?.negativeMarkingEnabled) {
+    donts.push(
+      `Don't leave ${graded.unattemptedCount} question(s) blank when negative marking is OFF — always make an educated choice.`
+    );
+  }
+
+  if (donts.length === 0) {
+    donts.push("Don't skip reading rationales even on lucky guesses — verify the underlying mechanism.");
+  }
+
+  const pct = graded?.percentage || 0;
+  const summary =
+    pct >= 80
+      ? `Strong performance (${graded.rawMarks}/${graded.maxMarks} marks, ${graded.accuracyOnAttempted}% accuracy on attempted items).`
+      : pct >= 50
+      ? `Solid base (${graded.rawMarks}/${graded.maxMarks} marks), with clear gains available by fixing ${
+          weakNames[0] || "missed concepts"
+        }.`
+      : `Needs targeted review (${graded.rawMarks}/${graded.maxMarks} marks). Focus on core concepts before a timed retake.`;
+
+  const focusPlan =
+    weakNames.length > 0
+      ? `1) Study rationales for ${weakNames[0]} → 2) Drill remediation FSRS cards → 3) Reattempt missed questions.`
+      : "1) Review any flagged items → 2) Take a higher Bloom-level or stricter timed quiz.";
+
+  return {
+    summary,
+    dos: dos.slice(0, 4),
+    donts: donts.slice(0, 4),
+    focusPlan,
+    source: "rule_fallback",
   };
 }
 

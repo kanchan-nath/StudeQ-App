@@ -1,4 +1,5 @@
 import mongoose from "mongoose"
+import fs from "fs"
 import { asyncHandler } from "../utils/asyncHandler.js"
 import { ApiError, ApiResponse } from "../utils/Async.js"
 import defaultQuizService from "../services/quizService.js"
@@ -10,6 +11,15 @@ import { generateQuizSchema, submitQuizSchema } from "../validators/batch3.valid
 const assertObjectId = (id) => {
     if (!mongoose.Types.ObjectId.isValid(id)) {
         throw new ApiError(400, "Invalid quiz ID")
+    }
+}
+
+const safeUnlink = async (filePath) => {
+    if (!filePath) return
+    try {
+        await fs.promises.unlink(filePath)
+    } catch {
+        // non-fatal
     }
 }
 
@@ -30,19 +40,34 @@ export const createQuizzesController = ({
     })
 
     const generateQuiz = asyncHandler(async (req, res) => {
+        const uploadedFile = req.file || req.files?.file?.[0] || null
         const { data, error } = generateQuizSchema.safeParse(req.body)
         if (error) {
+            await safeUnlink(uploadedFile?.path)
             if (req.creditReceipt) {
-                await creditSvc.refund({ userId: req.user.id, receipt: req.creditReceipt, reason: "quiz_val_refund" })
+                await creditSvc.refund({
+                    userId: req.user.id,
+                    receipt: req.creditReceipt,
+                    reason: "quiz_val_refund",
+                })
             }
             throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
         }
         try {
-            const quiz = await quizSvc.generateQuiz({ userId: req.user.id, ...data })
+            const quiz = await quizSvc.generateQuiz({
+                userId: req.user.id,
+                ...data,
+                file: uploadedFile,
+            })
             return res.status(201).json(new ApiResponse(201, quiz, "Adaptive quiz generated"))
         } catch (err) {
+            await safeUnlink(uploadedFile?.path)
             if (req.creditReceipt) {
-                await creditSvc.refund({ userId: req.user.id, receipt: req.creditReceipt, reason: "quiz_ai_refund" })
+                await creditSvc.refund({
+                    userId: req.user.id,
+                    receipt: req.creditReceipt,
+                    reason: "quiz_ai_refund",
+                })
             }
             throw err
         }
@@ -59,6 +84,9 @@ export const createQuizzesController = ({
             id: req.params.id,
             userId: req.user.id,
             answers: data.answers,
+            timeSpentSec: data.timeSpentSec,
+            timedOut: data.timedOut,
+            mode: data.mode,
         })
 
         try {
@@ -67,7 +95,25 @@ export const createQuizzesController = ({
             logger.error("Quiz XP failed:", err.message)
         }
 
-        return res.status(200).json(new ApiResponse(200, result, "Quiz scored with diagnostics"))
+        return res.status(200).json(new ApiResponse(200, result, "Quiz scored with AI diagnostics"))
+    })
+
+    const resetQuiz = asyncHandler(async (req, res) => {
+        assertObjectId(req.params.id)
+        const updated = await quizSvc.resetQuizAttempts({
+            id: req.params.id,
+            userId: req.user.id,
+        })
+        return res.status(200).json(new ApiResponse(200, updated, "Quiz reset to unattempted"))
+    })
+
+    const deleteQuiz = asyncHandler(async (req, res) => {
+        assertObjectId(req.params.id)
+        await quizSvc.deleteQuiz({
+            id: req.params.id,
+            userId: req.user.id,
+        })
+        return res.status(200).json(new ApiResponse(200, {}, "Quiz deleted"))
     })
 
     const remediateMissed = asyncHandler(async (req, res) => {
@@ -79,8 +125,24 @@ export const createQuizzesController = ({
         return res.status(201).json(new ApiResponse(201, deck, "Remediation flashcard deck created"))
     })
 
-    return { listQuizzes, getQuiz, generateQuiz, submitQuiz, remediateMissed }
+    return {
+        listQuizzes,
+        getQuiz,
+        generateQuiz,
+        submitQuiz,
+        resetQuiz,
+        deleteQuiz,
+        remediateMissed,
+    }
 }
 
 const defaultCtrl = createQuizzesController()
-export const { listQuizzes, getQuiz, generateQuiz, submitQuiz, remediateMissed } = defaultCtrl
+export const {
+    listQuizzes,
+    getQuiz,
+    generateQuiz,
+    submitQuiz,
+    resetQuiz,
+    deleteQuiz,
+    remediateMissed,
+} = defaultCtrl

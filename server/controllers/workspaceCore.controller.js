@@ -1,5 +1,6 @@
 import crypto from "crypto"
 import fs from "fs"
+import { z } from "zod"
 import { asyncHandler } from "../utils/asyncHandler.js"
 import { ApiError, ApiResponse } from "../utils/Async.js"
 import {
@@ -12,7 +13,9 @@ import { userRepository } from "../repositories/batch1.repository.js"
 import {
     synthesisJobRepository,
     notificationRepository,
+    pushSubscriptionRepository,
 } from "../repositories/pdfSynthesis.repository.js"
+import { getPublicVapidKey, isPushConfigured } from "../adapters/notifications/webPush.js"
 import defaultDashboardService from "../services/dashboardService.js"
 import defaultSynthesisService from "../services/synthesisService.js"
 import defaultCreditService from "../services/creditService.js"
@@ -56,8 +59,20 @@ export const createWorkspaceCoreController = ({
     cache = defaultRedisAdapter,
     jobRepo = synthesisJobRepository,
     notifRepo = notificationRepository,
+    pushSubRepo = pushSubscriptionRepository,
     enqueuePdfJob = enqueuePdfSynthesisJob,
 } = {}) => {
+    const pushSubscribeSchema = z.object({
+        endpoint: z.string().url("Valid push endpoint URL is required"),
+        keys: z.object({
+            p256dh: z.string().min(10, "Valid p256dh key is required"),
+            auth: z.string().min(6, "Valid auth key is required"),
+        }),
+    })
+
+    const pushUnsubscribeSchema = z.object({
+        endpoint: z.string().url("Valid push endpoint URL is required"),
+    })
     const saveOnboarding = asyncHandler(async (req, res) => {
         const { data, error } = onboardingSchema.safeParse(req.body)
         if (error) {
@@ -405,6 +420,62 @@ export const createWorkspaceCoreController = ({
             .json(new ApiResponse(200, { modifiedCount }, "All notifications marked as read"))
     })
 
+    const deleteNotification = asyncHandler(async (req, res) => {
+        const id = String(req.params?.id || "").trim()
+        const deleted = await notifRepo.deleteOne(id, req.user.id)
+        if (!deleted) {
+            throw new ApiError(404, "Notification not found")
+        }
+        return res
+            .status(200)
+            .json(new ApiResponse(200, {}, "Notification deleted"))
+    })
+
+    const clearNotifications = asyncHandler(async (req, res) => {
+        const deletedCount = await notifRepo.clearAll(req.user.id)
+        return res
+            .status(200)
+            .json(new ApiResponse(200, { deletedCount }, "Notifications cleared"))
+    })
+
+    const getPushVapidKey = asyncHandler(async (_req, res) => {
+        const publicKey = getPublicVapidKey()
+        return res.status(200).json(
+            new ApiResponse(
+                200,
+                { configured: isPushConfigured(), publicKey },
+                "Push configuration fetched"
+            )
+        )
+    })
+
+    const subscribePush = asyncHandler(async (req, res) => {
+        const { data, error } = pushSubscribeSchema.safeParse(req.body)
+        if (error) {
+            throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
+        }
+        const saved = await pushSubRepo.upsertForUser({
+            userId: req.user.id,
+            endpoint: data.endpoint,
+            keys: data.keys,
+            userAgent: req.headers?.["user-agent"] || "",
+        })
+        return res
+            .status(201)
+            .json(new ApiResponse(201, { subscribed: true, endpoint: saved?.endpoint || data.endpoint }, "Push subscription saved"))
+    })
+
+    const unsubscribePush = asyncHandler(async (req, res) => {
+        const { data, error } = pushUnsubscribeSchema.safeParse(req.body)
+        if (error) {
+            throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
+        }
+        const deletedCount = await pushSubRepo.deleteByEndpoint(data.endpoint, req.user.id)
+        return res
+            .status(200)
+            .json(new ApiResponse(200, { removed: deletedCount > 0 }, "Push subscription removed"))
+    })
+
     return {
         saveOnboarding,
         listCourses,
@@ -417,6 +488,11 @@ export const createWorkspaceCoreController = ({
         listNotifications,
         markNotificationRead,
         markAllNotificationsRead,
+        deleteNotification,
+        clearNotifications,
+        getPushVapidKey,
+        subscribePush,
+        unsubscribePush,
     }
 }
 
@@ -433,4 +509,9 @@ export const {
     listNotifications,
     markNotificationRead,
     markAllNotificationsRead,
+    deleteNotification,
+    clearNotifications,
+    getPushVapidKey,
+    subscribePush,
+    unsubscribePush,
 } = defaultCtrl
