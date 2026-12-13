@@ -28,6 +28,8 @@ const server = http.createServer(app)
 const userSocketMap = new Map() //Need to improve more using redis
 
 const io = initSocket(server)
+app.set("io", io)
+app.set("userSocketMap", userSocketMap)
 aiQueueEvents(userSocketMap, io)
 
 io.use((socket, next) => {
