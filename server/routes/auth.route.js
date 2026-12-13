@@ -9,6 +9,9 @@ import {
     refreshSession,
     logout,
     getMe,
+    updateProfile,
+    changePassword,
+    exportUserData,
 } from "../controllers/auth.controller.js"
 import { verifyJWT } from "../middlewares/auth.middleware.js"
 import { authLimiter } from "../middlewares/rateLimiter.middleware.js"
@@ -26,5 +29,8 @@ router.route("/refresh-token").post(refreshSession)
 router.route("/logout").post(authLimiter, verifyJWT, logout)
 router.route("/me").get(verifyJWT, getMe)
 router.route("/userinfo").get(verifyJWT, getMe)
+router.route("/profile").patch(verifyJWT, updateProfile)
+router.route("/change-password").post(verifyJWT, changePassword)
+router.route("/export-data").get(verifyJWT, exportUserData)
 
 export default router
