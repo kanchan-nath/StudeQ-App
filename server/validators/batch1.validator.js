@@ -29,10 +29,17 @@ export const courseCreateSchema = z.object({
 
 export const captureSynthesizeSchema = z.object({
     sourceType: z.enum(["PDF", "Photo OCR", "YouTube", "Audio Rec", "Paste", "Topic"]).default("Topic"),
-    title: z.string().trim().max(140).optional(),
-    rawText: z.string().trim().max(80000).optional(),
-    sourceUrl: z.string().trim().url().optional(),
+    title: z.string().trim().max(300).optional(),
+    rawText: z.string().max(120000).optional(),
+    sourceUrl: z
+        .string()
+        .trim()
+        .max(2048)
+        .optional()
+        .transform((v) => (v ? v : undefined)),
     course: z.string().trim().max(80).default("General"),
+    depth: z.enum(["overview", "standard", "exam-deep"]).optional(),
+    focusNotes: z.string().trim().max(1000).optional(),
 })
 
 export const searchQuerySchema = z.object({

@@ -9,10 +9,16 @@ import { initSocket } from "./lib/socket.js"
 import { aiQueueEvents, closeAIQueueEvents } from "./services/queueEvents.js"
 import { startAIWorker, stopAIWorker } from "./services/worker.js"
 import { startPaymentWorker, stopPaymentWorker } from "./services/paymentWorker.js"
+import {
+    startPdfSynthesisWorker,
+    stopPdfSynthesisWorker,
+    shouldStartEmbeddedWorkers,
+} from "./worker/pdfSynthesis.worker.js"
 import { registerSocketHandlers } from "./services/socketHandler.js"
 import logger from "./logger/index.js"
 import { shutdownRedis } from "./lib/redisClient.js"
 import { closeAIResponseQueue } from "./services/queue.js"
+import { closePdfSynthesisQueue } from "./queue/pdfSynthesis.queue.js"
 import { disconnectPrisma } from "./lib/prisma.js"
 import cookie from "cookie"
 
@@ -85,10 +91,21 @@ if (!preferredPort) {
 }
 
 let httpServer
+let embeddedWorkersStarted = false
+
+const startEmbeddedWorkersOnce = () => {
+    if (embeddedWorkersStarted || !shouldStartEmbeddedWorkers()) return
+    embeddedWorkersStarted = true
+    startAIWorker()
+    startPaymentWorker()
+    startPdfSynthesisWorker({ userSocketMap, io })
+}
+
 const connectMongoWithRetry = async () => {
     try {
         await connectDB()
         console.log("[BOOT] MongoDB connected")
+        startEmbeddedWorkersOnce()
     } catch (error) {
         logger.error("MONGO db connection failed (retrying in 30s):", error.message)
         const timer = setTimeout(connectMongoWithRetry, 30000)
@@ -98,10 +115,6 @@ const connectMongoWithRetry = async () => {
 
 httpServer = server.listen(preferredPort, "0.0.0.0", () => {
     console.log(`Server is running at ${preferredPort}`)
-    if (process.env.RUN_EMBEDDED_WORKER === "true") {
-        startAIWorker()
-        startPaymentWorker()
-    }
     connectMongoWithRetry()
 })
 
@@ -116,9 +129,11 @@ const shutdown = async (signal) => {
     io.close(() => logger.info(`Socket.io closed`))
     await stopAIWorker()
     await stopPaymentWorker()
+    await stopPdfSynthesisWorker()
     await closeAIQueueEvents()
     await shutdownRedis()
     await closeAIResponseQueue()
+    await closePdfSynthesisQueue()
     await disconnectPrisma()
     httpServer?.close(() => {
         logger.info("HTTP server closed")

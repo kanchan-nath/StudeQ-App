@@ -5,8 +5,8 @@ import logger from "../../logger/index.js"
 import defaultRedisAdapter from "../cache/redisAdapter.js"
 
 const FREE_GROQ_MODELS = [
-    process.env.GROQ_PRIMARY_MODEL || "llama-3.3-70b-versatile",
-    process.env.GROQ_FALLBACK_MODEL || "llama-3.1-8b-instant",
+    process.env.GROQ_PRIMARY_MODEL || "openai/gpt-oss-120b",
+    process.env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-20b",
 ]
 
 const defaultClientFactory = (apiKey) =>
@@ -96,12 +96,19 @@ export const createLlmRouter = ({
                 try {
                     const client = getClient(apiKey)
                     const started = Date.now()
-                    const completion = await client.chat.completions.create({
+                    const isGptOss = model.startsWith("openai/gpt-oss-")
+                    const requestPayload = {
                         model,
                         messages,
                         temperature,
-                        max_tokens: maxTokens,
-                    })
+                        ...(isGptOss
+                            ? {
+                                  max_completion_tokens: Math.max(maxTokens, 4096),
+                                  reasoning_effort: "low",
+                              }
+                            : { max_tokens: maxTokens }),
+                    }
+                    const completion = await client.chat.completions.create(requestPayload)
 
                     const rawText = completion?.choices?.[0]?.message?.content || ""
                     const data = expectJson ? extractJSON(rawText) : rawText
@@ -117,7 +124,10 @@ export const createLlmRouter = ({
                     const status = Number(err?.status || err?.statusCode || 500)
                     errors.push(`key[${keyIdx}]/${model}:${status}:${err.message}`)
 
-                    if (status === 429) {
+                    if (status === 404) {
+                        logger.warn(`LLM model unavailable (${model}), falling back to next model`)
+                        break
+                    } else if (status === 429) {
                         await markKeyCooldown(keyIdx, 60)
                     } else if (status === 401 || status === 403) {
                         await markKeyCooldown(keyIdx, 3600)

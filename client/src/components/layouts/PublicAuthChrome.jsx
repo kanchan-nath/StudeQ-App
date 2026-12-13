@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X, ShieldCheck, CheckCircle2, ArrowRight, Sparkles } from "lucide-react";
-
-const LANDING_URL = (import.meta.env.VITE_LANDING_URL || "https://studeq.onrender.com").replace(/\/+$/, "");
+import { LANDING_URL } from "../../lib/siteUrls.js";
 
 const SHOWCASE_TILES = [
   {

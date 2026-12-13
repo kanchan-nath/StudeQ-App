@@ -21,9 +21,27 @@ import {
   normalizeDoi,
 } from "../lib/workspaceApi.js";
 import { apiFetch } from "../lib/api.js";
+import { connectSocket, getSocket } from "../lib/socket.js";
 import { scoreQuizSubmission, generateExamDayPlan } from "../lib/workspaceEngine.js";
 
 const DEFAULT_FOCUS_SECONDS = 25 * 60;
+const ACTIVE_PDF_JOB_STORAGE_KEY = "studeq_active_pdf_job";
+
+const sendBrowserNotification = (title, body, onClickUrl = null) => {
+  if (typeof window === "undefined" || typeof Notification === "undefined") return;
+  if (Notification.permission !== "granted") return;
+  try {
+    const n = new Notification(title, { body });
+    if (onClickUrl) {
+      n.onclick = () => {
+        window.focus();
+        window.location.assign(onClickUrl);
+      };
+    }
+  } catch {
+    // non-fatal browser notification error
+  }
+};
 
 export default function WorkspaceProvider({ children, initialStore = null }) {
   const userCtx = useUser();
@@ -38,11 +56,18 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   const [captureOpen, setCaptureOpen] = useState(false);
   const [paywallState, setPaywallState] = useState({ open: false, reason: "" });
   const [synthesisJob, setSynthesisJob] = useState(null);
+  const [synthesisToast, setSynthesisToast] = useState(null);
+  const [notifications, setNotifications] = useState([]);
   const [errorState, setErrorState] = useState(null);
   const [timerSeconds, setTimerSeconds] = useState(DEFAULT_FOCUS_SECONDS);
   const [timerRunning, setTimerRunning] = useState(false);
   const [lastQuizResult, setLastQuizResult] = useState(null);
   const synthesisTimerRef = useRef(null);
+  const synthesisJobRef = useRef(null);
+
+  useEffect(() => {
+    synthesisJobRef.current = synthesisJob;
+  }, [synthesisJob]);
 
   const refreshWorkspace = useCallback(async () => {
     if (initialStore) return;
@@ -126,6 +151,308 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     };
   }, []);
 
+  const requestBrowserNotifications = useCallback(async () => {
+    if (typeof window === "undefined" || typeof Notification === "undefined") return "unsupported";
+    if (Notification.permission === "default") {
+      try {
+        return await Notification.requestPermission();
+      } catch {
+        return "denied";
+      }
+    }
+    return Notification.permission;
+  }, []);
+
+  const dismissSynthesisToast = useCallback(() => setSynthesisToast(null), []);
+
+  const fetchNotifications = useCallback(async () => {
+    if (initialStore || !user || user.isTrial) return;
+    try {
+      const res = await apiFetch("/api/notifications", { method: "GET" });
+      if (!res?.ok) return;
+      const payload = typeof res.json === "function" ? await res.json().catch(() => null) : res;
+      const list = Array.isArray(payload?.data?.notifications) ? payload.data.notifications : [];
+      setNotifications(list);
+    } catch {
+      // non-fatal notifications hydration
+    }
+  }, [user, initialStore]);
+
+  const markNotificationRead = useCallback(
+    async (id) => {
+      setNotifications((prev) =>
+        prev.map((n) => (String(n._id || n.id) === String(id) ? { ...n, read: true } : n))
+      );
+      if (initialStore || !user || user.isTrial) return;
+      try {
+        await apiFetch(`/api/notifications/${id}/read`, { method: "PATCH" });
+      } catch {
+        // non-fatal
+      }
+    },
+    [user, initialStore]
+  );
+
+  const markAllNotificationsRead = useCallback(async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    if (initialStore || !user || user.isTrial) return;
+    try {
+      await apiFetch("/api/notifications/read-all", { method: "PATCH" });
+    } catch {
+      // non-fatal
+    }
+  }, [user, initialStore]);
+
+  const visibleNotifications = useMemo(
+    () => (initialStore || !user || user.isTrial ? [] : notifications),
+    [initialStore, user, notifications]
+  );
+
+  const unreadNotificationsCount = useMemo(
+    () => visibleNotifications.filter((n) => !n.read).length,
+    [visibleNotifications]
+  );
+
+  const handlePdfJobCompleted = useCallback((payload = {}) => {
+    try {
+      sessionStorage.removeItem(ACTIVE_PDF_JOB_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    const rawNote = payload.note;
+    const normalized = rawNote ? normalizeNote(rawNote) : null;
+    const noteId = payload.noteId || normalized?.id || null;
+    const sourceLabel = payload.sourceType || synthesisJobRef.current?.sourceType || "PDF";
+    const noteTitle =
+      normalized?.title || payload.title || synthesisJobRef.current?.title || `${sourceLabel} Study Guide`;
+
+    if (normalized) {
+      setStore((prev) => ({
+        ...prev,
+        xp: prev.xp + 30,
+        quota: {
+          ...prev.quota,
+          quizzesUsed: prev.quota.quizzesUsed + 1,
+        },
+        notes: [normalized, ...prev.notes.filter((n) => n.id !== normalized.id)],
+      }));
+    }
+
+    const wasBackground = Boolean(synthesisJobRef.current?.background);
+    setSynthesisJob(null);
+    setSynthesisToast({
+      type: "completed",
+      title: `Study Suite Ready: ${noteTitle}`,
+      message: payload.stats?.ocrTruncated
+        ? `Synthesized Cornell Notes & Mind Map (OCR processed first ${payload.stats.ocrPagesProcessed} of ${payload.stats.numPages} scanned pages).`
+        : `Your ${sourceLabel} has been synthesized into Cornell Notes and a Mind Map.`,
+      noteId,
+    });
+
+    if (wasBackground || (typeof document !== "undefined" && document.hidden)) {
+      sendBrowserNotification(
+        `StudeQ: ${noteTitle} Ready`,
+        `Your ${sourceLabel} study suite is synthesized and ready to review.`,
+        noteId ? `/notes/${noteId}` : "/notes"
+      );
+    }
+  }, []);
+
+  const handlePdfJobFailed = useCallback((payload = {}) => {
+    try {
+      sessionStorage.removeItem(ACTIVE_PDF_JOB_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    const sourceLabel = payload.sourceType || synthesisJobRef.current?.sourceType || "PDF";
+    const message = payload.message || payload.errorMessage || `${sourceLabel} synthesis failed.`;
+    const title = payload.title || synthesisJobRef.current?.title || `${sourceLabel} Module`;
+    const wasBackground = Boolean(synthesisJobRef.current?.background);
+
+    setSynthesisJob(null);
+    setErrorState({
+      code: payload.errorCode || "SYNTHESIS_ERROR",
+      title: `${sourceLabel} Synthesis Failed`,
+      message,
+    });
+    setSynthesisToast({
+      type: "failed",
+      title: `${sourceLabel} Synthesis Failed: ${title}`,
+      message,
+      noteId: null,
+    });
+
+    if (wasBackground || (typeof document !== "undefined" && document.hidden)) {
+      sendBrowserNotification(`StudeQ: ${title} Failed`, message, "/notes");
+    }
+  }, []);
+
+  // Hydrate persisted notifications & recover any active queued synthesis job after refresh/reopen
+  useEffect(() => {
+    if (initialStore || !user || user.isTrial) {
+      return undefined;
+    }
+
+    let active = true;
+    apiFetch("/api/notifications", { method: "GET" })
+      .then(async (res) => {
+        if (!active || !res?.ok) return;
+        const payload = typeof res.json === "function" ? await res.json().catch(() => null) : res;
+        const list = Array.isArray(payload?.data?.notifications) ? payload.data.notifications : [];
+        if (active) setNotifications(list);
+      })
+      .catch(() => {});
+
+    let savedJobId;
+    try {
+      savedJobId = sessionStorage.getItem(ACTIVE_PDF_JOB_STORAGE_KEY);
+    } catch {
+      savedJobId = null;
+    }
+
+    if (savedJobId) {
+      apiFetch(`/api/capture/jobs/${savedJobId}`, { method: "GET" })
+        .then(async (res) => {
+          if (!active || !res?.ok) return;
+          const payload = typeof res.json === "function" ? await res.json().catch(() => null) : res;
+          const job = payload?.data;
+          if (!job) return;
+          if (job.status === "queued" || job.status === "processing") {
+            setSynthesisJob({
+              jobId: job.jobId,
+              title: job.title,
+              sourceType: job.sourceType || "PDF",
+              course: job.course,
+              stage: job.stage || "queued",
+              progress: Number(job.progress || 5),
+              stageMeta: job.stageMeta || `Processing ${job.sourceType || "PDF"} in background`,
+              background: true,
+            });
+          } else {
+            try {
+              sessionStorage.removeItem(ACTIVE_PDF_JOB_STORAGE_KEY);
+            } catch {
+              // ignore
+            }
+          }
+        })
+        .catch(() => {});
+    }
+
+    try {
+      connectSocket();
+    } catch {
+      // non-fatal socket init in isolated test environments
+    }
+    const socket = getSocket();
+    if (!socket) return () => { active = false; };
+
+    const onProgress = (payload = {}) => {
+      setSynthesisJob((prev) => {
+        if (prev && prev.jobId && payload.jobId && prev.jobId !== payload.jobId) return prev;
+        const nextSource = payload.sourceType || prev?.sourceType || "PDF";
+        return {
+          ...(prev || { background: false }),
+          jobId: payload.jobId || prev?.jobId,
+          title: payload.title || prev?.title || `${nextSource} Study Guide`,
+          sourceType: nextSource,
+          course: payload.course || prev?.course || "General",
+          stage: payload.stage || prev?.stage || "processing",
+          progress: Number(payload.progress ?? prev?.progress ?? 15),
+          stageMeta: payload.stageMeta || prev?.stageMeta || `Processing ${nextSource}...`,
+        };
+      });
+    };
+
+    const onCompleted = (payload = {}) => {
+      handlePdfJobCompleted(payload);
+    };
+
+    const onFailed = (payload = {}) => {
+      handlePdfJobFailed(payload);
+    };
+
+    const onNotification = (notif) => {
+      if (!notif) return;
+      setNotifications((prev) => [
+        notif,
+        ...prev.filter((n) => String(n._id || n.id) !== String(notif._id || notif.id)),
+      ]);
+    };
+
+    socket.on("synthesis:progress", onProgress);
+    socket.on("synthesis:completed", onCompleted);
+    socket.on("synthesis:failed", onFailed);
+    socket.on("notification:new", onNotification);
+
+    return () => {
+      active = false;
+      socket.off("synthesis:progress", onProgress);
+      socket.off("synthesis:completed", onCompleted);
+      socket.off("synthesis:failed", onFailed);
+      socket.off("notification:new", onNotification);
+    };
+  }, [user?.id, user?.isTrial, initialStore, fetchNotifications, handlePdfJobCompleted, handlePdfJobFailed]);
+
+  // Polling safety net while a queued PDF job is active (covers socket reconnects / tab sleep)
+  useEffect(() => {
+    const activeJobId = synthesisJob?.jobId;
+    if (!activeJobId || initialStore || !user || user.isTrial) return undefined;
+
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const res = await apiFetch(`/api/capture/jobs/${activeJobId}`, { method: "GET" });
+        if (cancelled || !res?.ok) return;
+        const payload = typeof res.json === "function" ? await res.json().catch(() => null) : res;
+        const job = payload?.data;
+        if (!job) return;
+        if (job.status === "completed") {
+          await refreshWorkspace();
+          await fetchNotifications();
+          handlePdfJobCompleted({
+            jobId: job.jobId,
+            noteId: job.noteId,
+            title: job.title,
+            stats: {
+              numPages: job.numPages,
+              ocrApplied: job.ocrApplied,
+              ocrPagesProcessed: job.ocrPagesProcessed,
+              ocrTruncated: job.ocrTruncated,
+            },
+          });
+        } else if (job.status === "failed") {
+          await fetchNotifications();
+          handlePdfJobFailed({
+            jobId: job.jobId,
+            title: job.title,
+            errorCode: job.errorCode,
+            message: job.errorMessage,
+          });
+        } else {
+          setSynthesisJob((prev) =>
+            prev && prev.jobId === activeJobId
+              ? {
+                  ...prev,
+                  stage: job.stage || prev.stage,
+                  progress: Number(job.progress ?? prev.progress),
+                  stageMeta: job.stageMeta || prev.stageMeta,
+                }
+              : prev
+          );
+        }
+      } catch {
+        // non-fatal poll hiccup
+      }
+    };
+
+    const id = setInterval(poll, 2500);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [synthesisJob?.jobId, initialStore, user, refreshWorkspace, fetchNotifications, handlePdfJobCompleted, handlePdfJobFailed]);
+
   const totalDueCards = useMemo(() => {
     return (store.decks || []).reduce((sum, deck) => sum + Number(deck.dueCount || 0), 0);
   }, [store.decks]);
@@ -147,7 +474,17 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
 
   // --- Section 1: Dashboard & Universal Capture ---
   const synthesizeMaterial = useCallback(
-    async ({ sourceType = "PDF", title = "", rawText = "", file = null, course = "All Courses" }) => {
+    async ({
+      sourceType = "PDF",
+      title = "",
+      rawText = "",
+      file = null,
+      files = null,
+      sourceUrl = "",
+      depth = "standard",
+      focusNotes = "",
+      course = "All Courses",
+    }) => {
       const targetCourse = resolveCourse(course);
       if (
         store.isTrialMode &&
@@ -161,7 +498,11 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         return { blockedByQuota: true };
       }
 
-      const fileTitle = file?.name ? file.name.replace(/\.pdf$/i, "").trim() : "";
+      const fileList = Array.isArray(files) && files.length > 0 ? files : file ? [file] : [];
+      const firstFile = fileList[0] || null;
+      const fileTitle = firstFile?.name
+        ? firstFile.name.replace(/\.(pdf|png|jpe?g|webp|mp3|wav|m4a|mp4|webm|ogg|flac)$/i, "").trim()
+        : "";
       const cleanTitle =
         title.trim() ||
         fileTitle ||
@@ -171,8 +512,9 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         title: cleanTitle,
         sourceType,
         course: targetCourse,
-        stage: 1,
-        progress: 28,
+        stage: "queued",
+        progress: 12,
+        stageMeta: `Starting ${sourceType} synthesis...`,
         background: false,
       });
 
@@ -208,9 +550,13 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       };
 
       let requestOptions;
-      if (file) {
+      if (fileList.length > 0) {
         const fd = new FormData();
-        fd.append("file", file);
+        if (sourceType === "Photo OCR") {
+          fileList.forEach((f) => fd.append("files", f));
+        } else {
+          fd.append("file", fileList[0]);
+        }
         fd.append("title", cleanTitle);
         fd.append("sourceType", sourceType);
         fd.append("course", targetCourse);
@@ -222,7 +568,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
           body: JSON.stringify({
             title: cleanTitle,
             sourceType,
-            rawText: rawText.trim() || cleanTitle,
+            rawText: rawText.trim() || (sourceType === "Topic" ? cleanTitle : undefined),
+            sourceUrl: sourceUrl?.trim() || undefined,
+            depth: sourceType === "Topic" ? depth : undefined,
+            focusNotes: sourceType === "Topic" && focusNotes?.trim() ? focusNotes.trim() : undefined,
             course: targetCourse,
           }),
         };
@@ -245,6 +594,27 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         setSynthesisJob(null);
         setErrorState({ code: res.status || "ERROR", title: "Synthesis Failed", message: res.message });
         return { error: res.message };
+      }
+
+      // Dedicated BullMQ Queued Pipelines (PDF, Photo OCR, YouTube, Audio Rec -> 202 Accepted)
+      if (res.fromServer && res.data?.status === "queued" && res.data?.jobId) {
+        const queuedSource = res.data.sourceType || sourceType;
+        try {
+          sessionStorage.setItem(ACTIVE_PDF_JOB_STORAGE_KEY, res.data.jobId);
+        } catch {
+          // ignore storage quota errors
+        }
+        setSynthesisJob({
+          jobId: res.data.jobId,
+          title: res.data.title || cleanTitle,
+          sourceType: queuedSource,
+          course: res.data.course || targetCourse,
+          stage: "queued",
+          progress: 8,
+          stageMeta: `Queued for ${queuedSource} synthesis pipeline`,
+          background: false,
+        });
+        return { queued: true, jobId: res.data.jobId };
       }
 
       const normalized = res.fromServer
@@ -1151,6 +1521,13 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     setPaywallState,
     synthesisJob,
     setSynthesisJob,
+    synthesisToast,
+    dismissSynthesisToast,
+    notifications: visibleNotifications,
+    unreadNotificationsCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+    requestBrowserNotifications,
     errorState,
     triggerSimulatedError,
     clearSimulatedError,

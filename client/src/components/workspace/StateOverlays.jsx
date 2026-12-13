@@ -22,6 +22,12 @@ import {
 import useWorkspace from "../../ContextApi/useWorkspace.js";
 import { filterUnifiedSearch, calculatePlanCheckout } from "../../lib/workspaceEngine.js";
 import PdfDropzone from "./PdfDropzone.jsx";
+import PhotoOcrCaptureInput from "./capture/PhotoOcrCaptureInput.jsx";
+import YouTubeCaptureInput from "./capture/YouTubeCaptureInput.jsx";
+import { extractYouTubeId } from "../../lib/youtubeUrlUtils.js";
+import AudioRecCaptureInput from "./capture/AudioRecCaptureInput.jsx";
+import PasteCaptureInput from "./capture/PasteCaptureInput.jsx";
+import TopicCaptureInput from "./capture/TopicCaptureInput.jsx";
 import { stripPdfExtension, validatePdfFile } from "../../lib/pdfFileUtils.js";
 
 const FORMAT_CHIPS = [
@@ -51,7 +57,13 @@ export function CaptureCommandModal() {
   const [title, setTitle] = useState("");
   const [rawText, setRawText] = useState("");
   const [pdfFile, setPdfFile] = useState(null);
-  const [pdfError, setPdfError] = useState("");
+  const [photoFiles, setPhotoFiles] = useState([]);
+  const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [audioFile, setAudioFile] = useState(null);
+  const [topicText, setTopicText] = useState("");
+  const [topicDepth, setTopicDepth] = useState("standard");
+  const [topicFocus, setTopicFocus] = useState("");
+  const [captureError, setCaptureError] = useState("");
   const [query, setQuery] = useState("");
 
   const searchResults = useMemo(
@@ -61,43 +73,88 @@ export function CaptureCommandModal() {
 
   if (!captureOpen) return null;
 
-  const isPdfMode = sourceType === "PDF";
-
   const handleSelectPdf = (picked) => {
     const check = validatePdfFile(picked);
     if (!check.valid) {
-      setPdfError(check.error);
+      setCaptureError(check.error);
       return;
     }
-    setPdfError("");
+    setCaptureError("");
     setPdfFile(picked);
     if (!title.trim()) {
       setTitle(stripPdfExtension(picked.name));
     }
   };
 
+  const resetCaptureFields = () => {
+    setTitle("");
+    setRawText("");
+    setPdfFile(null);
+    setPhotoFiles([]);
+    setYoutubeUrl("");
+    setAudioFile(null);
+    setTopicText("");
+    setTopicFocus("");
+    setCaptureError("");
+  };
+
   const handleSynthesize = async (e) => {
     e.preventDefault();
-    if (isPdfMode) {
+    setCaptureError("");
+
+    let payload = { sourceType, title, course: activeCourse };
+
+    if (sourceType === "PDF") {
       const check = validatePdfFile(pdfFile);
       if (!check.valid) {
-        setPdfError(check.error);
+        setCaptureError(check.error);
         return;
       }
+      payload = { ...payload, file: pdfFile };
+    } else if (sourceType === "Photo OCR") {
+      if (photoFiles.length === 0) {
+        setCaptureError("Please upload at least one photo (up to 5 photos).");
+        return;
+      }
+      payload = { ...payload, files: photoFiles };
+    } else if (sourceType === "YouTube") {
+      if (!extractYouTubeId(youtubeUrl)) {
+        setCaptureError("Please enter a valid YouTube video URL.");
+        return;
+      }
+      payload = { ...payload, sourceUrl: youtubeUrl.trim() };
+    } else if (sourceType === "Audio Rec") {
+      if (!audioFile) {
+        setCaptureError("Please record audio or upload an audio file.");
+        return;
+      }
+      payload = { ...payload, file: audioFile };
+    } else if (sourceType === "Paste") {
+      if (rawText.trim().length < 20) {
+        setCaptureError("Please paste at least 20 characters of study material.");
+        return;
+      }
+      payload = { ...payload, rawText };
+    } else if (sourceType === "Topic") {
+      if (topicText.trim().length < 3) {
+        setCaptureError("Please enter a topic (at least 3 characters).");
+        return;
+      }
+      payload = {
+        ...payload,
+        title: title.trim() || topicText.trim(),
+        rawText: topicText.trim(),
+        depth: topicDepth,
+        focusNotes: topicFocus.trim(),
+      };
     }
-    setPdfError("");
+
     setCaptureOpen(false);
-    const out = await synthesizeMaterial({
-      sourceType,
-      title,
-      rawText: isPdfMode ? "" : rawText,
-      file: isPdfMode ? pdfFile : null,
-      course: activeCourse,
-    });
-    if (out?.id) {
-      setTitle("");
-      setRawText("");
-      setPdfFile(null);
+    const out = await synthesizeMaterial(payload);
+    if (out?.queued) {
+      resetCaptureFields();
+    } else if (out?.id) {
+      resetCaptureFields();
       navigate(`/notes/${out.id}`);
     }
   };
@@ -146,7 +203,7 @@ export function CaptureCommandModal() {
         </div>
 
         {mode === "capture" ? (
-          <form onSubmit={handleSynthesize} className="p-5 space-y-4">
+          <form onSubmit={handleSynthesize} className="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
             <div className="flex flex-wrap gap-2">
               {FORMAT_CHIPS.map(({ id, label, icon: Icon }) => (
                 <button
@@ -154,7 +211,7 @@ export function CaptureCommandModal() {
                   type="button"
                   onClick={() => {
                     setSourceType(id);
-                    setPdfError("");
+                    setCaptureError("");
                   }}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                     sourceType === id
@@ -167,37 +224,94 @@ export function CaptureCommandModal() {
                 </button>
               ))}
             </div>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={`Title for ${sourceType} module (e.g., E1 vs E2 Elimination)...`}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm text-[#1c1926] focus:outline-none focus:border-[#7c3aed]"
-            />
-            {isPdfMode ? (
-              <PdfDropzone
-                inputId="capture-modal-pdf-input"
-                file={pdfFile}
-                error={pdfError}
-                onFileSelect={handleSelectPdf}
-                onFileRemove={() => {
-                  setPdfFile(null);
-                  setPdfError("");
-                }}
-              />
-            ) : (
-              <textarea
-                rows={4}
-                value={rawText}
-                onChange={(e) => setRawText(e.target.value)}
-                placeholder="Paste lecture transcript, textbook excerpts, YouTube URL, or prompt..."
+
+            {sourceType !== "Topic" && (
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={`Title for ${sourceType} module (optional)...`}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm text-[#1c1926] focus:outline-none focus:border-[#7c3aed]"
               />
             )}
+
+            {sourceType === "PDF" && (
+              <PdfDropzone
+                inputId="capture-modal-pdf-input"
+                file={pdfFile}
+                error={captureError}
+                onFileSelect={handleSelectPdf}
+                onFileRemove={() => {
+                  setPdfFile(null);
+                  setCaptureError("");
+                }}
+              />
+            )}
+
+            {sourceType === "Photo OCR" && (
+              <PhotoOcrCaptureInput
+                files={photoFiles}
+                onFilesChange={(next) => {
+                  setPhotoFiles(next);
+                  setCaptureError("");
+                }}
+              />
+            )}
+
+            {sourceType === "YouTube" && (
+              <YouTubeCaptureInput
+                value={youtubeUrl}
+                onChange={(val) => {
+                  setYoutubeUrl(val);
+                  setCaptureError("");
+                }}
+              />
+            )}
+
+            {sourceType === "Audio Rec" && (
+              <AudioRecCaptureInput
+                file={audioFile}
+                onFileSelect={(picked) => {
+                  setAudioFile(picked);
+                  setCaptureError("");
+                }}
+              />
+            )}
+
+            {sourceType === "Paste" && (
+              <PasteCaptureInput
+                value={rawText}
+                onChange={(val) => {
+                  setRawText(val);
+                  setCaptureError("");
+                }}
+              />
+            )}
+
+            {sourceType === "Topic" && (
+              <TopicCaptureInput
+                topic={topicText}
+                onTopicChange={(val) => {
+                  setTopicText(val);
+                  setCaptureError("");
+                }}
+                depth={topicDepth}
+                onDepthChange={setTopicDepth}
+                focusNotes={topicFocus}
+                onFocusNotesChange={setTopicFocus}
+              />
+            )}
+
+            {captureError && sourceType !== "PDF" && (
+              <p className="text-xs font-medium text-[#b91c1c] bg-[#fef2f2] border border-[#b91c1c]/20 rounded-xl px-3 py-2">
+                {captureError}
+              </p>
+            )}
+
             <div className="flex items-center justify-between gap-3 pt-1">
               <span className="text-xs text-[#686274] flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-[#7c3aed]" />
-                Outputs: Cornell Notes + FSRS Cards + Cited Quiz
+                Outputs: Cornell Notes + Mind Map
               </span>
               <button type="submit" className="btn-violet px-4 py-2 text-sm inline-flex items-center gap-1.5">
                 Synthesize Study Suite
@@ -250,19 +364,68 @@ export function CaptureCommandModal() {
   );
 }
 
+const STAGE_DEFS_BY_SOURCE = {
+  PDF: [
+    { key: "validating_pdf", label: "1. Validating PDF Signature & Structure" },
+    { key: "extracting_text", label: "2. Extracting Text & Smart OCR" },
+    { key: "synthesizing_notes", label: "3. Synthesizing Cornell Notes & Mind Map" },
+    { key: "saving_note", label: "4. Saving Study Suite & Notifying" },
+  ],
+  "Photo OCR": [
+    { key: "validating_images", label: "1. Validating Photo Signatures & Limits" },
+    { key: "extracting_ocr", label: "2. Running Multi-Photo OCR Extraction" },
+    { key: "synthesizing_notes", label: "3. Synthesizing Cornell Notes & Mind Map" },
+    { key: "saving_note", label: "4. Saving Study Suite & Notifying" },
+  ],
+  YouTube: [
+    { key: "validating_url", label: "1. Validating YouTube Lecture URL" },
+    { key: "fetching_transcript", label: "2. Extracting Timestamped Captions" },
+    { key: "synthesizing_notes", label: "3. Synthesizing Cornell Notes & Mind Map" },
+    { key: "saving_note", label: "4. Saving Study Suite & Notifying" },
+  ],
+  "Audio Rec": [
+    { key: "validating_audio", label: "1. Validating Audio Recording Signature" },
+    { key: "transcribing_audio", label: "2. Transcribing Speech with Whisper" },
+    { key: "synthesizing_notes", label: "3. Synthesizing Cornell Notes & Mind Map" },
+    { key: "saving_note", label: "4. Saving Study Suite & Notifying" },
+  ],
+};
+
+const resolveStageStatus = (stageDefs, currentStage, idx) => {
+  if (currentStage === "completed") return "done";
+  const activeIdx = stageDefs.findIndex((s) => s.key === currentStage);
+  if (activeIdx === -1) return idx === 0 ? "active" : "queued";
+  if (idx < activeIdx) return "done";
+  if (idx === activeIdx) return "active";
+  return "queued";
+};
+
 /**
  * 8A: Animated Motion-Graphic AI Synthesis Loader Overlay (CSS @keyframes + SVG orbital rings).
+ * Wired to real BullMQ + Socket.IO progress stages across all capture sources.
  */
 export function SynthesisMotionOverlay() {
-  const { synthesisJob, setSynthesisJob } = useWorkspace();
+  const { synthesisJob, setSynthesisJob, requestBrowserNotifications } = useWorkspace();
   if (!synthesisJob || synthesisJob.background) return null;
 
-  const stages = [
-    { label: "1. PDF & OCR Extraction", status: "done", meta: "Completed (1.2s)" },
-    { label: "2. Pinecone RAG Chunking", status: "done", meta: "1,420 Vectors" },
-    { label: "3. Generating Cornell Notes & FSRS Cards", status: "active", meta: "68%" },
-    { label: "4. Source Citation Verification", status: "queued", meta: "Queued" },
-  ];
+  const progress = Math.max(5, Math.min(100, Number(synthesisJob.progress || 10)));
+  const stageDefs = STAGE_DEFS_BY_SOURCE[synthesisJob.sourceType] || STAGE_DEFS_BY_SOURCE.PDF;
+
+  const stages = stageDefs.map((def, idx) => {
+    const status = resolveStageStatus(stageDefs, synthesisJob.stage, idx);
+    const meta =
+      status === "done"
+        ? "Completed"
+        : status === "active"
+        ? `${progress}%`
+        : "Queued";
+    return { ...def, status, meta };
+  });
+
+  const handleRunInBackground = () => {
+    requestBrowserNotifications?.();
+    setSynthesisJob((prev) => (prev ? { ...prev, background: true } : null));
+  };
 
   return (
     <div
@@ -307,6 +470,9 @@ export function SynthesisMotionOverlay() {
           <p className="text-xs font-code-mono uppercase tracking-wider text-[#686274]">
             {synthesisJob.sourceType} · {synthesisJob.title}
           </p>
+          {synthesisJob.stageMeta && (
+            <p className="text-xs text-[#3e3a47] pt-0.5">{synthesisJob.stageMeta}</p>
+          )}
         </div>
 
         <div className="bg-[#efe9fd]/45 border border-[#d9ccf8] rounded-xl p-4 text-left space-y-3">
@@ -333,7 +499,10 @@ export function SynthesisMotionOverlay() {
               </div>
               {st.status === "active" && (
                 <div className="h-1.5 w-full rounded-full bg-[#d9ccf8] overflow-hidden">
-                  <div className="h-full w-2/3 bg-[#7c3aed] rounded-full" />
+                  <div
+                    className="h-full bg-[#7c3aed] rounded-full transition-all duration-300"
+                    style={{ width: `${progress}%` }}
+                  />
                 </div>
               )}
             </div>
@@ -352,12 +521,98 @@ export function SynthesisMotionOverlay() {
 
         <button
           type="button"
-          onClick={() => setSynthesisJob((prev) => (prev ? { ...prev, background: true } : null))}
+          onClick={handleRunInBackground}
           className="text-sm font-medium text-[#3e3a47] hover:text-[#7c3aed]"
         >
           Run in Background &amp; Notify Me →
         </button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Background PDF Synthesis Pill & Completion/Failure Toast (Academic Violet Studio).
+ */
+export function SynthesisToastBanner() {
+  const { synthesisJob, setSynthesisJob, synthesisToast, dismissSynthesisToast } = useWorkspace();
+  const navigate = useNavigate();
+
+  if (!synthesisToast && !synthesisJob?.background) return null;
+
+  return (
+    <div className="fixed bottom-20 md:bottom-5 right-4 z-40 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)]">
+      {synthesisJob?.background && (
+        <button
+          type="button"
+          onClick={() => setSynthesisJob((prev) => (prev ? { ...prev, background: false } : null))}
+          className="card-paper p-3.5 text-left border-[#d9ccf8] hover:border-[#7c3aed] transition-colors space-y-2 animate-fade-slide"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-[#1c1926] inline-flex items-center gap-1.5 truncate">
+              <Sparkles className="w-3.5 h-3.5 text-[#7c3aed] shrink-0" />
+              <span className="truncate">Synthesizing {synthesisJob.title}</span>
+            </span>
+            <span className="font-code-mono text-[#7c3aed] font-semibold shrink-0">
+              {Math.max(5, Number(synthesisJob.progress || 10))}%
+            </span>
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-[#efe9fd] overflow-hidden">
+            <div
+              className="h-full bg-[#7c3aed] rounded-full transition-all duration-300"
+              style={{ width: `${Math.max(5, Number(synthesisJob.progress || 10))}%` }}
+            />
+          </div>
+          {synthesisJob.stageMeta && (
+            <p className="text-[11px] text-[#686274] truncate">{synthesisJob.stageMeta}</p>
+          )}
+        </button>
+      )}
+
+      {synthesisToast && (
+        <div
+          role="status"
+          className={`card-paper p-4 space-y-2.5 animate-fade-slide ${
+            synthesisToast.type === "failed" ? "border-amber-300 bg-[#fffbeb]" : "border-[#d9ccf8]"
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start gap-2 min-w-0">
+              {synthesisToast.type === "failed" ? (
+                <AlertTriangle className="w-4 h-4 text-[#d97706] shrink-0 mt-0.5" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#1c1926] truncate">{synthesisToast.title}</p>
+                <p className="text-xs text-[#3e3a47] mt-0.5">{synthesisToast.message}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Dismiss synthesis notification"
+              onClick={dismissSynthesisToast}
+              className="p-1 rounded-lg text-[#686274] hover:bg-[#f3efe6]"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          {synthesisToast.noteId && (
+            <button
+              type="button"
+              onClick={() => {
+                const target = `/notes/${synthesisToast.noteId}`;
+                dismissSynthesisToast();
+                navigate(target);
+              }}
+              className="btn-violet w-full py-1.5 text-xs inline-flex items-center justify-center gap-1.5"
+            >
+              Open Study Suite
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

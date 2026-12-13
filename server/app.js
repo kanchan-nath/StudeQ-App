@@ -84,11 +84,26 @@ export const createApp = ({
     })
 
     app.use((err, req, res, _next) => {
-        const statusCode = err.statusCode || 500
+        let statusCode = err.statusCode || 500
+        let code = err.code
+        let message = err.message || "Internal Server Error"
+
+        if (err.name === "MulterError") {
+            statusCode = err.code === "LIMIT_FILE_SIZE" ? 413 : 400
+            code = err.code
+            message =
+                err.code === "LIMIT_FILE_SIZE"
+                    ? `File exceeds maximum allowed upload size of ${process.env.MAX_UPLOAD_SIZE_MB || 20} MB.`
+                    : err.message
+        } else if (typeof err.message === "string" && err.message.startsWith("File type not allowed:")) {
+            statusCode = 400
+            code = "UNSUPPORTED_FILE_TYPE"
+        }
+
         res.status(statusCode).json({
             success: false,
-            ...(err.code ? { code: err.code } : {}),
-            message: err.message || "Internal Server Error",
+            ...(code ? { code } : {}),
+            message,
             ...(err.errors?.length ? { errors: err.errors } : {}),
             ...(process.env.NODE_ENV === "development" && { stack: err.stack }),
         })

@@ -31,12 +31,12 @@ describe("PDF Capture Dropzone (Capture Modal & Dashboard)", () => {
 
     expect(await screen.findByRole("dialog", { name: /Universal Capture and Command Search/i })).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Title for PDF module/i)).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText(/Paste lecture transcript/i)).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/Paste lecture notes/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Drop your PDF here or click to browse/i)).toBeInTheDocument();
 
-    // Switching to Paste reveals the textarea and hides the PDF dropzone
+    // Switching to Paste reveals the PasteCaptureInput textarea and hides the PDF dropzone
     fireEvent.click(screen.getByRole("button", { name: /^Paste$/i }));
-    expect(screen.getByPlaceholderText(/Paste lecture transcript/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Paste lecture notes/i)).toBeInTheDocument();
     expect(screen.queryByText(/Drop your PDF here or click to browse/i)).not.toBeInTheDocument();
   });
 
@@ -132,6 +132,70 @@ describe("PDF Capture Dropzone (Capture Modal & Dashboard)", () => {
       expect(opts.body.get("title")).toBe("Manual PDF Title");
       expect(opts.body.get("file")).toBeInstanceOf(File);
     });
+  });
+
+  it("Capture Modal handles 202 Accepted queued PDF pipeline, shows real stages, and minimizes to background pill", async () => {
+    const fetchMock = vi.fn(async (url) => {
+      if (String(url).includes("/api/capture/synthesize")) {
+        return {
+          ok: true,
+          status: 202,
+          json: async () => ({
+            data: {
+              jobId: "job-pdf-202",
+              status: "queued",
+              sourceType: "PDF",
+              title: "Queued PDF Notes",
+              course: "General",
+            },
+          }),
+        };
+      }
+      if (String(url).includes("/api/notifications")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: {
+              notifications: [
+                {
+                  _id: "notif-1",
+                  type: "synthesis_completed",
+                  title: "Study Suite Ready: Previous PDF",
+                  message: "Your PDF has been synthesized into Cornell Notes.",
+                  link: "/notes/prev-1",
+                  read: false,
+                },
+              ],
+              unreadCount: 1,
+            },
+          }),
+        };
+      }
+      return { ok: true, status: 200, json: async () => ({ data: [] }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderAppAt("/notes", { id: "real-2", name: "Kanchan", isTrial: false });
+
+    const createFirstBtn = await screen.findByRole("button", { name: /Create Your First Note/i });
+    fireEvent.click(createFirstBtn);
+
+    const fileInput = await screen.findByLabelText(/Select PDF file/i);
+    const pdfFile = new File(["%PDF-1.4 lecture"], "Queued_Lecture.pdf", { type: "application/pdf" });
+    fireEvent.change(fileInput, { target: { files: [pdfFile] } });
+
+    fireEvent.click(screen.getByRole("button", { name: /Synthesize Study Suite/i }));
+
+    expect(await screen.findByText(/1\. Validating PDF Signature & Structure/i)).toBeInTheDocument();
+    expect(screen.getByText(/Queued for PDF synthesis pipeline/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Run in Background & Notify Me/i }));
+    expect(await screen.findByText(/Synthesizing Queued PDF Notes/i)).toBeInTheDocument();
+
+    const bellBtn = screen.getByRole("button", { name: /^Notifications$/i });
+    fireEvent.click(bellBtn);
+    expect(await screen.findByText(/Study Suite Ready: Previous PDF/i)).toBeInTheDocument();
   });
 
   it("Dashboard quick-synthesize card shows title + PDF dropzone when PDF is active and switches to textarea for Topic", async () => {

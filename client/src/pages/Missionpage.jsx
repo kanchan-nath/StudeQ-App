@@ -1,5 +1,6 @@
 import { Helmet } from 'react-helmet-async';
 import styles from './styles/MissionPage.module.css';
+import { LANDING_URL, landingHref } from '../lib/siteUrls.js';
 
 /* ── JSON-LD SCHEMA ────────────────────────────────────────── */
 const jsonLd = {
@@ -8,14 +9,14 @@ const jsonLd = {
     name: 'Our Mission — StudeQ AI Study Platform',
     description:
         'StudeQ is an AI-powered study platform helping students learn faster with adaptive quizzes, flashcards, real-time AI tutoring, and smart scheduling.',
-    url: 'https://studeq.onrender.com/our-mission',
+    url: landingHref('/our-mission'),
     publisher: {
         '@type': 'Organization',
         name: 'StudeQ',
-        url: 'https://studeq.onrender.com',
+        url: LANDING_URL,
         logo: {
             '@type': 'ImageObject',
-            url: 'https://studeq.onrender.com/favicon.png',
+            url: landingHref('/favicon.png'),
         },
         sameAs: [
             'https://twitter.com/studeqapp',

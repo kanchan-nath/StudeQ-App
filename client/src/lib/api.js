@@ -1,4 +1,6 @@
-const BASE_URL = import.meta.env.VITE_API_URL
+import { resolveApiUrl } from "./siteUrls.js";
+
+const BASE_URL = resolveApiUrl();
 export default BASE_URL;
 
 const TOKEN_STORAGE_KEY = "studeq_access_token";

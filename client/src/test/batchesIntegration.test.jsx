@@ -42,8 +42,8 @@ describe("Integration Flow Suite: Batches 1 through 8 End-to-End", () => {
     expect(await screen.findByText(/What are we mastering today/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^Topic$/i }));
-    const textarea = screen.getByPlaceholderText(/Drop your syllabus/i);
-    fireEvent.change(textarea, { target: { value: "Quantum Wavefunctions" } });
+    const topicInput = screen.getByPlaceholderText(/What topic do you want to master/i);
+    fireEvent.change(topicInput, { target: { value: "Quantum Wavefunctions" } });
     fireEvent.click(screen.getByRole("button", { name: /^Synthesize$/i }));
 
     expect(await screen.findByText(/Synthesizing Your/i)).toBeInTheDocument();
