@@ -1,5 +1,6 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
+import BrandLogo from "./BrandLogo.jsx";
 
 const Navbar = () => {
   const navigate = useNavigate();
@@ -12,7 +13,7 @@ const Navbar = () => {
   return (
     <nav>
       <div>
-        <Link to="/dashboard">StudeQ</Link>
+        <BrandLogo to="/dashboard" size="sm" />
       </div>
 
       <ul>
