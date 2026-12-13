@@ -105,11 +105,14 @@ describe("Integration Flow Suite: Batches 1 through 8 End-to-End", () => {
 
     expect(await screen.findByText(/SN1 \/ SN2 & Stereochemistry Checkpoint/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /C\.\s*6x/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Next Question/i }));
     fireEvent.click(screen.getByRole("button", { name: /B\.\s*DMSO \/ Acetone/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Submit Exam & View Diagnostics/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Finish & Submit/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Confirm & Submit Exam/i }));
 
     expect(await screen.findByText(/Quiz Diagnostics Report/i)).toBeInTheDocument();
-    expect(screen.getByText(/2 of 3 questions answered correctly/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 \/ 3/)).toBeInTheDocument();
+    expect(screen.getByText(/AI Performance Analysis & Coaching/i)).toBeInTheDocument();
   });
 
   it("Batch 6 (Timetable, Exam Plan & Analytics): exports ICS calendar, generates exam day plan, pins DOI", async () => {
