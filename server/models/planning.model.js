@@ -1,19 +1,102 @@
 import mongoose from "mongoose"
 
+const recurrenceSchema = new mongoose.Schema(
+    {
+        freq: {
+            type: String,
+            enum: ["none", "daily", "weekly", "biweekly", "monthly"],
+            default: "none",
+        },
+        interval: { type: Number, default: 1, min: 1, max: 12 },
+        daysOfWeek: {
+            type: [String],
+            enum: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+            default: [],
+        },
+        anchorDay: { type: Number, min: 1, max: 31, default: null },
+        endDate: { type: String, default: "" },
+        count: { type: Number, min: 1, max: 200, default: null },
+    },
+    { _id: false }
+)
+
+const linkedResourceSchema = new mongoose.Schema(
+    {
+        kind: {
+            type: String,
+            enum: ["note", "flashcard_deck", "quiz", "notebook", "study_room", "focus_timer", ""],
+            default: "",
+        },
+        resourceId: { type: String, default: "" },
+        label: { type: String, default: "" },
+        deepLinkPath: { type: String, default: "" },
+    },
+    { _id: false }
+)
+
+const reminderOffsetSchema = new mongoose.Schema(
+    {
+        offsetMin: { type: Number, default: 15, min: 0, max: 10080 },
+        channel: { type: String, enum: ["in_app", "socket"], default: "in_app" },
+    },
+    { _id: false }
+)
+
 const timetableEventSchema = new mongoose.Schema(
     {
         userId: { type: Number, required: true, index: true },
         title: { type: String, required: true, trim: true },
         course: { type: String, default: "General" },
+        type: {
+            type: String,
+            enum: [
+                "lecture",
+                "lab",
+                "study_block",
+                "exam",
+                "assignment_deadline",
+                "fsrs_review",
+                "study_room",
+            ],
+            default: "study_block",
+        },
+        status: {
+            type: String,
+            enum: ["scheduled", "in_progress", "completed", "skipped", "missed"],
+            default: "scheduled",
+        },
         day: { type: String, enum: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], default: "Mon" },
+        startDate: { type: String, default: "" },
         time: { type: String, default: "09:00" },
         durationMin: { type: Number, default: 50 },
+        timezone: { type: String, default: "Asia/Kolkata" },
+        allDay: { type: Boolean, default: false },
         startIso: { type: String, required: true },
         endIso: { type: String, required: true },
         location: { type: String, default: "StudeQ Focus Studio" },
+        notes: { type: String, default: "", trim: true },
+        recurrence: { type: recurrenceSchema, default: () => ({ freq: "none" }) },
+        excludedDates: { type: [String], default: [] },
+        seriesId: { type: mongoose.Schema.Types.ObjectId, default: null, index: true },
+        originalDate: { type: String, default: "" },
+        linkedResource: { type: linkedResourceSchema, default: () => ({ kind: "" }) },
+        reminders: {
+            type: [reminderOffsetSchema],
+            default: () => [{ offsetMin: 15, channel: "in_app" }],
+        },
+        completedAt: { type: Date, default: null },
+        actualDurationMin: { type: Number, default: null },
+        source: {
+            type: String,
+            enum: ["manual", "auto_scheduler", "ics_import"],
+            default: "manual",
+        },
     },
     { timestamps: true }
 )
+
+timetableEventSchema.index({ userId: 1, startDate: 1, "recurrence.freq": 1 })
+timetableEventSchema.index({ userId: 1, seriesId: 1 })
 
 const examTaskSchema = new mongoose.Schema(
     {
