@@ -5,7 +5,13 @@ import { CREDIT_COSTS } from "../constants/credits.constant.js"
 import {
     listTimetable,
     addTimetableBlock,
+    updateTimetableBlock,
     deleteTimetableBlock,
+    getFreeSlots,
+    previewAutoSchedule,
+    commitAutoSchedule,
+    importIcs,
+    getTimetableAnalytics,
     exportIcs,
     getExamPlan,
     addExamTask,
@@ -19,8 +25,16 @@ import {
 const router = Router()
 
 router.route("/timetable").get(verifyJWT, listTimetable).post(verifyJWT, addTimetableBlock)
+router.route("/timetable/free-slots").get(verifyJWT, getFreeSlots)
+router.route("/timetable/auto-schedule/preview").post(verifyJWT, previewAutoSchedule)
+router.route("/timetable/auto-schedule/commit").post(verifyJWT, commitAutoSchedule)
+router.route("/timetable/import.ics").post(verifyJWT, importIcs)
 router.route("/timetable/export.ics").get(verifyJWT, exportIcs)
-router.route("/timetable/:id").delete(verifyJWT, deleteTimetableBlock)
+router.route("/timetable/analytics").get(verifyJWT, getTimetableAnalytics)
+router
+    .route("/timetable/:id")
+    .patch(verifyJWT, updateTimetableBlock)
+    .delete(verifyJWT, deleteTimetableBlock)
 
 router.route("/exam-plan").get(verifyJWT, getExamPlan)
 router.route("/exam-plan/tasks").post(verifyJWT, addExamTask)
