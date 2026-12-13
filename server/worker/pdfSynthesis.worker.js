@@ -2,6 +2,9 @@ import { Worker, UnrecoverableError } from "bullmq"
 import { Redis } from "ioredis"
 import { PDF_SYNTHESIS_QUEUE_NAME } from "../queue/pdfSynthesis.queue.js"
 import defaultPdfSynthesisPipeline, { safeUnlinkPdf } from "../services/pipelines/pdf.pipeline.js"
+import defaultPhotoOcrPipeline, { safeUnlinkFiles } from "../services/pipelines/photoOcr.pipeline.js"
+import defaultYouTubePipeline from "../services/pipelines/youtube.pipeline.js"
+import defaultAudioPipeline, { safeUnlinkAudio } from "../services/pipelines/audio.pipeline.js"
 import {
     synthesisJobRepository,
     notificationRepository,
@@ -11,6 +14,7 @@ import { emitToUserSockets } from "../services/queueEvents.js"
 import logger from "../logger/index.js"
 
 const NON_RETRYABLE_CODES = new Set([
+    // PDF
     "MISSING_PDF_BUFFER",
     "MISSING_PDF_FILE",
     "PDF_FILE_MISSING",
@@ -22,7 +26,35 @@ const NON_RETRYABLE_CODES = new Set([
     "EMPTY_PDF_PAGES",
     "PDF_PAGE_LIMIT_EXCEEDED",
     "SCANNED_PDF_OCR_EMPTY",
+    // Photo OCR
+    "MISSING_IMAGE_FILES",
+    "MAX_IMAGES_EXCEEDED",
+    "MISSING_IMAGE_BUFFER",
+    "IMAGE_FILE_MISSING",
+    "EMPTY_IMAGE_FILE",
+    "IMAGE_TOO_LARGE",
+    "INVALID_IMAGE_MAGIC_BYTES",
+    "OCR_EMPTY_TEXT",
+    // YouTube
+    "INVALID_YOUTUBE_URL",
+    "YOUTUBE_VIDEO_UNAVAILABLE",
+    "YOUTUBE_NO_CAPTIONS",
+    "YOUTUBE_TRANSCRIPT_TOO_SHORT",
+    // Audio Rec
+    "MISSING_AUDIO_BUFFER",
+    "AUDIO_FILE_MISSING",
+    "EMPTY_AUDIO_FILE",
+    "AUDIO_TOO_LARGE",
+    "INVALID_AUDIO_FORMAT",
+    "AUDIO_TRANSCRIPT_EMPTY",
 ])
+
+const INITIAL_STAGE_BY_SOURCE = {
+    PDF: { stage: "validating_pdf", meta: "Starting PDF synthesis pipeline" },
+    "Photo OCR": { stage: "validating_images", meta: "Starting Photo OCR synthesis pipeline" },
+    YouTube: { stage: "validating_url", meta: "Starting YouTube lecture synthesis pipeline" },
+    "Audio Rec": { stage: "validating_audio", meta: "Starting Audio Rec transcription pipeline" },
+}
 
 let workerConnection = null
 let pdfWorker = null
@@ -35,6 +67,9 @@ export const shouldStartEmbeddedWorkers = (env = process.env) => {
 
 export const createPdfSynthesisProcessor = ({
     pdfPipeline = defaultPdfSynthesisPipeline,
+    photoOcrPipeline = defaultPhotoOcrPipeline,
+    youtubePipeline = defaultYouTubePipeline,
+    audioPipeline = defaultAudioPipeline,
     jobRepo = synthesisJobRepository,
     notifRepo = notificationRepository,
     creditSvc = defaultCreditService,
@@ -51,10 +86,20 @@ export const createPdfSynthesisProcessor = ({
         }
     }
 
+    const cleanupJobTempFiles = async (jobData = {}) => {
+        if (jobData.filePath) {
+            await safeUnlinkPdf(jobData.filePath)
+            await safeUnlinkAudio(jobData.filePath)
+        }
+        if (Array.isArray(jobData.files) && jobData.files.length > 0) {
+            await safeUnlinkFiles(jobData.files.map((f) => f?.filePath).filter(Boolean))
+        }
+    }
+
     const finalizeFailure = async ({ jobData, err }) => {
-        const { jobId, userId, title, creditReceipt, filePath } = jobData
-        const errorCode = err?.code || "PDF_SYNTHESIS_FAILED"
-        const errorMessage = err?.message || "PDF synthesis failed"
+        const { jobId, userId, title, creditReceipt, sourceType = "PDF" } = jobData
+        const errorCode = err?.code || "SYNTHESIS_FAILED"
+        const errorMessage = err?.message || `${sourceType} synthesis failed`
 
         await jobRepo.updateByJobId(jobId, {
             status: "failed",
@@ -72,25 +117,25 @@ export const createPdfSynthesisProcessor = ({
                     await creditSvc.refund({
                         userId,
                         receipt: creditReceipt,
-                        reason: `pdf_pipeline_${errorCode.toLowerCase()}`,
+                        reason: `${sourceType.toLowerCase().replace(/\s+/g, "_")}_pipeline_${errorCode.toLowerCase()}`,
                     })
                 }
             } catch (refundErr) {
-                logger.error(`Credit refund failed for PDF job ${jobId}:`, refundErr.message)
+                logger.error(`Credit refund failed for ${sourceType} job ${jobId}:`, refundErr.message)
             }
         }
 
-        await safeUnlinkPdf(filePath)
+        await cleanupJobTempFiles(jobData)
 
         let notification = null
         try {
             notification = await notifRepo.create({
                 userId: Number(userId),
                 type: "synthesis_failed",
-                title: `PDF Synthesis Failed: ${title}`,
+                title: `${sourceType} Synthesis Failed: ${title}`,
                 message: errorMessage,
                 link: "/notes",
-                meta: { jobId, errorCode },
+                meta: { jobId, sourceType, errorCode },
             })
         } catch (notifErr) {
             logger.error(`Failed to persist failure notification for ${jobId}:`, notifErr.message)
@@ -98,6 +143,7 @@ export const createPdfSynthesisProcessor = ({
 
         emitUserEvent(userId, "synthesis:failed", {
             jobId,
+            sourceType,
             title,
             errorCode,
             message: errorMessage,
@@ -110,13 +156,25 @@ export const createPdfSynthesisProcessor = ({
 
     return async (job) => {
         const data = job.data || {}
-        const { jobId, userId, title, course, originalFilename, filePath } = data
+        const {
+            jobId,
+            userId,
+            title,
+            course,
+            originalFilename,
+            filePath,
+            files,
+            sourceUrl,
+            sourceType = "PDF",
+        } = data
+
+        const initial = INITIAL_STAGE_BY_SOURCE[sourceType] || INITIAL_STAGE_BY_SOURCE.PDF
 
         await jobRepo.updateByJobId(jobId, {
             status: "processing",
-            stage: "validating_pdf",
+            stage: initial.stage,
             progress: 5,
-            stageMeta: "Starting PDF synthesis pipeline",
+            stageMeta: initial.meta,
         })
 
         const onProgress = async ({ stage, progress, stageMeta }) => {
@@ -129,7 +187,7 @@ export const createPdfSynthesisProcessor = ({
             await job.updateProgress?.({ stage, progress, stageMeta })
             emitUserEvent(userId, "synthesis:progress", {
                 jobId,
-                sourceType: "PDF",
+                sourceType,
                 title,
                 course,
                 stage,
@@ -139,14 +197,42 @@ export const createPdfSynthesisProcessor = ({
         }
 
         try {
-            const output = await pdfPipeline.run({
-                userId,
-                title,
-                course,
-                originalFilename,
-                filePath,
-                onProgress,
-            })
+            let output
+            if (sourceType === "Photo OCR") {
+                output = await photoOcrPipeline.run({
+                    userId,
+                    title,
+                    course,
+                    files: Array.isArray(files) ? files : [],
+                    onProgress,
+                })
+            } else if (sourceType === "YouTube") {
+                output = await youtubePipeline.run({
+                    userId,
+                    title,
+                    course,
+                    sourceUrl,
+                    onProgress,
+                })
+            } else if (sourceType === "Audio Rec") {
+                output = await audioPipeline.run({
+                    userId,
+                    title,
+                    course,
+                    filePath,
+                    originalFilename,
+                    onProgress,
+                })
+            } else {
+                output = await pdfPipeline.run({
+                    userId,
+                    title,
+                    course,
+                    originalFilename,
+                    filePath,
+                    onProgress,
+                })
+            }
 
             const noteId = String(output.note?._id || output.note?.id || "")
             const stats = output.stats || {}
@@ -159,9 +245,9 @@ export const createPdfSynthesisProcessor = ({
                     ? `Completed (OCR processed first ${stats.ocrPagesProcessed} of ${stats.numPages} scanned pages)`
                     : "Study suite ready",
                 noteId,
-                numPages: stats.numPages || 0,
-                ocrApplied: Boolean(stats.ocrApplied),
-                ocrPagesProcessed: stats.ocrPagesProcessed || 0,
+                numPages: stats.numPages || stats.imageCount || 0,
+                ocrApplied: Boolean(stats.ocrApplied || sourceType === "Photo OCR"),
+                ocrPagesProcessed: stats.ocrPagesProcessed || stats.imagesProcessed || 0,
                 ocrTruncated: Boolean(stats.ocrTruncated),
             })
 
@@ -175,13 +261,14 @@ export const createPdfSynthesisProcessor = ({
                     userId: Number(userId),
                     type: "synthesis_completed",
                     title: `Study Suite Ready: ${output.note?.title || title}`,
-                    message: `Your PDF "${output.note?.title || title}" has been synthesized into Cornell Notes and a Mind Map.${ocrNotice}`,
+                    message: `Your ${sourceType} "${output.note?.title || title}" has been synthesized into Cornell Notes and a Mind Map.${ocrNotice}`,
                     link: noteId ? `/notes/${noteId}` : "/notes",
                     meta: {
                         jobId,
                         noteId,
-                        numPages: stats.numPages || 0,
-                        ocrApplied: Boolean(stats.ocrApplied),
+                        sourceType,
+                        numPages: stats.numPages || stats.imageCount || 0,
+                        ocrApplied: Boolean(stats.ocrApplied || sourceType === "Photo OCR"),
                         ocrTruncated: Boolean(stats.ocrTruncated),
                     },
                 })
@@ -191,6 +278,7 @@ export const createPdfSynthesisProcessor = ({
 
             emitUserEvent(userId, "synthesis:completed", {
                 jobId,
+                sourceType,
                 noteId,
                 note: output.note,
                 stats,
@@ -201,7 +289,7 @@ export const createPdfSynthesisProcessor = ({
                 emitUserEvent(userId, "notification:new", notification)
             }
 
-            return { jobId, noteId, stats }
+            return { jobId, sourceType, noteId, stats }
         } catch (err) {
             const isNonRetryable =
                 NON_RETRYABLE_CODES.has(err?.code) ||
@@ -234,7 +322,7 @@ export const startPdfSynthesisWorker = ({
 
     const redisUrl = process.env.REDIS_URL
     if (!redisUrl) {
-        logger.warn("REDIS_URL not set — PDF synthesis worker disabled")
+        logger.warn("REDIS_URL not set — synthesis worker disabled")
         return null
     }
 
@@ -244,7 +332,7 @@ export const startPdfSynthesisWorker = ({
         retryStrategy: (times) => Math.min(times * 2000, 30000),
     })
     workerConnection?.on?.("error", (err) => {
-        logger.error("PDF Synthesis Worker Redis error:", err.message)
+        logger.error("Synthesis Worker Redis error:", err.message)
     })
 
     const processor = createPdfSynthesisProcessor({ userSocketMap, io })
@@ -254,19 +342,19 @@ export const startPdfSynthesisWorker = ({
     })
 
     pdfWorker.on("active", (job) => {
-        logger.info(`>>> PDF WORKER ACTIVE: ${job.id}`)
+        logger.info(`>>> SYNTHESIS WORKER ACTIVE [${job.data?.sourceType || "PDF"}]: ${job.id}`)
     })
     pdfWorker.on("completed", (job) => {
-        logger.info(`>>> PDF WORKER COMPLETED: ${job.id}`)
+        logger.info(`>>> SYNTHESIS WORKER COMPLETED [${job.data?.sourceType || "PDF"}]: ${job.id}`)
     })
     pdfWorker.on("failed", (job, err) => {
-        logger.error(`>>> PDF WORKER FAILED: ${job?.id} — ${err?.message}`)
+        logger.error(`>>> SYNTHESIS WORKER FAILED [${job?.data?.sourceType || "PDF"}]: ${job?.id} — ${err?.message}`)
     })
     pdfWorker.on("error", (err) => {
-        logger.error("PDF Synthesis Worker runtime error:", err.message)
+        logger.error("Synthesis Worker runtime error:", err.message)
     })
 
-    logger.info("BullMQ PDF Synthesis worker started")
+    logger.info("BullMQ Capture Synthesis worker started (PDF, Photo OCR, YouTube, Audio Rec)")
     return pdfWorker
 }
 

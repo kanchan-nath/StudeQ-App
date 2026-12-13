@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Mic, Square, Upload, Trash2, AlertCircle, FileAudio } from 'lucide-react';
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
@@ -26,7 +26,6 @@ export default function AudioRecCaptureInput({
   const [isRecording, setIsRecording] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [error, setError] = useState('');
-  const [previewUrl, setPreviewUrl] = useState('');
   const [isDragging, setIsDragging] = useState(false);
 
   const fileInputRef = useRef(null);
@@ -35,15 +34,13 @@ export default function AudioRecCaptureInput({
   const chunksRef = useRef([]);
   const timerRef = useRef(null);
 
+  const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : ''), [file]);
+
   useEffect(() => {
-    if (!file) {
-      setPreviewUrl('');
-      return undefined;
-    }
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   useEffect(() => {
     return () => {

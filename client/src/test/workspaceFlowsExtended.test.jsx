@@ -85,8 +85,8 @@ describe("Extended Workspace Flows: Capture, Card Builder, Study Room Chat, Bill
     renderAppAt("/dashboard");
 
     fireEvent.click(await screen.findByRole("button", { name: /^Topic$/i }));
-    const textarea = await screen.findByPlaceholderText(/Drop your syllabus/i);
-    fireEvent.change(textarea, { target: { value: "Quota Test Prompt" } });
+    const topicInput = await screen.findByPlaceholderText(/What topic do you want to master/i);
+    fireEvent.change(topicInput, { target: { value: "Quota Test Prompt" } });
     fireEvent.click(screen.getByRole("button", { name: /^Synthesize$/i }));
 
     expect(await screen.findByRole("dialog", { name: /Upgrade StudeQ Plan/i })).toBeInTheDocument();

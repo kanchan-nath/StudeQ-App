@@ -18,10 +18,15 @@ import defaultSynthesisService from "../services/synthesisService.js"
 import defaultCreditService from "../services/creditService.js"
 import defaultRedisAdapter from "../adapters/cache/redisAdapter.js"
 import { validatePdfBuffer } from "../adapters/media/pdfParser.js"
+import { validateImageBuffer, DEFAULT_MAX_OCR_IMAGES } from "../adapters/media/ocrEngine.js"
+import { parseYouTubeVideoId } from "../adapters/media/youtubeTranscript.js"
+import { validateAudioBuffer } from "../adapters/media/audioTranscriber.js"
 import { safeUnlinkPdf } from "../services/pipelines/pdf.pipeline.js"
+import { safeUnlinkFiles } from "../services/pipelines/photoOcr.pipeline.js"
+import defaultPastePipeline from "../services/pipelines/paste.pipeline.js"
+import defaultTopicPipeline from "../services/pipelines/topic.pipeline.js"
 import { enqueuePdfSynthesisJob } from "../queue/pdfSynthesis.queue.js"
-import { grantXP } from "../services/xpService.js"
-import logger from "../logger/index.js"
+import { isQueuedSourceType } from "../services/pipelines/index.js"
 
 const readUploadedBuffer = async (file) => {
     if (!file) return null
@@ -30,10 +35,23 @@ const readUploadedBuffer = async (file) => {
     return null
 }
 
+const collectUploadedFiles = (req) => {
+    const single = req.file || req.files?.file?.[0] || null
+    const multi = Array.isArray(req.files?.files) ? req.files.files : []
+    const all = []
+    if (single) all.push(single)
+    for (const f of multi) {
+        if (f && !all.includes(f)) all.push(f)
+    }
+    return { single, all }
+}
+
 export const createWorkspaceCoreController = ({
     userRepo = userRepository,
     dashboardSvc = defaultDashboardService,
     synthesisSvc = defaultSynthesisService,
+    pastePipeline = defaultPastePipeline,
+    topicPipeline = defaultTopicPipeline,
     creditSvc = defaultCreditService,
     cache = defaultRedisAdapter,
     jobRepo = synthesisJobRepository,
@@ -109,10 +127,12 @@ export const createWorkspaceCoreController = ({
     })
 
     const synthesizeCapture = asyncHandler(async (req, res) => {
-        const file = req.file || req.files?.file?.[0] || null
+        const { single: file, all: uploadedFiles } = collectUploadedFiles(req)
+        const uploadedPaths = uploadedFiles.map((f) => f?.path).filter(Boolean)
+
         const { data, error } = captureSynthesizeSchema.safeParse(req.body)
         if (error) {
-            await safeUnlinkPdf(file?.path)
+            await safeUnlinkFiles(uploadedPaths)
             if (req.creditReceipt) {
                 await creditSvc.refund({
                     userId: req.user.id,
@@ -123,50 +143,123 @@ export const createWorkspaceCoreController = ({
             throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
         }
 
-        // Dedicated BullMQ PDF Synthesis Pipeline (202 Accepted)
-        if (data.sourceType === "PDF") {
+        const cleanCourse =
+            data.course && data.course !== "All Courses" ? data.course : "General"
+
+        // Queued Heavy Media Pipelines: PDF, Photo OCR, YouTube, Audio Rec (202 Accepted)
+        if (isQueuedSourceType(data.sourceType)) {
             let jobId = null
             try {
-                if (!file) {
-                    const missingErr = new ApiError(400, "Please upload a PDF file to synthesize.")
-                    missingErr.code = "MISSING_PDF_FILE"
-                    throw missingErr
+                let cleanTitle = String(data.title || "").trim()
+                let originalFilename = ""
+                let stageMeta = `Queued for ${data.sourceType} synthesis pipeline`
+                let jobPayloadExtras = {}
+
+                if (data.sourceType === "PDF") {
+                    if (!file) {
+                        const missingErr = new ApiError(400, "Please upload a PDF file to synthesize.")
+                        missingErr.code = "MISSING_PDF_FILE"
+                        throw missingErr
+                    }
+                    const buffer = await readUploadedBuffer(file)
+                    validatePdfBuffer(buffer)
+                    originalFilename = String(file.originalname || "document.pdf")
+                    cleanTitle =
+                        cleanTitle || originalFilename.replace(/\.pdf$/i, "").trim() || "PDF Study Guide"
+                    jobPayloadExtras = {
+                        originalFilename,
+                        filePath: file.path || null,
+                    }
+                } else if (data.sourceType === "Photo OCR") {
+                    if (uploadedFiles.length === 0) {
+                        const err = new ApiError(400, "Please upload at least one photo for OCR synthesis.")
+                        err.code = "MISSING_IMAGE_FILES"
+                        throw err
+                    }
+                    if (uploadedFiles.length > DEFAULT_MAX_OCR_IMAGES) {
+                        const err = new ApiError(
+                            400,
+                            `You can upload up to ${DEFAULT_MAX_OCR_IMAGES} photos per synthesis session.`
+                        )
+                        err.code = "MAX_IMAGES_EXCEEDED"
+                        throw err
+                    }
+                    const serializedFiles = []
+                    for (let i = 0; i < uploadedFiles.length; i++) {
+                        const imgFile = uploadedFiles[i]
+                        const imgName = String(imgFile.originalname || `photo-${i + 1}.jpg`)
+                        const buf = await readUploadedBuffer(imgFile)
+                        validateImageBuffer(buf, { filename: imgName })
+                        serializedFiles.push({
+                            filePath: imgFile.path || null,
+                            originalFilename: imgName,
+                        })
+                    }
+                    originalFilename = serializedFiles[0].originalFilename
+                    cleanTitle =
+                        cleanTitle ||
+                        originalFilename.replace(/\.(png|jpe?g|webp)$/i, "").trim() ||
+                        "Photo OCR Study Notes"
+                    jobPayloadExtras = {
+                        originalFilename,
+                        files: serializedFiles,
+                    }
+                } else if (data.sourceType === "YouTube") {
+                    const videoId = parseYouTubeVideoId(data.sourceUrl)
+                    if (!videoId) {
+                        const err = new ApiError(
+                            400,
+                            "Please enter a valid YouTube video URL (youtube.com/watch?v=..., youtu.be/..., or /shorts/...)."
+                        )
+                        err.code = "INVALID_YOUTUBE_URL"
+                        throw err
+                    }
+                    cleanTitle = cleanTitle || `YouTube Lecture (${videoId})`
+                    jobPayloadExtras = {
+                        sourceUrl: data.sourceUrl,
+                    }
+                } else if (data.sourceType === "Audio Rec") {
+                    if (!file) {
+                        const err = new ApiError(400, "Please record or upload an audio file to synthesize.")
+                        err.code = "MISSING_AUDIO_BUFFER"
+                        throw err
+                    }
+                    originalFilename = String(file.originalname || "recording.webm")
+                    const buf = await readUploadedBuffer(file)
+                    validateAudioBuffer(buf, { filename: originalFilename })
+                    cleanTitle =
+                        cleanTitle ||
+                        originalFilename.replace(/\.(mp3|wav|m4a|mp4|webm|ogg|flac)$/i, "").trim() ||
+                        "Audio Lecture Notes"
+                    jobPayloadExtras = {
+                        originalFilename,
+                        filePath: file.path || null,
+                    }
                 }
-
-                const buffer = await readUploadedBuffer(file)
-                validatePdfBuffer(buffer)
-
-                const cleanCourse =
-                    data.course && data.course !== "All Courses" ? data.course : "General"
-                const originalFilename = String(file.originalname || "document.pdf")
-                const cleanTitle =
-                    String(data.title || "").trim() ||
-                    originalFilename.replace(/\.pdf$/i, "").trim() ||
-                    "PDF Study Guide"
 
                 jobId = crypto.randomUUID()
 
                 await jobRepo.create({
                     jobId,
                     userId: Number(req.user.id),
-                    sourceType: "PDF",
+                    sourceType: data.sourceType,
                     title: cleanTitle,
                     course: cleanCourse,
                     originalFilename,
                     status: "queued",
                     stage: "queued",
                     progress: 0,
-                    stageMeta: "Queued for PDF synthesis pipeline",
+                    stageMeta,
                 })
 
                 await enqueuePdfJob({
                     jobId,
                     userId: Number(req.user.id),
+                    sourceType: data.sourceType,
                     title: cleanTitle,
                     course: cleanCourse,
-                    originalFilename,
-                    filePath: file.path || null,
                     creditReceipt: req.creditReceipt || null,
+                    ...jobPayloadExtras,
                 })
 
                 return res.status(202).json(
@@ -175,23 +268,24 @@ export const createWorkspaceCoreController = ({
                         {
                             jobId,
                             status: "queued",
-                            sourceType: "PDF",
+                            sourceType: data.sourceType,
                             title: cleanTitle,
                             course: cleanCourse,
                             credits: req.creditReceipt,
                         },
-                        "PDF queued for synthesis"
+                        `${data.sourceType} queued for synthesis`
                     )
                 )
             } catch (err) {
                 await safeUnlinkPdf(file?.path)
+                await safeUnlinkFiles(uploadedPaths)
                 if (jobId) {
                     await jobRepo
                         .updateByJobId(jobId, {
                             status: "failed",
                             stage: "failed",
-                            errorCode: err?.code || "PDF_QUEUE_ERROR",
-                            errorMessage: err?.message || "Failed to queue PDF synthesis",
+                            errorCode: err?.code || "SYNTHESIS_QUEUE_ERROR",
+                            errorMessage: err?.message || `Failed to queue ${data.sourceType} synthesis`,
                             creditRefunded: Boolean(req.creditReceipt),
                         })
                         .catch(() => {})
@@ -200,29 +294,44 @@ export const createWorkspaceCoreController = ({
                     await creditSvc.refund({
                         userId: req.user.id,
                         receipt: req.creditReceipt,
-                        reason: "pdf_enqueue_error_refund",
+                        reason: `${data.sourceType.toLowerCase().replace(/\s+/g, "_")}_enqueue_error_refund`,
                     })
                 }
                 throw err
             }
         }
 
-        // Non-PDF source types keep their separate path untouched
+        // Instant-Sync Text Pipelines: Paste & Topic (201 Created)
         try {
-            const output = await synthesisSvc.synthesizeToNote({
-                userId: req.user.id,
-                sourceType: data.sourceType,
-                title: data.title,
-                rawText: data.rawText,
-                sourceUrl: data.sourceUrl,
-                course: data.course,
-                file,
-            })
+            await safeUnlinkFiles(uploadedPaths)
 
-            try {
-                await grantXP(req.user.id, "CHAT_SESSION")
-            } catch (xpErr) {
-                logger.error("Synthesis XP non-fatal failure:", xpErr.message)
+            let output
+            if (data.sourceType === "Paste") {
+                output = await pastePipeline.run({
+                    userId: req.user.id,
+                    title: data.title || "",
+                    course: cleanCourse,
+                    rawText: data.rawText || "",
+                })
+            } else if (data.sourceType === "Topic") {
+                output = await topicPipeline.run({
+                    userId: req.user.id,
+                    title: data.title || "",
+                    course: cleanCourse,
+                    topic: data.rawText || data.title || "",
+                    depth: data.depth || "standard",
+                    focusNotes: data.focusNotes || "",
+                })
+            } else {
+                output = await synthesisSvc.synthesizeToNote({
+                    userId: req.user.id,
+                    sourceType: data.sourceType,
+                    title: data.title,
+                    rawText: data.rawText,
+                    sourceUrl: data.sourceUrl,
+                    course: cleanCourse,
+                    file,
+                })
             }
 
             return res.status(201).json(
@@ -230,6 +339,7 @@ export const createWorkspaceCoreController = ({
                     201,
                     {
                         note: output.note,
+                        stats: output.stats,
                         credits: req.creditReceipt,
                         meta: output.meta,
                     },

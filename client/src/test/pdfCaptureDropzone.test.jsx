@@ -31,12 +31,12 @@ describe("PDF Capture Dropzone (Capture Modal & Dashboard)", () => {
 
     expect(await screen.findByRole("dialog", { name: /Universal Capture and Command Search/i })).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Title for PDF module/i)).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText(/Paste lecture transcript/i)).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/Paste lecture notes/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Drop your PDF here or click to browse/i)).toBeInTheDocument();
 
-    // Switching to Paste reveals the textarea and hides the PDF dropzone
+    // Switching to Paste reveals the PasteCaptureInput textarea and hides the PDF dropzone
     fireEvent.click(screen.getByRole("button", { name: /^Paste$/i }));
-    expect(screen.getByPlaceholderText(/Paste lecture transcript/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Paste lecture notes/i)).toBeInTheDocument();
     expect(screen.queryByText(/Drop your PDF here or click to browse/i)).not.toBeInTheDocument();
   });
 

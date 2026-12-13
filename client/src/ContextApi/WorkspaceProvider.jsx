@@ -222,7 +222,9 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     const rawNote = payload.note;
     const normalized = rawNote ? normalizeNote(rawNote) : null;
     const noteId = payload.noteId || normalized?.id || null;
-    const noteTitle = normalized?.title || payload.title || synthesisJobRef.current?.title || "PDF Study Guide";
+    const sourceLabel = payload.sourceType || synthesisJobRef.current?.sourceType || "PDF";
+    const noteTitle =
+      normalized?.title || payload.title || synthesisJobRef.current?.title || `${sourceLabel} Study Guide`;
 
     if (normalized) {
       setStore((prev) => ({
@@ -243,14 +245,14 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       title: `Study Suite Ready: ${noteTitle}`,
       message: payload.stats?.ocrTruncated
         ? `Synthesized Cornell Notes & Mind Map (OCR processed first ${payload.stats.ocrPagesProcessed} of ${payload.stats.numPages} scanned pages).`
-        : "Your PDF has been synthesized into Cornell Notes and a Mind Map.",
+        : `Your ${sourceLabel} has been synthesized into Cornell Notes and a Mind Map.`,
       noteId,
     });
 
     if (wasBackground || (typeof document !== "undefined" && document.hidden)) {
       sendBrowserNotification(
         `StudeQ: ${noteTitle} Ready`,
-        "Your PDF study suite is synthesized and ready to review.",
+        `Your ${sourceLabel} study suite is synthesized and ready to review.`,
         noteId ? `/notes/${noteId}` : "/notes"
       );
     }
@@ -262,15 +264,20 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     } catch {
       // ignore
     }
-    const message = payload.message || payload.errorMessage || "PDF synthesis failed.";
-    const title = payload.title || synthesisJobRef.current?.title || "PDF Document";
+    const sourceLabel = payload.sourceType || synthesisJobRef.current?.sourceType || "PDF";
+    const message = payload.message || payload.errorMessage || `${sourceLabel} synthesis failed.`;
+    const title = payload.title || synthesisJobRef.current?.title || `${sourceLabel} Module`;
     const wasBackground = Boolean(synthesisJobRef.current?.background);
 
     setSynthesisJob(null);
-    setErrorState({ code: payload.errorCode || "PDF_ERROR", title: "PDF Synthesis Failed", message });
+    setErrorState({
+      code: payload.errorCode || "SYNTHESIS_ERROR",
+      title: `${sourceLabel} Synthesis Failed`,
+      message,
+    });
     setSynthesisToast({
       type: "failed",
-      title: `PDF Synthesis Failed: ${title}`,
+      title: `${sourceLabel} Synthesis Failed: ${title}`,
       message,
       noteId: null,
     });
@@ -280,7 +287,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     }
   }, []);
 
-  // Hydrate persisted notifications & recover any active queued PDF job after refresh/reopen
+  // Hydrate persisted notifications & recover any active queued synthesis job after refresh/reopen
   useEffect(() => {
     if (initialStore || !user || user.isTrial) {
       return undefined;
@@ -314,11 +321,11 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
             setSynthesisJob({
               jobId: job.jobId,
               title: job.title,
-              sourceType: "PDF",
+              sourceType: job.sourceType || "PDF",
               course: job.course,
               stage: job.stage || "queued",
               progress: Number(job.progress || 5),
-              stageMeta: job.stageMeta || "Processing PDF in background",
+              stageMeta: job.stageMeta || `Processing ${job.sourceType || "PDF"} in background`,
               background: true,
             });
           } else {
@@ -343,15 +350,16 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     const onProgress = (payload = {}) => {
       setSynthesisJob((prev) => {
         if (prev && prev.jobId && payload.jobId && prev.jobId !== payload.jobId) return prev;
+        const nextSource = payload.sourceType || prev?.sourceType || "PDF";
         return {
           ...(prev || { background: false }),
           jobId: payload.jobId || prev?.jobId,
-          title: payload.title || prev?.title || "PDF Study Guide",
-          sourceType: "PDF",
+          title: payload.title || prev?.title || `${nextSource} Study Guide`,
+          sourceType: nextSource,
           course: payload.course || prev?.course || "General",
           stage: payload.stage || prev?.stage || "processing",
           progress: Number(payload.progress ?? prev?.progress ?? 15),
-          stageMeta: payload.stageMeta || prev?.stageMeta || "Processing PDF...",
+          stageMeta: payload.stageMeta || prev?.stageMeta || `Processing ${nextSource}...`,
         };
       });
     };
@@ -466,7 +474,17 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
 
   // --- Section 1: Dashboard & Universal Capture ---
   const synthesizeMaterial = useCallback(
-    async ({ sourceType = "PDF", title = "", rawText = "", file = null, course = "All Courses" }) => {
+    async ({
+      sourceType = "PDF",
+      title = "",
+      rawText = "",
+      file = null,
+      files = null,
+      sourceUrl = "",
+      depth = "standard",
+      focusNotes = "",
+      course = "All Courses",
+    }) => {
       const targetCourse = resolveCourse(course);
       if (
         store.isTrialMode &&
@@ -480,7 +498,11 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         return { blockedByQuota: true };
       }
 
-      const fileTitle = file?.name ? file.name.replace(/\.pdf$/i, "").trim() : "";
+      const fileList = Array.isArray(files) && files.length > 0 ? files : file ? [file] : [];
+      const firstFile = fileList[0] || null;
+      const fileTitle = firstFile?.name
+        ? firstFile.name.replace(/\.(pdf|png|jpe?g|webp|mp3|wav|m4a|mp4|webm|ogg|flac)$/i, "").trim()
+        : "";
       const cleanTitle =
         title.trim() ||
         fileTitle ||
@@ -490,8 +512,9 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         title: cleanTitle,
         sourceType,
         course: targetCourse,
-        stage: 1,
-        progress: 28,
+        stage: "queued",
+        progress: 12,
+        stageMeta: `Starting ${sourceType} synthesis...`,
         background: false,
       });
 
@@ -527,9 +550,13 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       };
 
       let requestOptions;
-      if (file) {
+      if (fileList.length > 0) {
         const fd = new FormData();
-        fd.append("file", file);
+        if (sourceType === "Photo OCR") {
+          fileList.forEach((f) => fd.append("files", f));
+        } else {
+          fd.append("file", fileList[0]);
+        }
         fd.append("title", cleanTitle);
         fd.append("sourceType", sourceType);
         fd.append("course", targetCourse);
@@ -541,7 +568,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
           body: JSON.stringify({
             title: cleanTitle,
             sourceType,
-            rawText: rawText.trim() || cleanTitle,
+            rawText: rawText.trim() || (sourceType === "Topic" ? cleanTitle : undefined),
+            sourceUrl: sourceUrl?.trim() || undefined,
+            depth: sourceType === "Topic" ? depth : undefined,
+            focusNotes: sourceType === "Topic" && focusNotes?.trim() ? focusNotes.trim() : undefined,
             course: targetCourse,
           }),
         };
@@ -566,8 +596,9 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         return { error: res.message };
       }
 
-      // Dedicated BullMQ PDF Pipeline (202 Accepted)
+      // Dedicated BullMQ Queued Pipelines (PDF, Photo OCR, YouTube, Audio Rec -> 202 Accepted)
       if (res.fromServer && res.data?.status === "queued" && res.data?.jobId) {
+        const queuedSource = res.data.sourceType || sourceType;
         try {
           sessionStorage.setItem(ACTIVE_PDF_JOB_STORAGE_KEY, res.data.jobId);
         } catch {
@@ -576,11 +607,11 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         setSynthesisJob({
           jobId: res.data.jobId,
           title: res.data.title || cleanTitle,
-          sourceType: "PDF",
+          sourceType: queuedSource,
           course: res.data.course || targetCourse,
           stage: "queued",
           progress: 8,
-          stageMeta: "Queued for PDF synthesis pipeline",
+          stageMeta: `Queued for ${queuedSource} synthesis pipeline`,
           background: false,
         });
         return { queued: true, jobId: res.data.jobId };

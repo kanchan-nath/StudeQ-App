@@ -2,7 +2,6 @@ import multer from "multer"
 import path from "path"
 import fs from "fs"
 import crypto from "crypto"
-import { fileURLToPath } from "url"
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads")
 
@@ -17,7 +16,7 @@ const storage = multer.diskStorage({
         const ext = path.extname(file.originalname).toLowerCase()
         const safeName = `${crypto.randomBytes(16).toString("hex")}${ext}`
         cb(null, safeName)
-    }
+    },
 })
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -29,22 +28,49 @@ const ALLOWED_MIME_TYPES = new Set([
     "image/jpg",
     "image/png",
     "image/webp",
+    "audio/mpeg",
+    "audio/mp3",
+    "audio/wav",
+    "audio/x-wav",
+    "audio/wave",
+    "audio/webm",
+    "audio/ogg",
+    "audio/mp4",
+    "audio/m4a",
+    "audio/x-m4a",
+    "audio/flac",
+    "audio/x-flac",
+    "video/webm",
 ])
 
 const fileFilter = (req, file, cb) => {
-    if (ALLOWED_MIME_TYPES.has(file.mimetype)) {
+    const baseMime = String(file.mimetype || "").split(";")[0].trim().toLowerCase()
+    if (ALLOWED_MIME_TYPES.has(baseMime)) {
         cb(null, true)
     } else {
         cb(new Error(`File type not allowed: ${file.mimetype}`), false)
     }
 }
 
+const maxUploadBytes = Number(process.env.MAX_UPLOAD_SIZE_MB || 25) * 1024 * 1024
 
 export const upload = multer({
     storage,
     fileFilter,
     limits: {
-        fileSize: Number(process.env.MAX_UPLOAD_SIZE_MB || 20) * 1024 * 1024, 
-        files: 1 
-    }
+        fileSize: maxUploadBytes,
+        files: 1,
+    },
 })
+
+export const uploadCapture = multer({
+    storage,
+    fileFilter,
+    limits: {
+        fileSize: maxUploadBytes,
+        files: 5,
+    },
+}).fields([
+    { name: "file", maxCount: 1 },
+    { name: "files", maxCount: 5 },
+])

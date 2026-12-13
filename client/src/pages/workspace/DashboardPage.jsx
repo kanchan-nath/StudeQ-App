@@ -18,6 +18,12 @@ import useUser from "../../ContextApi/useUser.js";
 import useWorkspace from "../../ContextApi/useWorkspace.js";
 import { calculateExamReadiness } from "../../lib/workspaceEngine.js";
 import PdfDropzone from "../../components/workspace/PdfDropzone.jsx";
+import PhotoOcrCaptureInput from "../../components/workspace/capture/PhotoOcrCaptureInput.jsx";
+import YouTubeCaptureInput from "../../components/workspace/capture/YouTubeCaptureInput.jsx";
+import { extractYouTubeId } from "../../lib/youtubeUrlUtils.js";
+import AudioRecCaptureInput from "../../components/workspace/capture/AudioRecCaptureInput.jsx";
+import PasteCaptureInput from "../../components/workspace/capture/PasteCaptureInput.jsx";
+import TopicCaptureInput from "../../components/workspace/capture/TopicCaptureInput.jsx";
 import { stripPdfExtension, validatePdfFile } from "../../lib/pdfFileUtils.js";
 
 const CAPTURE_SOURCES = [
@@ -35,13 +41,17 @@ export default function DashboardPage() {
   const navigate = useNavigate();
 
   const [sourceType, setSourceType] = useState("PDF");
-  const [pdfTitle, setPdfTitle] = useState("");
+  const [moduleTitle, setModuleTitle] = useState("");
   const [pdfFile, setPdfFile] = useState(null);
-  const [pdfError, setPdfError] = useState("");
-  const [promptInput, setPromptInput] = useState("");
+  const [photoFiles, setPhotoFiles] = useState([]);
+  const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [audioFile, setAudioFile] = useState(null);
+  const [pasteText, setPasteText] = useState("");
+  const [topicText, setTopicText] = useState("");
+  const [topicDepth, setTopicDepth] = useState("standard");
+  const [topicFocus, setTopicFocus] = useState("");
+  const [captureError, setCaptureError] = useState("");
   const [activityFilter, setActivityFilter] = useState("All");
-
-  const isPdfMode = sourceType === "PDF";
 
   const firstName = (user?.name || "Student").split(" ")[0];
   const hasExamPlan = Boolean(store.examPlan?.examName || store.examPlan?.tasks?.length);
@@ -115,51 +125,84 @@ export default function DashboardPage() {
   const handleSelectPdf = (picked) => {
     const check = validatePdfFile(picked);
     if (!check.valid) {
-      setPdfError(check.error);
+      setCaptureError(check.error);
       return;
     }
-    setPdfError("");
+    setCaptureError("");
     setPdfFile(picked);
-    if (!pdfTitle.trim()) {
-      setPdfTitle(stripPdfExtension(picked.name));
+    if (!moduleTitle.trim()) {
+      setModuleTitle(stripPdfExtension(picked.name));
     }
+  };
+
+  const resetInputs = () => {
+    setModuleTitle("");
+    setPdfFile(null);
+    setPhotoFiles([]);
+    setYoutubeUrl("");
+    setAudioFile(null);
+    setPasteText("");
+    setTopicText("");
+    setTopicFocus("");
+    setCaptureError("");
   };
 
   const handleSynthesize = async (e) => {
     e.preventDefault();
-    if (isPdfMode) {
+    setCaptureError("");
+
+    let payload = { sourceType, title: moduleTitle, course: activeCourse };
+
+    if (sourceType === "PDF") {
       const check = validatePdfFile(pdfFile);
       if (!check.valid) {
-        setPdfError(check.error);
+        setCaptureError(check.error);
         return;
       }
-      setPdfError("");
-      const out = await synthesizeMaterial({
-        sourceType: "PDF",
-        title: pdfTitle,
-        rawText: "",
-        file: pdfFile,
-        course: activeCourse,
-      });
-      if (out?.queued) {
-        setPdfTitle("");
-        setPdfFile(null);
-      } else if (out?.id) {
-        setPdfTitle("");
-        setPdfFile(null);
-        navigate(`/notes/${out.id}`);
+      payload = { ...payload, file: pdfFile };
+    } else if (sourceType === "Photo OCR") {
+      if (photoFiles.length === 0) {
+        setCaptureError("Please upload at least one photo (up to 5 photos).");
+        return;
       }
-      return;
+      payload = { ...payload, files: photoFiles };
+    } else if (sourceType === "YouTube") {
+      if (!extractYouTubeId(youtubeUrl)) {
+        setCaptureError("Please enter a valid YouTube video URL.");
+        return;
+      }
+      payload = { ...payload, sourceUrl: youtubeUrl.trim() };
+    } else if (sourceType === "Audio Rec") {
+      if (!audioFile) {
+        setCaptureError("Please record audio or upload an audio file.");
+        return;
+      }
+      payload = { ...payload, file: audioFile };
+    } else if (sourceType === "Paste") {
+      if (pasteText.trim().length < 20) {
+        setCaptureError("Please paste at least 20 characters of study material.");
+        return;
+      }
+      payload = { ...payload, rawText: pasteText };
+    } else if (sourceType === "Topic") {
+      if (topicText.trim().length < 3) {
+        setCaptureError("Please enter a topic (at least 3 characters).");
+        return;
+      }
+      payload = {
+        ...payload,
+        title: moduleTitle.trim() || topicText.trim(),
+        rawText: topicText.trim(),
+        depth: topicDepth,
+        focusNotes: topicFocus.trim(),
+      };
     }
 
-    const out = await synthesizeMaterial({
-      sourceType,
-      title: promptInput.trim() || `${sourceType} Mastery Module`,
-      rawText: promptInput.trim(),
-      course: activeCourse,
-    });
-    if (out?.id) {
-      setPromptInput("");
+    const out = await synthesizeMaterial(payload);
+    if (out?.queued) {
+      resetInputs();
+    } else if (out?.id) {
+      resetInputs();
       navigate(`/notes/${out.id}`);
     }
   };
@@ -184,7 +227,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => {
                   setSourceType(id);
-                  setPdfError("");
+                  setCaptureError("");
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                   sourceType === id
@@ -198,35 +241,93 @@ export default function DashboardPage() {
             ))}
           </div>
 
-          {isPdfMode ? (
-            <div className="space-y-3">
-              <input
-                type="text"
-                value={pdfTitle}
-                onChange={(e) => setPdfTitle(e.target.value)}
-                placeholder="Title for PDF module (e.g., Quantum Chemistry Chapter 4)..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm text-[#1c1926] placeholder:text-[#686274] focus:outline-none focus:border-[#7c3aed]"
-              />
-              <PdfDropzone
-                compact
-                inputId="dashboard-pdf-input"
-                file={pdfFile}
-                error={pdfError}
-                onFileSelect={handleSelectPdf}
-                onFileRemove={() => {
-                  setPdfFile(null);
-                  setPdfError("");
-                }}
-              />
-            </div>
-          ) : (
-            <textarea
-              rows={3}
-              value={promptInput}
-              onChange={(e) => setPromptInput(e.target.value)}
-              placeholder="Drop your syllabus, paste notes link, or type a topic (e.g., Quantum Chemistry Chapter 4)..."
-              className="w-full px-4 py-3 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm text-[#1c1926] placeholder:text-[#686274] focus:outline-none focus:border-[#7c3aed]"
+          {sourceType !== "Topic" && (
+            <input
+              type="text"
+              value={moduleTitle}
+              onChange={(e) => setModuleTitle(e.target.value)}
+              placeholder={`Title for ${sourceType} module (e.g., Quantum Chemistry Chapter 4)...`}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm text-[#1c1926] placeholder:text-[#686274] focus:outline-none focus:border-[#7c3aed]"
             />
+          )}
+
+          {sourceType === "PDF" && (
+            <PdfDropzone
+              compact
+              inputId="dashboard-pdf-input"
+              file={pdfFile}
+              error={captureError}
+              onFileSelect={handleSelectPdf}
+              onFileRemove={() => {
+                setPdfFile(null);
+                setCaptureError("");
+              }}
+            />
+          )}
+
+          {sourceType === "Photo OCR" && (
+            <PhotoOcrCaptureInput
+              compact
+              files={photoFiles}
+              onFilesChange={(next) => {
+                setPhotoFiles(next);
+                setCaptureError("");
+              }}
+            />
+          )}
+
+          {sourceType === "YouTube" && (
+            <YouTubeCaptureInput
+              compact
+              value={youtubeUrl}
+              onChange={(val) => {
+                setYoutubeUrl(val);
+                setCaptureError("");
+              }}
+            />
+          )}
+
+          {sourceType === "Audio Rec" && (
+            <AudioRecCaptureInput
+              compact
+              file={audioFile}
+              onFileSelect={(picked) => {
+                setAudioFile(picked);
+                setCaptureError("");
+              }}
+            />
+          )}
+
+          {sourceType === "Paste" && (
+            <PasteCaptureInput
+              compact
+              value={pasteText}
+              onChange={(val) => {
+                setPasteText(val);
+                setCaptureError("");
+              }}
+            />
+          )}
+
+          {sourceType === "Topic" && (
+            <TopicCaptureInput
+              compact
+              topic={topicText}
+              onTopicChange={(val) => {
+                setTopicText(val);
+                setCaptureError("");
+              }}
+              depth={topicDepth}
+              onDepthChange={setTopicDepth}
+              focusNotes={topicFocus}
+              onFocusNotesChange={setTopicFocus}
+            />
+          )}
+
+          {captureError && sourceType !== "PDF" && (
+            <p className="text-xs font-medium text-[#b91c1c] bg-[#fef2f2] border border-[#b91c1c]/20 rounded-xl px-3 py-2">
+              {captureError}
+            </p>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">

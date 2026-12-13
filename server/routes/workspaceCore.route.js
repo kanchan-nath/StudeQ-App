@@ -2,7 +2,7 @@ import { Router } from "express"
 import { verifyJWT } from "../middlewares/auth.middleware.js"
 import { requireCredits } from "../middlewares/requireCredits.middleware.js"
 import { CREDIT_COSTS } from "../constants/credits.constant.js"
-import { upload } from "../middlewares/multer.middleware.js"
+import { uploadCapture } from "../middlewares/multer.middleware.js"
 import {
     saveOnboarding,
     listCourses,
@@ -27,7 +27,7 @@ router
     .route("/capture/synthesize")
     .post(
         verifyJWT,
-        upload.single("file"),
+        uploadCapture,
         requireCredits(CREDIT_COSTS.NOTE_SYNTHESIS, "capture_synthesis"),
         synthesizeCapture
     )

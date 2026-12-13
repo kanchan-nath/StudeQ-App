@@ -1,4 +1,3 @@
-import React from 'react';
 import { Sparkles, BookOpen, GraduationCap, Compass } from 'lucide-react';
 
 const DEPTH_OPTIONS = [

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { ClipboardPaste, Trash2, AlertCircle } from 'lucide-react';
 
 const MIN_CHARS = 20;
