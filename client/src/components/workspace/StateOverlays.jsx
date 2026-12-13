@@ -535,7 +535,13 @@ export function SynthesisMotionOverlay() {
  * Background PDF Synthesis Pill & Completion/Failure Toast (Academic Violet Studio).
  */
 export function SynthesisToastBanner() {
-  const { synthesisJob, setSynthesisJob, synthesisToast, dismissSynthesisToast } = useWorkspace();
+  const {
+    synthesisJob,
+    setSynthesisJob,
+    flashcardJob,
+    synthesisToast,
+    dismissSynthesisToast,
+  } = useWorkspace();
   const [hovered, setHovered] = useState(false);
   const navigate = useNavigate();
 
@@ -548,9 +554,12 @@ export function SynthesisToastBanner() {
     return () => clearTimeout(timer);
   }, [synthesisToast, hovered, dismissSynthesisToast]);
 
-  if (!synthesisToast && !synthesisJob?.background) return null;
+  if (!synthesisToast && !synthesisJob?.background && !flashcardJob) return null;
 
   const isFailed = synthesisToast?.type === "failed";
+  const toastLink =
+    synthesisToast?.link || (synthesisToast?.noteId ? `/notes/${synthesisToast.noteId}` : null);
+  const toastCtaLabel = synthesisToast?.ctaLabel || "Open Study Suite";
 
   return (
     <div className="fixed bottom-20 md:bottom-5 right-4 z-40 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)]">
@@ -578,6 +587,33 @@ export function SynthesisToastBanner() {
           {synthesisJob.stageMeta && (
             <p className="text-[11px] text-[#686274] truncate">{synthesisJob.stageMeta}</p>
           )}
+        </button>
+      )}
+
+      {flashcardJob && (
+        <button
+          type="button"
+          onClick={() => navigate("/flashcards")}
+          className="card-paper p-3.5 text-left border-[#d9ccf8] hover:border-[#7c3aed] transition-colors space-y-2 animate-fade-slide"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-[#1c1926] inline-flex items-center gap-1.5 truncate">
+              <Sparkles className="w-3.5 h-3.5 text-[#7c3aed] shrink-0" />
+              <span className="truncate">Generating Flashcards: {flashcardJob.title}</span>
+            </span>
+            <span className="font-code-mono text-[#7c3aed] font-semibold shrink-0">
+              {Math.max(8, Number(flashcardJob.progress || 10))}%
+            </span>
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-[#efe9fd] overflow-hidden">
+            <div
+              className="h-full bg-[#7c3aed] rounded-full transition-all duration-300"
+              style={{ width: `${Math.max(8, Number(flashcardJob.progress || 10))}%` }}
+            />
+          </div>
+          <p className="text-[11px] text-[#686274] truncate">
+            {flashcardJob.stageMeta || "Running in background — safe to switch pages or close tab"}
+          </p>
         </button>
       )}
 
@@ -620,17 +656,16 @@ export function SynthesisToastBanner() {
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          {synthesisToast.noteId && (
+          {toastLink && (
             <button
               type="button"
               onClick={() => {
-                const target = `/notes/${synthesisToast.noteId}`;
                 dismissSynthesisToast();
-                navigate(target);
+                navigate(toastLink);
               }}
               className="btn-violet w-full py-1.5 text-xs inline-flex items-center justify-center gap-1.5"
             >
-              Open Study Suite
+              {toastCtaLabel}
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
