@@ -14,14 +14,33 @@ const ALLOWED_YOUTUBE_HOSTS = new Set([
 
 const VIDEO_ID_REGEX = /^[A-Za-z0-9_-]{11}$/
 
+const INNERTUBE_PLAYER_URL = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
+const ANDROID_CLIENT_VERSION = "20.10.38"
+const ANDROID_USER_AGENT = `com.google.android.youtube/${ANDROID_CLIENT_VERSION} (Linux; U; Android 14)`
+
+const ANDROID_HEADERS = {
+    "User-Agent": ANDROID_USER_AGENT,
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+const WEB_HEADERS = {
+    "User-Agent":
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
 const createCodedError = (statusCode, message, code) => {
     const err = new ApiError(statusCode, message)
     err.code = code
     return err
 }
 
+// Strip XML/HTML markup before decoding entities so literal math like "x < y" is preserved
 const decodeHtmlEntities = (str = "") =>
     String(str)
+        .replace(/<br\s*\/?>/gi, " ")
+        .replace(/<\/?(?:s|span|font|b|i|u)\b[^>]*>/gi, "")
+        .replace(/<[^>]+>/g, " ")
         .replace(/&amp;/g, "&")
         .replace(/&lt;/g, "<")
         .replace(/&gt;/g, ">")
@@ -30,7 +49,6 @@ const decodeHtmlEntities = (str = "") =>
         .replace(/&#x27;/gi, "'")
         .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(Number(dec)))
         .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
-        .replace(/<[^>]+>/g, " ")
         .replace(/\s+/g, " ")
         .trim()
 
@@ -178,10 +196,85 @@ const selectBestCaptionTrack = (tracks = [], preferredLangs = ["en", "en-US", "e
     return tracks.find((t) => t?.baseUrl) || null
 }
 
+const downloadTrackSegments = async (bestTrack, { fetchImpl, headers }) => {
+    if (!bestTrack?.baseUrl) return []
+
+    const captionUrl = bestTrack.baseUrl.includes("fmt=")
+        ? bestTrack.baseUrl
+        : `${bestTrack.baseUrl}&fmt=json3`
+
+    let segments = []
+    const capRes = await fetchImpl(captionUrl, { headers })
+    if (capRes.ok) {
+        segments = parseCaptionBody(await capRes.text())
+    }
+    if (segments.length === 0 && captionUrl !== bestTrack.baseUrl) {
+        const xmlRes = await fetchImpl(bestTrack.baseUrl, { headers })
+        if (xmlRes.ok) {
+            segments = parseCaptionBody(await xmlRes.text())
+        }
+    }
+    return segments
+}
+
+// Primary strategy: InnerTube ANDROID player endpoint (avoids desktop web PO-token empty timedtext responses)
+const fetchPlayerViaInnerTube = async (videoId, { fetchImpl }) => {
+    const res = await fetchImpl(INNERTUBE_PLAYER_URL, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            ...ANDROID_HEADERS,
+        },
+        body: JSON.stringify({
+            context: {
+                client: {
+                    clientName: "ANDROID",
+                    clientVersion: ANDROID_CLIENT_VERSION,
+                    hl: "en",
+                    gl: "US",
+                },
+            },
+            videoId,
+        }),
+    })
+    if (!res.ok) {
+        throw createCodedError(
+            502,
+            `YouTube InnerTube returned HTTP ${res.status} while loading video metadata.`,
+            "YOUTUBE_FETCH_FAILED"
+        )
+    }
+    const raw = await res.text()
+    try {
+        return JSON.parse(raw)
+    } catch {
+        return null
+    }
+}
+
+// Fallback strategy: desktop watch page ytInitialPlayerResponse
+const fetchPlayerViaWatchPage = async (videoId, { fetchImpl }) => {
+    const watchRes = await fetchImpl(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&hl=en`, {
+        headers: WEB_HEADERS,
+    })
+    if (!watchRes.ok) {
+        throw createCodedError(
+            502,
+            `YouTube returned HTTP ${watchRes.status} while loading video metadata.`,
+            "YOUTUBE_FETCH_FAILED"
+        )
+    }
+    const watchHtml = await watchRes.text()
+    return (
+        extractBalancedJsonObject(watchHtml, "ytInitialPlayerResponse =") ||
+        extractBalancedJsonObject(watchHtml, "var ytInitialPlayerResponse =")
+    )
+}
+
 /**
- * Extracts timestamped captions from a YouTube video via the watch page's
- * ytInitialPlayerResponse captionTracks (supporting JSON3 & XML), with strict
- * error codes and zero silent empty fallbacks.
+ * Extracts timestamped captions from a YouTube video using InnerTube ANDROID
+ * as primary (reliable srv3/JSON3 timedtext without web PO-token blocking)
+ * with desktop watch page ytInitialPlayerResponse as fallback.
  */
 export const fetchYouTubeTranscript = async (
     url,
@@ -196,69 +289,71 @@ export const fetchYouTubeTranscript = async (
         )
     }
 
-    const headers = {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-        "Accept-Language": "en-US,en;q=0.9",
-    }
+    const strategies = [
+        { name: "innertube_android", fetchPlayer: fetchPlayerViaInnerTube, headers: ANDROID_HEADERS },
+        { name: "watch_page", fetchPlayer: fetchPlayerViaWatchPage, headers: WEB_HEADERS },
+    ]
 
-    let watchHtml = ""
-    try {
-        const watchRes = await fetchImpl(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&hl=en`, {
-            headers,
-        })
-        if (!watchRes.ok) {
-            throw createCodedError(
-                502,
-                `YouTube returned HTTP ${watchRes.status} while loading video metadata.`,
-                "YOUTUBE_FETCH_FAILED"
-            )
-        }
-        watchHtml = await watchRes.text()
-    } catch (err) {
-        if (err instanceof ApiError) throw err
-        logger.warn("YouTube watch page fetch error:", err.message)
-        throw createCodedError(
-            502,
-            "Unable to reach YouTube right now to fetch captions. Please try again shortly.",
-            "YOUTUBE_FETCH_FAILED"
-        )
-    }
-
-    const playerResponse =
-        extractBalancedJsonObject(watchHtml, "ytInitialPlayerResponse =") ||
-        extractBalancedJsonObject(watchHtml, "var ytInitialPlayerResponse =")
-
-    const playabilityStatus = playerResponse?.playabilityStatus?.status
-    if (playabilityStatus && ["ERROR", "UNPLAYABLE", "LOGIN_REQUIRED"].includes(playabilityStatus)) {
-        const reason =
-            playerResponse?.playabilityStatus?.reason ||
-            "This YouTube video is unavailable, private, or age-restricted."
-        throw createCodedError(422, reason, "YOUTUBE_VIDEO_UNAVAILABLE")
-    }
-
-    const videoDetails = playerResponse?.videoDetails || {}
-    const tracks = playerResponse?.captions?.playerCaptionsTracklistRenderer?.captionTracks || []
-    const bestTrack = selectBestCaptionTrack(tracks, preferredLangs)
-
+    let lastFetchError = null
+    let unavailableError = null
+    let chosenMeta = null
+    let bestTrack = null
     let segments = []
-    if (bestTrack?.baseUrl) {
+
+    for (const strategy of strategies) {
+        let playerResponse = null
         try {
-            const captionUrl = bestTrack.baseUrl.includes("fmt=")
-                ? bestTrack.baseUrl
-                : `${bestTrack.baseUrl}&fmt=json3`
-            const capRes = await fetchImpl(captionUrl, { headers })
-            if (capRes.ok) {
-                segments = parseCaptionBody(await capRes.text())
-            }
-            if (segments.length === 0 && captionUrl !== bestTrack.baseUrl) {
-                const xmlRes = await fetchImpl(bestTrack.baseUrl, { headers })
-                if (xmlRes.ok) {
-                    segments = parseCaptionBody(await xmlRes.text())
-                }
-            }
+            playerResponse = await strategy.fetchPlayer(videoId, { fetchImpl })
         } catch (err) {
-            logger.warn("YouTube caption track fetch failed:", err.message)
-            throw createCodedError(
+            logger.warn(`YouTube ${strategy.name} player fetch error:`, err.message)
+            lastFetchError =
+                err instanceof ApiError
+                    ? err
+                    : createCodedError(
+                          502,
+                          "Unable to reach YouTube right now to fetch captions. Please try again shortly.",
+                          "YOUTUBE_FETCH_FAILED"
+                      )
+            continue
+        }
+
+        if (!playerResponse || typeof playerResponse !== "object") continue
+
+        const playabilityStatus = playerResponse?.playabilityStatus?.status
+        if (playabilityStatus && ["ERROR", "UNPLAYABLE", "LOGIN_REQUIRED"].includes(playabilityStatus)) {
+            const reason =
+                playerResponse?.playabilityStatus?.reason ||
+                "This YouTube video is unavailable, private, or age-restricted."
+            unavailableError = createCodedError(422, reason, "YOUTUBE_VIDEO_UNAVAILABLE")
+            // Only retry fallback on LOGIN_REQUIRED; private/deleted videos are definitively unplayable
+            if (playabilityStatus !== "LOGIN_REQUIRED") break
+            continue
+        }
+
+        const videoDetails = playerResponse?.videoDetails || {}
+        const tracks = playerResponse?.captions?.playerCaptionsTracklistRenderer?.captionTracks || []
+        const candidateTrack = selectBestCaptionTrack(tracks, preferredLangs)
+
+        if (!candidateTrack?.baseUrl) {
+            chosenMeta = videoDetails
+            continue
+        }
+
+        try {
+            const downloaded = await downloadTrackSegments(candidateTrack, {
+                fetchImpl,
+                headers: strategy.headers,
+            })
+            if (downloaded.length > 0) {
+                segments = downloaded
+                bestTrack = candidateTrack
+                chosenMeta = videoDetails
+                break
+            }
+            logger.warn(`YouTube ${strategy.name} returned empty caption body for ${videoId}, trying next strategy`)
+        } catch (err) {
+            logger.warn(`YouTube ${strategy.name} caption track fetch failed:`, err.message)
+            lastFetchError = createCodedError(
                 502,
                 "Failed to download captions from YouTube. Please try again.",
                 "YOUTUBE_FETCH_FAILED"
@@ -267,6 +362,8 @@ export const fetchYouTubeTranscript = async (
     }
 
     if (segments.length === 0) {
+        if (unavailableError) throw unavailableError
+        if (lastFetchError && !chosenMeta) throw lastFetchError
         throw createCodedError(
             422,
             "This YouTube video does not have captions or subtitles available to transcribe.",
@@ -285,9 +382,9 @@ export const fetchYouTubeTranscript = async (
 
     return {
         videoId,
-        title: String(videoDetails.title || "").trim(),
-        author: String(videoDetails.author || "").trim(),
-        durationSec: Number(videoDetails.lengthSeconds || 0),
+        title: String(chosenMeta?.title || "").trim(),
+        author: String(chosenMeta?.author || "").trim(),
+        durationSec: Number(chosenMeta?.lengthSeconds || 0),
         languageCode: bestTrack?.languageCode || "en",
         isAutoGenerated: bestTrack?.kind === "asr",
         segments,
