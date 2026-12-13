@@ -35,6 +35,23 @@ enum ReferralStatus {
   rejected
 }
 
+enum PaymentProvider {
+  razorpay
+  paypal
+}
+
+enum PaymentOrderStatus {
+  created
+  pending
+  authorized
+  captured
+  fulfilled
+  failed
+  refunded
+  disputed
+  expired
+}
+
 model User {
   id                 Int                 @id @default(autoincrement())
   firebaseUid        String?             @unique
@@ -72,6 +89,7 @@ model User {
   roomsCreated       StudyRoom[]
   battleScores       QuizBattleScore[]
   subscriptions      Subscription[]
+  paymentOrders      PaymentOrder[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 }
@@ -145,12 +163,58 @@ model Subscription {
   planId                 Plan      @default(free)
   billingCycle           String    @default("monthly")
   currency               String    @default("INR")
+  provider               String    @default("razorpay")
   status                 String    @default("active")
   razorpayOrderId        String?
   razorpaySubscriptionId String?
+  paypalSubscriptionId   String?
   currentPeriodEnd       DateTime?
   user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   updatedAt              DateTime  @updatedAt
+}
+
+model PaymentOrder {
+  id                Int                @id @default(autoincrement())
+  userId            Int
+  provider          PaymentProvider
+  providerOrderId   String             @unique
+  providerPaymentId String?            @unique
+  idempotencyKey    String             @unique
+  receiptNumber     String             @unique
+  itemType          String
+  planId            String?
+  packId            String?
+  billingCycle      String             @default("one_time")
+  currency          String             @default("INR")
+  subtotalMinor     Int
+  discountMinor     Int                @default(0)
+  taxRatePercent    Int                @default(0)
+  taxMinor          Int                @default(0)
+  totalMinor        Int
+  couponCode        String?
+  status            PaymentOrderStatus @default(created)
+  failureReason     String?
+  metadata          Json?
+  fulfilledAt       DateTime?
+  refundedAt        DateTime?
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model PaymentWebhookEvent {
+  id           Int             @id @default(autoincrement())
+  provider     PaymentProvider
+  eventId      String          @unique
+  eventType    String
+  payloadHash  String
+  status       String          @default("received")
+  errorMessage String?
+  processedAt  DateTime?
+  createdAt    DateTime        @default(now())
 }
 
 model StudyRoom {
