@@ -40,6 +40,17 @@ import {
   dismissPushPermissionPrompt,
   showBrowserNotification,
 } from "../lib/pushNotifications.js";
+import {
+  formatYmdLocal,
+  addDaysYmd,
+  resolveNextDateForWeekday,
+  toUtcMs,
+  expandTimetableClient,
+  detectTimetableConflictsClient,
+  findFreeSlotsClient,
+  buildAutoScheduleClient,
+  parseIcsClient,
+} from "../lib/timetableEngine.js";
 
 const DEFAULT_FOCUS_SECONDS = 25 * 60;
 const ACTIVE_PDF_JOB_STORAGE_KEY = "studeq_active_pdf_job";
@@ -69,11 +80,16 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   const [errorState, setErrorState] = useState(null);
   const [timerSeconds, setTimerSeconds] = useState(DEFAULT_FOCUS_SECONDS);
   const [timerRunning, setTimerRunning] = useState(false);
+  const [activeFocusBlockId, setActiveFocusBlockId] = useState(null);
+  const [timerCompletedTick, setTimerCompletedTick] = useState(0);
   const [lastQuizResult, setLastQuizResult] = useState(null);
   const synthesisTimerRef = useRef(null);
   const synthesisJobRef = useRef(null);
   const flashcardJobRef = useRef(null);
   const ragJobRef = useRef(null);
+  const activeFocusBlockRef = useRef(null);
+  const activeFocusDurationRef = useRef(25);
+  const updateTimetableEventRef = useRef(null);
 
   useEffect(() => {
     synthesisJobRef.current = synthesisJob;
@@ -140,6 +156,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       setTimerSeconds((prev) => {
         if (prev <= 1) {
           setTimerRunning(false);
+          setTimerCompletedTick((t) => t + 1);
           return DEFAULT_FOCUS_SECONDS;
         }
         return prev - 1;
@@ -147,6 +164,23 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     }, 1000);
     return () => clearInterval(id);
   }, [timerRunning]);
+
+  useEffect(() => {
+    if (timerCompletedTick === 0) return;
+    const blockId = activeFocusBlockRef.current;
+    if (!blockId) return;
+    const dur = activeFocusDurationRef.current || 25;
+    setActiveFocusBlockId(null);
+    activeFocusBlockRef.current = null;
+    if (typeof updateTimetableEventRef.current === "function") {
+      updateTimetableEventRef.current(blockId, {
+        status: "completed",
+        completedAt: new Date().toISOString(),
+        actualDurationMin: dur,
+      });
+    }
+    setStore((prev) => ({ ...prev, xp: (prev.xp || 0) + 15 }));
+  }, [timerCompletedTick]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -797,7 +831,26 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       });
     };
 
+    const onTimetableReminder = (payload) => {
+      if (!payload) return;
+      const notif = {
+        id: payload.id || `tt-rem-${Date.now()}`,
+        type: "timetable_reminder",
+        title: payload.title || "Upcoming Study Block",
+        body: payload.body || "Your scheduled study block starts soon.",
+        link: "/timetable",
+        ctaLabel: "Open Timetable",
+        read: false,
+        createdAt: payload.createdAt || new Date().toISOString(),
+      };
+      setNotifications((prev) => [notif, ...prev].slice(0, 50));
+      if (isNotificationSoundEnabled()) {
+        playNotificationSound();
+      }
+    };
+
     socket.on("notification:new", onNotification);
+    socket.on("timetable:reminder", onTimetableReminder);
     socket.on("room:updated", onRoomUpdated);
     socket.on("room:deleted", onRoomDeletedOrKicked);
     socket.on("room:kicked", onRoomDeletedOrKicked);
@@ -815,6 +868,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       socket.off("rag:completed", onRagCompleted);
       socket.off("rag:failed", onRagFailed);
       socket.off("notification:new", onNotification);
+      socket.off("timetable:reminder", onTimetableReminder);
       socket.off("room:updated", onRoomUpdated);
       socket.off("room:deleted", onRoomDeletedOrKicked);
       socket.off("room:kicked", onRoomDeletedOrKicked);
@@ -1027,6 +1081,8 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   const resetTimer = useCallback(() => {
     setTimerRunning(false);
     setTimerSeconds(DEFAULT_FOCUS_SECONDS);
+    setActiveFocusBlockId(null);
+    activeFocusBlockRef.current = null;
   }, []);
 
   const resolveCourse = useCallback(
@@ -3022,49 +3078,445 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   const addTimetableEvent = useCallback(
     async (ev) => {
       const targetCourse = resolveCourse(ev.course);
+      const startDate = ev.startDate || resolveNextDateForWeekday(ev.day || "Mon");
+      const time = ev.time || "16:00";
+      const durationMin = Number(ev.durationMin || 45);
+      const startMs = toUtcMs(startDate, time);
       const payload = {
         ...ev,
         course: targetCourse,
-        durationMin: Number(ev.durationMin || 45),
-        startIso: ev.startIso || new Date().toISOString(),
-        endIso:
-          ev.endIso ||
-          new Date(Date.now() + Number(ev.durationMin || 45) * 60000).toISOString(),
+        startDate,
+        time,
+        durationMin,
+        startIso: ev.startIso || new Date(startMs).toISOString(),
+        endIso: ev.endIso || new Date(startMs + durationMin * 60000).toISOString(),
       };
+
+      const isLocal = store.isTrialMode || Boolean(initialStore);
+      if (isLocal && !ev.force && !ev.allDay) {
+        const occs = expandTimetableClient(store.timetableEvents, {
+          rangeStart: startDate,
+          rangeEnd: startDate,
+        });
+        const conflicts = detectTimetableConflictsClient(
+          { ...payload, startMs, endMs: startMs + durationMin * 60000 },
+          occs
+        );
+        if (conflicts.length > 0) {
+          return {
+            conflict: true,
+            conflicts,
+            message: `Overlaps with ${conflicts[0].title} (${conflicts[0].time})`,
+          };
+        }
+      }
+
       const res = await syncWithServerOrLocal(
         "/api/timetable",
         { method: "POST", body: JSON.stringify(payload) },
-        () => ({ id: `tt-${Date.now()}`, ...payload }),
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        () => normalizeTimetableEvent({ id: `tt-${Date.now()}`, ...payload }),
+        { allowFallback: isLocal }
       );
       if (!res.ok) {
-        setErrorState({ code: res.status || "ERROR", title: "Timetable Save Failed", message: res.message });
+        if (res.status === 409) {
+          return {
+            conflict: true,
+            conflicts: res.data?.conflicts || [],
+            message: res.message || "Time slot conflict detected.",
+          };
+        }
+        setErrorState({
+          code: res.status || "ERROR",
+          title: "Timetable Save Failed",
+          message: res.message,
+        });
         return null;
       }
-      const saved = res.fromServer ? normalizeTimetableEvent(res.data) : res.data;
+      const saved = normalizeTimetableEvent(res.data);
       setStore((prev) => ({ ...prev, timetableEvents: [...prev.timetableEvents, saved] }));
       return saved;
     },
-    [resolveCourse, store.isTrialMode, initialStore]
+    [resolveCourse, store.isTrialMode, store.timetableEvents, initialStore]
   );
 
-  const deleteTimetableEvent = useCallback(
-    async (eventId) => {
+  const updateTimetableEvent = useCallback(
+    async (eventId, patch, { scope = "all", instanceDate = "" } = {}) => {
+      const isLocal = store.isTrialMode || Boolean(initialStore);
+      const existing = store.timetableEvents.find((ev) => ev.id === eventId);
+      if (!existing) return null;
+
+      if (isLocal && !patch.force && !patch.allDay && (patch.time || patch.startDate || patch.durationMin)) {
+        const candDate = patch.startDate || instanceDate || existing.startDate;
+        const candTime = patch.time || existing.time;
+        const candDur = Number(patch.durationMin || existing.durationMin || 45);
+        const candStartMs = toUtcMs(candDate, candTime);
+        const occs = expandTimetableClient(store.timetableEvents, {
+          rangeStart: candDate,
+          rangeEnd: candDate,
+        });
+        const conflicts = detectTimetableConflictsClient(
+          { startDate: candDate, time: candTime, durationMin: candDur, startMs: candStartMs, endMs: candStartMs + candDur * 60000 },
+          occs,
+          { ignoreEventId: eventId }
+        );
+        if (conflicts.length > 0) {
+          return {
+            conflict: true,
+            conflicts,
+            message: `Overlaps with ${conflicts[0].title} (${conflicts[0].time})`,
+          };
+        }
+      }
+
       const res = await syncWithServerOrLocal(
         `/api/timetable/${eventId}`,
+        { method: "PATCH", body: JSON.stringify({ ...patch, scope, instanceDate }) },
+        () => {
+          if (scope === "this" && instanceDate && existing.recurrence?.freq && existing.recurrence.freq !== "none") {
+            const overrideStart = patch.startDate || instanceDate;
+            const overrideTime = patch.time || existing.time;
+            const overrideDur = Number(patch.durationMin || existing.durationMin || 45);
+            const sMs = toUtcMs(overrideStart, overrideTime);
+            return normalizeTimetableEvent({
+              ...existing,
+              ...patch,
+              id: `tt-${Date.now()}`,
+              seriesId: eventId,
+              originalDate: instanceDate,
+              startDate: overrideStart,
+              time: overrideTime,
+              durationMin: overrideDur,
+              startIso: new Date(sMs).toISOString(),
+              endIso: new Date(sMs + overrideDur * 60000).toISOString(),
+              recurrence: { freq: "none", interval: 1, daysOfWeek: [], endDate: "" },
+            });
+          }
+          if (scope === "following" && instanceDate && existing.recurrence?.freq && existing.recurrence.freq !== "none") {
+            const newStart = patch.startDate || instanceDate;
+            const newTime = patch.time || existing.time;
+            const newDur = Number(patch.durationMin || existing.durationMin || 45);
+            const sMs = toUtcMs(newStart, newTime);
+            return normalizeTimetableEvent({
+              ...existing,
+              ...patch,
+              id: `tt-${Date.now()}`,
+              startDate: newStart,
+              time: newTime,
+              durationMin: newDur,
+              startIso: new Date(sMs).toISOString(),
+              endIso: new Date(sMs + newDur * 60000).toISOString(),
+            });
+          }
+          return normalizeTimetableEvent({ ...existing, ...patch });
+        },
+        { allowFallback: isLocal }
+      );
+
+      if (!res.ok) {
+        if (res.status === 409) {
+          return {
+            conflict: true,
+            conflicts: res.data?.conflicts || [],
+            message: res.message || "Time slot conflict detected.",
+          };
+        }
+        return null;
+      }
+
+      const updated = normalizeTimetableEvent(res.data);
+      setStore((prev) => {
+        if (scope === "this" && instanceDate && existing.recurrence?.freq && existing.recurrence.freq !== "none") {
+          return {
+            ...prev,
+            timetableEvents: [
+              ...prev.timetableEvents.map((ev) =>
+                ev.id === eventId
+                  ? {
+                      ...ev,
+                      excludedDates: Array.from(new Set([...(ev.excludedDates || []), instanceDate])),
+                    }
+                  : ev
+              ),
+              updated,
+            ],
+          };
+        }
+        if (scope === "following" && instanceDate && existing.recurrence?.freq && existing.recurrence.freq !== "none") {
+          const prevEnd = addDaysYmd(instanceDate, -1);
+          return {
+            ...prev,
+            timetableEvents: [
+              ...prev.timetableEvents.map((ev) =>
+                ev.id === eventId
+                  ? { ...ev, recurrence: { ...ev.recurrence, endDate: prevEnd } }
+                  : ev
+              ),
+              updated,
+            ],
+          };
+        }
+        return {
+          ...prev,
+          timetableEvents: prev.timetableEvents.map((ev) => (ev.id === eventId ? updated : ev)),
+        };
+      });
+      return updated;
+    },
+    [store.isTrialMode, store.timetableEvents, initialStore]
+  );
+
+  useEffect(() => {
+    updateTimetableEventRef.current = updateTimetableEvent;
+  }, [updateTimetableEvent]);
+
+  const deleteTimetableEvent = useCallback(
+    async (eventId, { scope = "all", instanceDate = "" } = {}) => {
+      const isLocal = store.isTrialMode || Boolean(initialStore);
+      const qs =
+        scope !== "all" || instanceDate
+          ? `?scope=${encodeURIComponent(scope)}&instanceDate=${encodeURIComponent(instanceDate)}`
+          : "";
+      const res = await syncWithServerOrLocal(
+        `/api/timetable/${eventId}${qs}`,
         { method: "DELETE" },
         () => ({}),
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        { allowFallback: isLocal }
       );
       if (!res.ok) return false;
-      setStore((prev) => ({
-        ...prev,
-        timetableEvents: prev.timetableEvents.filter((ev) => ev.id !== eventId),
-      }));
+      setStore((prev) => {
+        if (scope === "this" && instanceDate) {
+          return {
+            ...prev,
+            timetableEvents: prev.timetableEvents.map((ev) =>
+              ev.id === eventId
+                ? {
+                    ...ev,
+                    excludedDates: Array.from(new Set([...(ev.excludedDates || []), instanceDate])),
+                  }
+                : ev
+            ),
+          };
+        }
+        if (scope === "following" && instanceDate) {
+          const prevEnd = addDaysYmd(instanceDate, -1);
+          return {
+            ...prev,
+            timetableEvents: prev.timetableEvents.map((ev) =>
+              ev.id === eventId
+                ? { ...ev, recurrence: { ...ev.recurrence, endDate: prevEnd } }
+                : ev
+            ),
+          };
+        }
+        return {
+          ...prev,
+          timetableEvents: prev.timetableEvents.filter(
+            (ev) => ev.id !== eventId && ev.seriesId !== eventId
+          ),
+        };
+      });
       return true;
     },
     [store.isTrialMode, initialStore]
   );
+
+  const startFocusForBlock = useCallback(
+    async (ev) => {
+      if (!ev) return;
+      const dur = Math.max(5, Math.min(180, Number(ev.durationMin || 25)));
+      setActiveFocusBlockId(ev.id);
+      activeFocusBlockRef.current = ev.id;
+      activeFocusDurationRef.current = dur;
+      setTimerSeconds(dur * 60);
+      setTimerRunning(true);
+      await updateTimetableEvent(ev.id, { status: "in_progress" });
+    },
+    [updateTimetableEvent]
+  );
+
+  const fetchFreeSlots = useCallback(
+    async ({ from, to, durationMin = 45, wakeStartMin = 420, wakeEndMin = 1380 } = {}) => {
+      const startYmd = from || formatYmdLocal(new Date());
+      const endYmd = to || addDaysYmd(startYmd, 6);
+      const isLocal = store.isTrialMode || Boolean(initialStore);
+      if (!isLocal) {
+        try {
+          const qs = new URLSearchParams({
+            from: startYmd,
+            to: endYmd,
+            durationMin: String(durationMin),
+            wakeStartMin: String(wakeStartMin),
+            wakeEndMin: String(wakeEndMin),
+          }).toString();
+          const res = await apiFetch(`/api/timetable/free-slots?${qs}`);
+          if (res?.data) return res.data;
+        } catch {
+          // Fall back to deterministic client computation
+        }
+      }
+      const occs = expandTimetableClient(store.timetableEvents, {
+        rangeStart: startYmd,
+        rangeEnd: endYmd,
+      });
+      return findFreeSlotsClient(occs, {
+        from: startYmd,
+        to: endYmd,
+        durationMin,
+        wakeStartMin,
+        wakeEndMin,
+      });
+    },
+    [store.isTrialMode, store.timetableEvents, initialStore]
+  );
+
+  const previewAutoSchedule = useCallback(
+    async (opts = {}) => {
+      const startYmd = opts.from || formatYmdLocal(new Date());
+      const endYmd = opts.to || addDaysYmd(startYmd, 6);
+      const isLocal = store.isTrialMode || Boolean(initialStore);
+      if (!isLocal) {
+        try {
+          const res = await apiFetch("/api/timetable/auto-schedule/preview", {
+            method: "POST",
+            body: JSON.stringify({ ...opts, from: startYmd, to: endYmd }),
+          });
+          if (res?.data) return res.data;
+        } catch {
+          // Fall back to deterministic client scheduler
+        }
+      }
+      const occs = expandTimetableClient(store.timetableEvents, {
+        rangeStart: startYmd,
+        rangeEnd: endYmd,
+      });
+      return buildAutoScheduleClient({
+        examTasks: store.examPlan?.tasks || [],
+        decks: store.decks || [],
+        quizzes: store.quizzes || [],
+        existingOccurrences: occs,
+        from: startYmd,
+        to: endYmd,
+        dailyCapMin: opts.dailyCapMin ?? 240,
+        preferredWindow: opts.preferredWindow ?? "any",
+        blockDurationMin: opts.blockDurationMin ?? 45,
+      });
+    },
+    [store.isTrialMode, store.timetableEvents, store.examPlan, store.decks, store.quizzes, initialStore]
+  );
+
+  const commitAutoSchedule = useCallback(
+    async (blocks = []) => {
+      const isLocal = store.isTrialMode || Boolean(initialStore);
+      const res = await syncWithServerOrLocal(
+        "/api/timetable/auto-schedule/commit",
+        { method: "POST", body: JSON.stringify({ blocks }) },
+        () => ({
+          created: blocks.map((b, idx) =>
+            normalizeTimetableEvent({ ...b, id: `tt-auto-${Date.now()}-${idx}` })
+          ),
+          skipped: [],
+        }),
+        { allowFallback: isLocal }
+      );
+      if (!res.ok) return { created: [], skipped: blocks };
+      const created = (res.data?.created || []).map(normalizeTimetableEvent);
+      setStore((prev) => ({
+        ...prev,
+        timetableEvents: [...prev.timetableEvents, ...created],
+      }));
+      return { created, skipped: res.data?.skipped || [] };
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const importTimetableIcs = useCallback(
+    async (icsText, { force = false } = {}) => {
+      const isLocal = store.isTrialMode || Boolean(initialStore);
+      const res = await syncWithServerOrLocal(
+        "/api/timetable/import.ics",
+        { method: "POST", body: JSON.stringify({ icsText, force }) },
+        () => {
+          const rawParsed = parseIcsClient(icsText);
+          const parsed = Array.isArray(rawParsed) ? rawParsed : rawParsed?.events || [];
+          const warnings = Array.isArray(rawParsed?.warnings) ? rawParsed.warnings : [];
+          const imported = [];
+          const skippedConflicts = [];
+          const occs = expandTimetableClient(store.timetableEvents, {
+            rangeStart: formatYmdLocal(new Date()),
+            rangeEnd: addDaysYmd(formatYmdLocal(new Date()), 60),
+          });
+          for (let i = 0; i < parsed.length; i += 1) {
+            const p = parsed[i];
+            const conflicts = force ? [] : detectTimetableConflictsClient(p, occs);
+            if (conflicts.length > 0) {
+              skippedConflicts.push({ title: p.title, startDate: p.startDate, time: p.time, conflicts });
+            } else {
+              imported.push(normalizeTimetableEvent({ ...p, id: `tt-ics-${Date.now()}-${i}` }));
+            }
+          }
+          return {
+            importedCount: imported.length,
+            skippedConflicts,
+            warnings,
+            events: imported,
+          };
+        },
+        { allowFallback: isLocal }
+      );
+      if (!res.ok) return { importedCount: 0, skippedConflicts: [], warnings: [res.message || "Import failed"], events: [] };
+      const imported = (res.data?.events || []).map(normalizeTimetableEvent);
+      if (imported.length > 0) {
+        setStore((prev) => ({
+          ...prev,
+          timetableEvents: [...prev.timetableEvents, ...imported],
+        }));
+      }
+      return {
+        importedCount: res.data?.importedCount ?? imported.length,
+        skippedConflicts: res.data?.skippedConflicts || [],
+        warnings: res.data?.warnings || [],
+        events: imported,
+      };
+    },
+    [store.isTrialMode, store.timetableEvents, initialStore]
+  );
+
+  const fetchTimetableAnalytics = useCallback(async () => {
+    const isLocal = store.isTrialMode || Boolean(initialStore);
+    if (!isLocal) {
+      try {
+        const res = await apiFetch("/api/timetable/analytics");
+        if (res?.data) return res.data;
+      } catch {
+        // Compute from local store
+      }
+    }
+    const evs = store.timetableEvents || [];
+    const totalBlocks = evs.length;
+    const completedBlocks = evs.filter((e) => e.status === "completed").length;
+    const missedBlocks = evs.filter((e) => e.status === "missed").length;
+    const skippedBlocks = evs.filter((e) => e.status === "skipped").length;
+    const completedHours = Number(
+      (
+        evs
+          .filter((e) => e.status === "completed")
+          .reduce((s, e) => s + Number(e.actualDurationMin || e.durationMin || 0), 0) / 60
+      ).toFixed(1)
+    );
+    const plannedHours = Number(
+      (evs.reduce((s, e) => s + Number(e.durationMin || 0), 0) / 60).toFixed(1)
+    );
+    const adherenceRate = totalBlocks > 0 ? Math.round((completedBlocks / totalBlocks) * 100) : 0;
+    return {
+      totalBlocks,
+      completedBlocks,
+      missedBlocks,
+      skippedBlocks,
+      completedHours,
+      plannedHours,
+      adherenceRate,
+    };
+  }, [store.isTrialMode, store.timetableEvents, initialStore]);
 
   const toggleExamTask = useCallback(
     async (taskId) => {
@@ -4067,6 +4519,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
 
   const value = {
     store,
+    setStore,
     isTrialUser,
     refreshWorkspace,
     activeCourse,
@@ -4101,6 +4554,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     clearSimulatedError,
     timerSeconds,
     timerRunning,
+    activeFocusBlockId,
     toggleTimer,
     resetTimer,
     lastQuizResult,
@@ -4138,7 +4592,14 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     generatePodcastEpisode,
     interruptPodcastHost,
     addTimetableEvent,
+    updateTimetableEvent,
     deleteTimetableEvent,
+    startFocusForBlock,
+    fetchFreeSlots,
+    previewAutoSchedule,
+    commitAutoSchedule,
+    importTimetableIcs,
+    fetchTimetableAnalytics,
     toggleExamTask,
     addExamTask,
     generateAiExamPlan,
