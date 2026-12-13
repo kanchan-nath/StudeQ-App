@@ -11,9 +11,31 @@ export const createPlanningRepository = (
     DoiModel = DoiRecord
 ) => ({
     listEvents: (userId) =>
-        TimetableModel.find({ userId: Number(userId) }).sort({ createdAt: 1 }).lean(),
+        TimetableModel.find({ userId: Number(userId) }).sort({ startDate: 1, time: 1, createdAt: 1 }).lean(),
+
+    findEventOwned: ({ id, userId }) =>
+        TimetableModel.findOne({ _id: id, userId: Number(userId) }).lean(),
 
     createEvent: (payload) => TimetableModel.create(payload),
+
+    createManyEvents: (items) => TimetableModel.insertMany(items),
+
+    updateEventOwned: ({ id, userId, updates }) =>
+        TimetableModel.findOneAndUpdate(
+            { _id: id, userId: Number(userId) },
+            updates,
+            { returnDocument: "after" }
+        ).lean(),
+
+    addExcludedDate: ({ id, userId, dateStr }) =>
+        TimetableModel.findOneAndUpdate(
+            { _id: id, userId: Number(userId) },
+            { $addToSet: { excludedDates: dateStr } },
+            { returnDocument: "after" }
+        ).lean(),
+
+    deleteSeriesOverrides: ({ seriesId, userId }) =>
+        TimetableModel.deleteMany({ seriesId, userId: Number(userId) }),
 
     deleteEventOwned: ({ id, userId }) =>
         TimetableModel.findOneAndDelete({ _id: id, userId: Number(userId) }).lean(),
