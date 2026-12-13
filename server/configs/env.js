@@ -21,4 +21,7 @@ export const getEnvConfig = () => ({
     userCacheTtlSeconds: Number(process.env.USER_CACHE_TTL_SECONDS || 300),
     dailyFreeCredits: Number(process.env.DAILY_FREE_CREDITS || 15),
     referralBonusCredits: Number(process.env.REFERRAL_BONUS_CREDITS || 5),
+    vapidPublicKey: process.env.VAPID_PUBLIC_KEY || "",
+    vapidPrivateKey: process.env.VAPID_PRIVATE_KEY || "",
+    vapidSubject: process.env.VAPID_SUBJECT || "mailto:support@studeq.app",
 })
