@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { ArrowRight, BookOpen, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
+import { ArrowRight, BookOpen, Eye, EyeOff, Gift, Lock, Mail, User } from "lucide-react";
 import { apiFetch } from "../lib/api.js";
 import { landingHref } from "../lib/siteUrls.js";
 import { signInWithFirebaseProvider } from "../lib/firebase.js";
@@ -9,22 +9,86 @@ import { connectSocket } from "../lib/socket.js";
 import useUser from "../ContextApi/useUser.js";
 import PublicAuthChrome from "../components/layouts/PublicAuthChrome.jsx";
 
+const REF_STORAGE_KEY = "studeq_ref_code";
+
 export default function Register() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { setUser } = useUser();
   const [showPassword, setShowPassword] = useState(false);
+
+  const initialRef = (() => {
+    const fromUrl = searchParams.get("ref") || searchParams.get("referralCode") || "";
+    if (fromUrl.trim()) {
+      const normalized = fromUrl.trim().toUpperCase();
+      try {
+        localStorage.setItem(REF_STORAGE_KEY, normalized);
+      } catch {
+        // ignore storage errors
+      }
+      return normalized;
+    }
+    try {
+      return localStorage.getItem(REF_STORAGE_KEY) || "";
+    } catch {
+      return "";
+    }
+  })();
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
     grade: "",
-    referralCode: "",
+    referralCode: initialRef,
   });
+  const [referrerInfo, setReferrerInfo] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    const code = formData.referralCode.trim().toUpperCase();
+    if (code.length < 4) {
+      setReferrerInfo(null);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await apiFetch(`/api/billing/referral/validate/${encodeURIComponent(code)}`);
+        if (!res.ok) return;
+        const json = await res.json().catch(() => null);
+        if (active && json?.data?.valid) {
+          setReferrerInfo(json.data);
+          try {
+            localStorage.setItem(REF_STORAGE_KEY, code);
+          } catch {
+            // ignore
+          }
+        } else if (active) {
+          setReferrerInfo(null);
+        }
+      } catch {
+        if (active) setReferrerInfo(null);
+      }
+    }, 300);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [formData.referralCode]);
+
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const clearStoredRef = () => {
+    try {
+      localStorage.removeItem(REF_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
   };
 
   const handleSocialSignUp = async (providerName) => {
@@ -32,8 +96,9 @@ export default function Register() {
     setLoading(true);
     try {
       const data = await signInWithFirebaseProvider(providerName, {
-        referralCode: formData.referralCode?.trim() || "",
+        referralCode: formData.referralCode?.trim().toUpperCase() || "",
       });
+      clearStoredRef();
       setUser(data?.user ?? data);
       connectSocket();
       navigate("/dashboard");
@@ -53,13 +118,16 @@ export default function Register() {
         method: "POST",
         body: JSON.stringify({
           ...formData,
-          ...(formData.referralCode?.trim() ? { referralCode: formData.referralCode.trim() } : {}),
+          ...(formData.referralCode?.trim()
+            ? { referralCode: formData.referralCode.trim().toUpperCase() }
+            : {}),
         }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         return setError(data.message || "Registration failed");
       }
+      clearStoredRef();
       await apiFetch("/api/auth/request-otp", {
         method: "POST",
         body: JSON.stringify({ email: formData.email, purpose: "verify_email" }),
@@ -79,7 +147,7 @@ export default function Register() {
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
       <PublicAuthChrome
-        pillText="Start Free · 15 Daily AI Credits + Instant Notes"
+        pillText="Start Free · 15 Daily Credits + 50 Welcome Bonus"
         titlePrefix="Create your"
         titleAccent="scholar account"
         switchPrompt={
@@ -91,6 +159,20 @@ export default function Register() {
           </>
         }
       >
+        {referrerInfo?.valid && (
+          <div
+            data-testid="referral-welcome-banner"
+            className="rounded-2xl bg-[#efe9fd] border border-[#d9ccf8] px-3.5 py-2.5 flex items-center gap-2.5 text-xs text-[#5b21b6]"
+          >
+            <Gift className="w-4 h-4 shrink-0 text-[#7c3aed]" />
+            <span>
+              Invited by <strong>{referrerInfo.referrerFirstName}</strong> —{" "}
+              <strong>+{referrerInfo.rewardCredits || 100} bonus credits</strong> unlock for both of you after
+              verification &amp; your 1st AI action!
+            </span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button
             type="button"
@@ -179,7 +261,7 @@ export default function Register() {
                 University or Personal Email
               </label>
               <span className="shrink-0 whitespace-nowrap rounded-full bg-[#ecfdf5] text-[#059669] px-2 py-0.5 text-[11px] font-semibold">
-                20% SCHOLAR20 ready
+                +50 Welcome Credits
               </span>
             </div>
             <div className="relative flex items-center">
@@ -234,7 +316,7 @@ export default function Register() {
                 Referral Code (Optional)
               </label>
               <span className="rounded-full bg-[#ecfdf5] text-[#059669] px-2 py-0.5 text-[11px] font-semibold">
-                +5 Bonus Credits
+                +100 Bonus Credits Each
               </span>
             </div>
             <input
@@ -244,7 +326,7 @@ export default function Register() {
               value={formData.referralCode}
               onChange={handleChange}
               placeholder="STQ-XXXXXX"
-              className="w-full rounded-xl border border-[#e9e4d9] bg-[#fcfbf8] px-3 py-2 text-sm text-[#1c1926] focus:border-[#7c3aed] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-[#e9e4d9] bg-[#fcfbf8] px-3 py-2 text-sm uppercase text-[#1c1926] focus:border-[#7c3aed] focus:bg-white focus:outline-none"
             />
           </div>
 
