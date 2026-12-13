@@ -5,6 +5,9 @@ import {
     previewCheckout,
     createOrder,
     verifyOrder,
+    capturePayPalOrder,
+    getOrderStatus,
+    getPaymentHistory,
     getCreditsStatus,
     getCreditLedger,
     validateReferralCode,
@@ -18,7 +21,10 @@ router.route("/plans").get(getPlans)
 router.route("/subscription").get(verifyJWT, getCreditsStatus)
 router.route("/checkout/preview").post(verifyJWT, previewCheckout)
 router.route("/orders").post(verifyJWT, createOrder)
+router.route("/orders/:orderId/status").get(verifyJWT, getOrderStatus)
 router.route("/verify").post(verifyJWT, verifyOrder)
+router.route("/paypal/capture").post(verifyJWT, capturePayPalOrder)
+router.route("/payments").get(verifyJWT, getPaymentHistory)
 router.route("/credits").get(verifyJWT, getCreditsStatus)
 router.route("/credits/ledger").get(verifyJWT, getCreditLedger)
 router.route("/referral/validate/:code").get(validateReferralCode)
