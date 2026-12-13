@@ -1,7 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
 
-export default function BrandLogo({ size = 32 }) {
+export default function BrandLogo({ size = 32, theme = "light" }) {
+  const isDark = theme === "dark";
+
   return (
     <Link
       href="/"
@@ -10,10 +12,12 @@ export default function BrandLogo({ size = 32 }) {
         display: "inline-flex",
         alignItems: "center",
         gap: "10px",
-        fontWeight: 700,
+        fontFamily: "var(--font-inter), Inter, system-ui, sans-serif",
+        fontWeight: 800,
         fontSize: "1.25rem",
-        letterSpacing: "-0.02em",
-        color: "var(--ink-heading)",
+        letterSpacing: "-0.03em",
+        color: isDark ? "#fbfaf6" : "var(--ink-heading, #1c1926)",
+        textDecoration: "none",
       }}
     >
       <Image
@@ -25,7 +29,10 @@ export default function BrandLogo({ size = 32 }) {
         style={{ borderRadius: "8px", flexShrink: 0 }}
       />
       <span>
-        Stude<span style={{ color: "var(--brand-violet)" }}>Q</span>
+        Stude
+        <span style={{ color: isDark ? "#c4b5fd" : "var(--brand-violet, #7c3aed)" }}>
+          Q
+        </span>
       </span>
     </Link>
   );
