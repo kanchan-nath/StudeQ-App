@@ -12,6 +12,8 @@ import {
     requestOtpSchema,
     verifyOtpSchema,
     resetPasswordSchema,
+    updateProfileSchema,
+    changePasswordSchema,
 } from "../validators/batch5.validator.js"
 import { userRepository } from "../repositories/batch1.repository.js"
 import { batch5Repository } from "../repositories/batch5.repository.js"
@@ -22,6 +24,7 @@ import defaultOtpMailer from "../adapters/mail/otpMailer.js"
 import { createOtpAuthService } from "../services/otpAuthService.js"
 import { generateAccessToken, generateRefreshToken } from "../helpers/generateToken.js"
 import { grantDailyLoginXP } from "../services/xpService.js"
+import prisma from "../lib/prisma.js"
 import logger from "../logger/index.js"
 
 const getCookieOptions = () => {
@@ -41,9 +44,11 @@ export const createAuthController = ({
     firebase = defaultFirebaseAdapter,
     mailer = defaultOtpMailer,
     otpSvc = null,
+    db = prisma,
 } = {}) => {
     const resolvedOtpSvc =
         otpSvc || createOtpAuthService({ cache, mailer, userRepo, b5Repo })
+
     const issueSessionTokens = async (user) => {
         const accessToken = generateAccessToken(user)
         const refreshToken = generateRefreshToken(user)
@@ -69,8 +74,9 @@ export const createAuthController = ({
         const ownReferralCode = `STQ-${crypto.randomBytes(3).toString("hex").toUpperCase()}`
 
         let referrer = null
-        if (data.referralCode) {
-            referrer = await userRepo.findByReferralCode(data.referralCode.toUpperCase())
+        const cleanRefCode = data.referralCode ? data.referralCode.trim().toUpperCase() : null
+        if (cleanRefCode) {
+            referrer = await userRepo.findByReferralCode(cleanRefCode)
         }
 
         const created = await userRepo.createUser({
@@ -83,11 +89,28 @@ export const createAuthController = ({
             referredById: referrer?.id || null,
         })
 
-        if (referrer?.id) {
+        // Grant one-time 50 Welcome Bonus credits (14-day expiry)
+        try {
+            if (creditSvc.grantWelcomeBonus) {
+                await creditSvc.grantWelcomeBonus({ userId: created.id })
+            }
+        } catch (err) {
+            logger.error("Welcome bonus failed:", err.message) // non-fatal
+        }
+
+        // Record pending referral (unlocks +100/+100 after email verification + 1st AI action)
+        if (referrer?.id && referrer.id !== created.id) {
             try {
-                await creditSvc.grantReferralBonus({ referrerId: referrer.id, refereeId: created.id })
+                if (creditSvc.recordPendingReferral) {
+                    await creditSvc.recordPendingReferral({
+                        referrerId: referrer.id,
+                        refereeId: created.id,
+                        referralCodeUsed: cleanRefCode,
+                        emailVerified: false,
+                    })
+                }
             } catch (err) {
-                logger.error("Referral bonus failed:", err.message) // non-fatal
+                logger.error("Pending referral record failed:", err.message) // non-fatal
             }
         }
 
@@ -175,6 +198,105 @@ export const createAuthController = ({
             .json(new ApiResponse(200, { ...req.user, credits }, "User verified"))
     })
 
+    const updateProfile = asyncHandler(async (req, res) => {
+        const { data, error } = updateProfileSchema.safeParse(req.body)
+        if (error) {
+            throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
+        }
+
+        const updatePayload = {}
+        const allowed = [
+            "name",
+            "bio",
+            "grade",
+            "institution",
+            "country",
+            "preferredCurrency",
+            "onboardingGoal",
+            "dailyMinutes",
+            "focusMinutes",
+            "preferredFormat",
+            "notifyEmailDigest",
+            "notifyReferral",
+            "notifyCreditExpiry",
+        ]
+        for (const key of allowed) {
+            if (data[key] !== undefined) {
+                updatePayload[key] = key === "country" ? String(data[key]).toUpperCase() : data[key]
+            }
+        }
+
+        const updated = await db.user.update({
+            where: { id: Number(req.user.id) },
+            data: updatePayload,
+            omit: { password: true, refreshToken: true },
+        })
+
+        await cache.del(`user-cache:${req.user.id}`)
+        return res.status(200).json(new ApiResponse(200, updated, "Profile & settings updated"))
+    })
+
+    const changePassword = asyncHandler(async (req, res) => {
+        const { data, error } = changePasswordSchema.safeParse(req.body)
+        if (error) {
+            throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
+        }
+
+        const fullUser = await userRepo.findByEmail(req.user.email)
+        if (!fullUser) {
+            throw new ApiError(404, "User account not found")
+        }
+
+        if (fullUser.password) {
+            if (!data.currentPassword) {
+                throw new ApiError(400, "Current password is required")
+            }
+            const ok = await bcrypt.compare(data.currentPassword, fullUser.password)
+            if (!ok) {
+                throw new ApiError(401, "Current password is incorrect")
+            }
+        }
+
+        const saltRounds = Number(process.env.BCRYPT_SALT_ROUNDS || 10)
+        const hashedPassword = await bcrypt.hash(data.newPassword, saltRounds)
+        await b5Repo.updatePasswordHash({ email: fullUser.email, hashedPassword })
+        await cache.del(`user-cache:${req.user.id}`)
+
+        return res.status(200).json(new ApiResponse(200, {}, "Password updated successfully"))
+    })
+
+    const exportUserData = asyncHandler(async (req, res) => {
+        const credits = await creditSvc.getCreditBalance(req.user)
+        const referrals = creditSvc.getReferralDashboard
+            ? await creditSvc.getReferralDashboard({ user: req.user })
+            : null
+        const ledger = creditSvc.getCreditLedger
+            ? await creditSvc.getCreditLedger({ user: req.user, limit: 100 })
+            : null
+
+        const payload = {
+            exportedAt: new Date().toISOString(),
+            profile: {
+                id: req.user.id,
+                name: req.user.name,
+                email: req.user.email,
+                grade: req.user.grade || null,
+                bio: req.user.bio || null,
+                institution: req.user.institution || null,
+                country: req.user.country || "IN",
+                preferredCurrency: req.user.preferredCurrency || "INR",
+                planId: req.user.planId || "free",
+                referralCode: req.user.referralCode || null,
+                createdAt: req.user.createdAt,
+            },
+            credits,
+            referrals,
+            recentTransactions: ledger?.transactions || [],
+        }
+
+        return res.status(200).json(new ApiResponse(200, payload, "User data export ready"))
+    })
+
     const firebaseLogin = asyncHandler(async (req, res) => {
         const { data, error } = firebaseExchangeSchema.safeParse(req.body)
         if (error) {
@@ -190,8 +312,9 @@ export const createAuthController = ({
         if (!account) {
             const ownReferralCode = `STQ-${crypto.randomBytes(3).toString("hex").toUpperCase()}`
             let referrer = null
-            if (data.referralCode) {
-                referrer = await userRepo.findByReferralCode(data.referralCode.toUpperCase())
+            const cleanRefCode = data.referralCode ? data.referralCode.trim().toUpperCase() : null
+            if (cleanRefCode) {
+                referrer = await userRepo.findByReferralCode(cleanRefCode)
             }
             account = await userRepo.createUser({
                 firebaseUid: fb.uid,
@@ -203,11 +326,27 @@ export const createAuthController = ({
                 referralCode: ownReferralCode,
                 referredById: referrer?.id || null,
             })
-            if (referrer?.id) {
+
+            try {
+                if (creditSvc.grantWelcomeBonus) {
+                    await creditSvc.grantWelcomeBonus({ userId: account.id })
+                }
+            } catch (err) {
+                logger.error("Firebase welcome bonus failed:", err.message)
+            }
+
+            if (referrer?.id && referrer.id !== account.id) {
                 try {
-                    await creditSvc.grantReferralBonus({ referrerId: referrer.id, refereeId: account.id })
+                    if (creditSvc.recordPendingReferral) {
+                        await creditSvc.recordPendingReferral({
+                            referrerId: referrer.id,
+                            refereeId: account.id,
+                            referralCodeUsed: cleanRefCode,
+                            emailVerified: Boolean(fb.emailVerified),
+                        })
+                    }
                 } catch (err) {
-                    logger.error("Firebase referral bonus failed:", err.message)
+                    logger.error("Firebase pending referral failed:", err.message)
                 }
             }
         } else if (!account.firebaseUid) {
@@ -249,6 +388,16 @@ export const createAuthController = ({
             throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
         }
         const out = await resolvedOtpSvc.verifyOtp(data)
+        if (data.purpose === "verify_email" && creditSvc.markReferralEmailVerified) {
+            try {
+                const verifiedUser = await userRepo.findByEmail(data.email)
+                if (verifiedUser?.id) {
+                    await creditSvc.markReferralEmailVerified({ refereeId: verifiedUser.id })
+                }
+            } catch (err) {
+                logger.warn("Referral email-verified transition skipped:", err.message)
+            }
+        }
         return res.status(200).json(new ApiResponse(200, out, "OTP verified"))
     })
 
@@ -271,6 +420,9 @@ export const createAuthController = ({
         refreshSession,
         logout,
         getMe,
+        updateProfile,
+        changePassword,
+        exportUserData,
     }
 }
 
@@ -285,4 +437,7 @@ export const {
     refreshSession,
     logout,
     getMe,
+    updateProfile,
+    changePassword,
+    exportUserData,
 } = defaultAuthController

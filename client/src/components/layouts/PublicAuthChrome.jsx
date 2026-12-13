@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X, ShieldCheck, CheckCircle2, ArrowRight, Sparkles } from "lucide-react";
 import { LANDING_URL } from "../../lib/siteUrls.js";
+import BrandLogo from "../BrandLogo.jsx";
 
 const SHOWCASE_TILES = [
   {
@@ -54,14 +55,7 @@ export default function PublicAuthChrome({
       {/* Synchronized Public Floating Pill Navbar */}
       <header className="sticky top-4 z-40 px-4 sm:px-6" data-testid="synced-public-navbar">
         <div className="mx-auto max-w-[1120px] rounded-full bg-white/90 backdrop-blur-md border border-[#e9e4d9] shadow-sm px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
-          <a href={`${LANDING_URL}/`} className="inline-flex items-center gap-2.5 font-semibold text-[#1c1926]">
-            <span className="w-8 h-8 rounded-lg bg-[#7c3aed] text-white font-bold inline-flex items-center justify-center shadow-[0_2px_0_#5b21b6]">
-              Q
-            </span>
-            <span className="font-[Besley,Georgia,serif] text-lg tracking-tight text-[#1c1926]">
-              Stude<span className="text-[#7c3aed]">Q</span>
-            </span>
-          </a>
+          <BrandLogo href={`${LANDING_URL}/`} size="md" />
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#3e3a47]" aria-label="Public links">
             <a href={`${LANDING_URL}/features/`} className="hover:text-[#7c3aed]">Features</a>
@@ -227,9 +221,7 @@ export default function PublicAuthChrome({
 
           <div className="pt-6 border-t border-[#e9e4d9] flex flex-wrap items-center justify-between gap-4 text-xs text-[#686274]">
             <div className="flex items-center gap-2">
-              <span className="font-[Besley,Georgia,serif] font-semibold text-sm text-[#1c1926]">
-                Stude<span className="text-[#7c3aed]">Q</span>
-              </span>
+              <BrandLogo href={`${LANDING_URL}/`} size="xs" testId="footer-brand-logo" />
               <span>·</span>
               <span>© 2026 StudeQ Inc. Evidence-based academic technology.</span>
             </div>

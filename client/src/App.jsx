@@ -25,6 +25,7 @@ const FlashcardsStudioPage = lazy(() => import("./pages/workspace/FlashcardsStud
 const QuizzesStudioPage = lazy(() => import("./pages/workspace/QuizzesStudioPage.jsx"));
 const PlanningStudioPage = lazy(() => import("./pages/workspace/PlanningStudioPage.jsx"));
 const CollabBillingPage = lazy(() => import("./pages/workspace/CollabBillingPage.jsx"));
+const SettingsHubPage = lazy(() => import("./pages/workspace/SettingsHubPage.jsx"));
 const ErrorStatesPage = lazy(() => import("./pages/workspace/ErrorStatesPage.jsx"));
 
 const SuspenseLoader = () => {
@@ -128,8 +129,9 @@ const App = () => {
             <Route path="/study-room" element={<ProtectedRoute component={<CollabBillingPage forceView="rooms" />} />} />
             <Route path="/study-room/join/:code" element={<ProtectedRoute component={<CollabBillingPage forceView="join" />} />} />
             <Route path="/study-room/:roomId" element={<ProtectedRoute component={<CollabBillingPage forceView="rooms" />} />} />
-            <Route path="/settings/billing" element={<ProtectedRoute component={<CollabBillingPage forceView="billing" />} />} />
-            <Route path="/upgrade" element={<ProtectedRoute component={<CollabBillingPage forceView="billing" />} />} />
+            <Route path="/settings" element={<ProtectedRoute component={<SettingsHubPage defaultSection="profile" />} />} />
+            <Route path="/settings/:section" element={<ProtectedRoute component={<SettingsHubPage defaultSection="profile" />} />} />
+            <Route path="/upgrade" element={<ProtectedRoute component={<SettingsHubPage defaultSection="billing" />} />} />
 
             {/* Batch 8: Resilient Error & State Recovery Console + Unknown Route Guard */}
             <Route path="/error-studio" element={<ProtectedRoute component={<ErrorStatesPage />} />} />

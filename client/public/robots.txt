@@ -3,6 +3,14 @@ Allow: /
 Allow: /features
 Allow: /pricing
 Allow: /our-mission
+Allow: /favicon.ico
+Allow: /favicon.svg
+Allow: /favicon-48x48.png
+Allow: /favicon-96x96.png
+Allow: /apple-touch-icon.png
+Allow: /logo.svg
+Allow: /og-image.png
+Allow: /icons/
 
 # Block auth-gated routes
 Disallow: /dashboard

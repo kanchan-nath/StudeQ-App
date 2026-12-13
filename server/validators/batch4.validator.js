@@ -1,14 +1,129 @@
 import { z } from "zod"
 
+export const TIMETABLE_EVENT_TYPES = [
+    "lecture",
+    "lab",
+    "study_block",
+    "exam",
+    "assignment_deadline",
+    "fsrs_review",
+    "study_room",
+]
+
+export const TIMETABLE_STATUSES = [
+    "scheduled",
+    "in_progress",
+    "completed",
+    "skipped",
+    "missed",
+]
+
+const recurrenceInputSchema = z
+    .object({
+        freq: z.enum(["none", "daily", "weekly", "biweekly", "monthly"]).default("none"),
+        interval: z.coerce.number().int().min(1).max(12).default(1),
+        daysOfWeek: z.array(z.enum(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])).max(7).default([]),
+        anchorDay: z.coerce.number().int().min(1).max(31).nullable().optional(),
+        endDate: z.string().trim().max(20).optional().default(""),
+        count: z.coerce.number().int().min(1).max(200).nullable().optional(),
+    })
+    .optional()
+
+const linkedResourceInputSchema = z
+    .object({
+        kind: z
+            .enum(["note", "flashcard_deck", "quiz", "notebook", "study_room", "focus_timer", ""])
+            .default(""),
+        resourceId: z.string().trim().max(120).optional().default(""),
+        label: z.string().trim().max(140).optional().default(""),
+        deepLinkPath: z.string().trim().max(240).optional().default(""),
+    })
+    .optional()
+
+const reminderInputSchema = z.object({
+    offsetMin: z.coerce.number().int().min(0).max(10080).default(15),
+    channel: z.enum(["in_app", "socket"]).default("in_app"),
+})
+
 export const createTimetableSchema = z.object({
     title: z.string().trim().min(1, "Block title is required").max(120),
     course: z.string().trim().max(80).default("General"),
+    type: z.enum(TIMETABLE_EVENT_TYPES).default("study_block"),
+    status: z.enum(TIMETABLE_STATUSES).default("scheduled"),
     day: z.enum(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]).default("Mon"),
-    time: z.string().trim().max(16).default("09:00"),
-    durationMin: z.coerce.number().int().min(10).max(360).default(50),
+    startDate: z.string().trim().max(20).optional().default(""),
+    time: z
+        .string()
+        .trim()
+        .regex(/^\d{1,2}:\d{2}$/, "Time must be HH:mm")
+        .default("09:00"),
+    durationMin: z.coerce.number().int().min(5).max(720).default(50),
+    timezone: z.string().trim().max(64).default("Asia/Kolkata"),
+    allDay: z.boolean().optional().default(false),
     startIso: z.string().trim().optional(),
     endIso: z.string().trim().optional(),
     location: z.string().trim().max(80).optional().default("StudeQ Focus Studio"),
+    notes: z.string().trim().max(500).optional().default(""),
+    recurrence: recurrenceInputSchema,
+    linkedResource: linkedResourceInputSchema,
+    reminders: z.array(reminderInputSchema).max(5).optional(),
+    force: z.boolean().optional().default(false),
+})
+
+export const updateTimetableSchema = z.object({
+    title: z.string().trim().min(1).max(120).optional(),
+    course: z.string().trim().max(80).optional(),
+    type: z.enum(TIMETABLE_EVENT_TYPES).optional(),
+    status: z.enum(TIMETABLE_STATUSES).optional(),
+    day: z.enum(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]).optional(),
+    startDate: z.string().trim().max(20).optional(),
+    time: z
+        .string()
+        .trim()
+        .regex(/^\d{1,2}:\d{2}$/)
+        .optional(),
+    durationMin: z.coerce.number().int().min(5).max(720).optional(),
+    timezone: z.string().trim().max(64).optional(),
+    allDay: z.boolean().optional(),
+    startIso: z.string().trim().optional(),
+    endIso: z.string().trim().optional(),
+    location: z.string().trim().max(80).optional(),
+    notes: z.string().trim().max(500).optional(),
+    recurrence: recurrenceInputSchema,
+    linkedResource: linkedResourceInputSchema,
+    reminders: z.array(reminderInputSchema).max(5).optional(),
+    actualDurationMin: z.coerce.number().int().min(1).max(720).optional(),
+    scope: z.enum(["this", "following", "all"]).optional().default("all"),
+    instanceDate: z.string().trim().max(20).optional().default(""),
+    force: z.boolean().optional().default(false),
+})
+
+export const freeSlotsQuerySchema = z.object({
+    from: z.string().trim().max(20).optional().default(""),
+    to: z.string().trim().max(20).optional().default(""),
+    durationMin: z.coerce.number().int().min(5).max(720).default(45),
+    wakeStartMin: z.coerce.number().int().min(0).max(1380).default(420),
+    wakeEndMin: z.coerce.number().int().min(60).max(1440).default(1380),
+})
+
+export const autoScheduleSchema = z.object({
+    from: z.string().trim().max(20).optional().default(""),
+    to: z.string().trim().max(20).optional().default(""),
+    dailyCapMin: z.coerce.number().int().min(30).max(720).default(240),
+    preferredWindow: z.enum(["morning", "afternoon", "evening", "any"]).default("any"),
+    useAi: z.boolean().optional().default(false),
+    blockDurationMin: z.coerce.number().int().min(15).max(180).default(45),
+})
+
+export const autoScheduleCommitSchema = z.object({
+    blocks: z.array(createTimetableSchema).min(1).max(60),
+    autoShift: z.boolean().optional().default(true),
+})
+
+export const importIcsSchema = z.object({
+    icsText: z.string().min(10, "ICS file content is required").max(1_048_576),
+    skipConflicts: z.boolean().optional().default(true),
+    defaultCourse: z.string().trim().max(80).optional().default("Imported"),
 })
 
 export const createExamTaskSchema = z.object({

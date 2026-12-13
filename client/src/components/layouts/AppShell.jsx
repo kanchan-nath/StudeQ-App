@@ -36,19 +36,16 @@ import {
   GlobalErrorBanner,
 } from "../workspace/StateOverlays.jsx";
 import NotificationCenter, { NotificationPermissionPrompt } from "../workspace/NotificationCenter.jsx";
+import UnifiedBrandLogo from "../BrandLogo.jsx";
 
-export function BrandLogo({ compact = false }) {
+export function BrandLogo({ compact = false, size = "md", theme = "light" }) {
   return (
-    <Link to="/dashboard" className="inline-flex items-center gap-2.5 group">
-      <span className="w-8 h-8 rounded-lg bg-[#7c3aed] text-white font-display-serif font-bold text-base inline-flex items-center justify-center shadow-[0_2px_0_#5b21b6]">
-        S
-      </span>
-      {!compact && (
-        <span className="font-display-serif font-semibold text-lg tracking-tight text-[#1c1926]">
-          StudeQ
-        </span>
-      )}
-    </Link>
+    <UnifiedBrandLogo
+      to="/dashboard"
+      compact={compact}
+      size={size}
+      theme={theme}
+    />
   );
 }
 
@@ -115,7 +112,10 @@ export default function AppShell() {
     if (p.startsWith("/timetable") || p.startsWith("/time-table")) return "Timetable";
     if (p.startsWith("/exam-plan") || p.startsWith("/event-scheduling") || p.startsWith("/scheduler")) return "Exam Plan & Tasks";
     if (p.startsWith("/analytics")) return "Analytics & Citations";
-    if (p.startsWith("/settings/billing") || p.startsWith("/upgrade")) return "Billing & Settings";
+    if (p.startsWith("/settings/credits")) return "AI Credits & Ledger";
+    if (p.startsWith("/settings/referrals")) return "Referrals & Rewards";
+    if (p.startsWith("/settings/billing") || p.startsWith("/upgrade")) return "Billing & Plans";
+    if (p.startsWith("/settings")) return "Profile & Settings";
     if (p.startsWith("/onboarding")) return "Onboarding";
     if (p.startsWith("/error-studio")) return "Diagnostics & Recovery";
     return "Dashboard";
@@ -137,10 +137,11 @@ export default function AppShell() {
     navigate("/login");
   };
 
-  const quotaPct = Math.min(
-    100,
-    Math.round((store.quota.quizzesUsed / Math.max(1, store.quota.quizzesLimit)) * 100)
-  );
+  const dailyLimit = Number(store.quota?.dailyLimit ?? store.quota?.quizzesLimit ?? 15);
+  const dailyRemaining = Number(store.quota?.dailyRemaining ?? Math.max(0, dailyLimit - Number(store.quota?.quizzesUsed || 0)));
+  const bonusCredits = Number(store.quota?.bonusCredits ?? 0);
+  const totalCredits = Number(store.quota?.totalCredits ?? (dailyRemaining + bonusCredits));
+  const dailyRemainingPct = Math.min(100, Math.round((dailyRemaining / Math.max(1, dailyLimit)) * 100));
 
   return (
     <div className="min-h-screen flex bg-[#fbfaf6] text-[#3e3a47]">
@@ -242,33 +243,45 @@ export default function AppShell() {
             ))}
           </nav>
 
-          {/* Bottom Quota Card + Profile */}
+          {/* Bottom AI Credits Card + Profile */}
           <div className="p-3 border-t border-[#e9e4d9] space-y-3">
             {!sidebarCollapsed && (
               <div className="p-3 rounded-xl bg-[#fbfaf6] border border-[#e9e4d9] space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#1c1926]">
-                    {store.quota.planId === "free" ? "Free Tier" : `${store.quota.planId.toUpperCase()} Plan`}
-                  </span>
-                  <span className="font-code-mono text-[#686274]">
-                    {store.quota.quizzesUsed}/{store.quota.quizzesLimit} used
+                  <Link to="/settings/credits" className="font-semibold text-[#1c1926] hover:text-[#7c3aed]">
+                    {store.quota.planId === "free" ? "Free Scholar" : `${store.quota.planId.toUpperCase()} Plan`}
+                  </Link>
+                  <span className="font-code-mono font-semibold text-[#7c3aed]">
+                    {totalCredits} cr
                   </span>
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-[#e9e4d9] overflow-hidden">
-                  <div className="h-full bg-[#7c3aed] rounded-full" style={{ width: `${quotaPct}%` }} />
+                  <div className="h-full bg-[#7c3aed] rounded-full transition-all" style={{ width: `${dailyRemainingPct}%` }} />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setPaywallState({ open: true, reason: "Upgrade for unlimited synthesis, RAG & audio podcasts." })}
-                  className="text-xs font-semibold text-[#7c3aed] hover:underline"
-                >
-                  Upgrade Pro →
-                </button>
+                <div className="flex items-center justify-between text-[11px] font-code-mono text-[#686274]">
+                  <span>{dailyRemaining}/{dailyLimit} daily</span>
+                  {bonusCredits > 0 ? (<span>+{bonusCredits} bonus</span>) : (<span>00:00 UTC</span>)}
+                </div>
+                <div className="flex items-center justify-between pt-0.5">
+                  <Link
+                    to="/settings/referrals"
+                    className="text-[11px] font-semibold text-[#059669] hover:underline"
+                  >
+                    Refer +100 cr
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setPaywallState({ open: true, reason: "Upgrade or grab a Top-Up Pack for more AI synthesis, RAG & audio podcast credits." })}
+                    className="text-[11px] font-semibold text-[#7c3aed] hover:underline"
+                  >
+                    Upgrade →
+                  </button>
+                </div>
               </div>
             )}
 
             <div className="flex items-center justify-between gap-2">
-              <Link to="/settings/billing" className="flex items-center gap-2 min-w-0">
+              <Link to="/settings/profile" className="flex items-center gap-2 min-w-0">
                 <span className="w-8 h-8 rounded-full bg-[#1c1926] text-white text-xs font-semibold inline-flex items-center justify-center shrink-0">
                   {initials}
                 </span>
@@ -279,8 +292,8 @@ export default function AppShell() {
               {!sidebarCollapsed && (
                 <div className="flex items-center gap-1">
                   <Link
-                    to="/settings/billing"
-                    aria-label="Billing and Settings"
+                    to="/settings/profile"
+                    aria-label="Profile and Settings"
                     className="p-1.5 rounded-lg text-[#686274] hover:bg-[#f3efe6]"
                   >
                     <Settings className="w-4 h-4" />
@@ -343,7 +356,15 @@ export default function AppShell() {
             <NotificationCenter />
 
             <Link
-              to="/settings/billing"
+              to="/settings/credits"
+              aria-label="AI Credits Balance"
+              className="px-2.5 py-1.5 rounded-xl bg-[#efe9fd] border border-[#d9ccf8] text-xs font-code-mono font-semibold text-[#5b21b6] hover:bg-[#e4d7fb]"
+            >
+              {totalCredits} cr
+            </Link>
+
+            <Link
+              to="/settings/profile"
               aria-label="User Profile"
               className="w-8 h-8 rounded-full bg-[#1c1926] text-white text-xs font-semibold inline-flex items-center justify-center"
             >
@@ -471,7 +492,10 @@ export default function AppShell() {
           <Outlet />
 
           <footer className="mt-10 pt-5 border-t border-[#e9e4d9] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#686274]">
-            <span>StudeQ Workspace · © 2026 StudeQ Inc.</span>
+            <div className="inline-flex items-center gap-2">
+              <UnifiedBrandLogo to="/dashboard" variant="mark" size="xs" testId="footer-brand-mark" />
+              <span>StudeQ Workspace · © 2026 StudeQ Inc.</span>
+            </div>
             <div className="flex flex-wrap items-center gap-4">
               <Link to="/error-studio" className="hover:text-[#1c1926]">
                 Help &amp; Shortcuts

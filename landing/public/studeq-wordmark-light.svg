@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" fill="none" role="img" aria-label="StudeQ">
+  <defs>
+    <linearGradient id="studeq-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="52%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#5b21b6"/>
+    </linearGradient>
+    <linearGradient id="studeq-spark" x1="41" y1="9" x2="55" y2="23" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#facc15"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#studeq-bg)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#ffffff" stroke-opacity="0.2" stroke-width="1.5"/>
+  <!-- Geometric Q Ring with crisp Gestalt Closure negative-space break -->
+  <path d="M 33.58 45.23 A 14.8 14.8 0 1 1 43.73 35.08" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round"/>
+  <!-- Diagonal Q Tail / Forward Mastery Pointer cleanly centered in the negative-space break -->
+  <path d="M 35.4 36.9 L 47.8 49.3" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round"/>
+  <!-- 4-Point AI Brilliance Spark in Scholar Gold -->
+  <path d="M 48.2 9.0 C 48.8 13.8 50.4 15.4 55.2 16.0 C 50.4 16.6 48.8 18.2 48.2 23.0 C 47.6 18.2 46.0 16.6 41.2 16.0 C 46.0 15.4 47.6 13.8 48.2 9.0 Z" fill="url(#studeq-spark)"/>
+  <text x="76" y="45" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="38" font-weight="800" letter-spacing="-1.2" fill="#1c1926">Stude<tspan fill="#7c3aed">Q</tspan></text>
+</svg>

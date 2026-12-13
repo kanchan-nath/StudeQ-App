@@ -15,36 +15,65 @@ enum Plan {
 enum CreditBucket {
   daily
   bonus
+  welcome
+  referral
+  plan_monthly
+  plan_rollover
+  topup
+}
+
+enum CreditGrantStatus {
+  active
+  depleted
+  expired
+}
+
+enum ReferralStatus {
+  pending_verification
+  pending_first_ai
+  rewarded
+  rejected
 }
 
 model User {
-  id            Int                 @id @default(autoincrement())
-  firebaseUid   String?             @unique
-  name          String
-  email         String              @unique
-  password      String?
-  grade         String?
-  country       String              @default("IN")
-  refreshToken  String?
-  totalXp       Int                 @default(0)
-  streak        Int                 @default(0)
-  lastStudyDate String?
-  planId        Plan                @default(free)
-  bonusCredits  Int                 @default(0)
-  referralCode  String?             @unique
-  referredById  Int?
-  emailVerified Boolean             @default(false)
-  isTrial       Boolean             @default(false)
-  onboardingGoal String?
-  dailyMinutes  Int                 @default(45)
-  preferredFormat String            @default("cornell")
-  courses       Course[]
-  creditTxs     CreditTransaction[]
-  roomsCreated  StudyRoom[]
-  battleScores  QuizBattleScore[]
-  subscriptions Subscription[]
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
+  id                 Int                 @id @default(autoincrement())
+  firebaseUid        String?             @unique
+  name               String
+  email              String              @unique
+  password           String?
+  grade              String?
+  bio                String?
+  institution        String?
+  country            String              @default("IN")
+  preferredCurrency  String              @default("INR")
+  refreshToken       String?
+  totalXp            Int                 @default(0)
+  streak             Int                 @default(0)
+  lastStudyDate      String?
+  planId             Plan                @default(free)
+  bonusCredits       Int                 @default(0)
+  referralCode       String?             @unique
+  referredById       Int?
+  emailVerified      Boolean             @default(false)
+  firstAiActionAt    DateTime?
+  isTrial            Boolean             @default(false)
+  onboardingGoal     String?
+  dailyMinutes       Int                 @default(45)
+  focusMinutes       Int                 @default(25)
+  preferredFormat    String              @default("cornell")
+  notifyEmailDigest  Boolean             @default(true)
+  notifyReferral     Boolean             @default(true)
+  notifyCreditExpiry Boolean             @default(true)
+  courses            Course[]
+  creditGrants       CreditGrant[]
+  creditTxs          CreditTransaction[]
+  referralsMade      Referral[]          @relation("ReferrerUser")
+  referralReceived   Referral?           @relation("RefereeUser")
+  roomsCreated       StudyRoom[]
+  battleScores       QuizBattleScore[]
+  subscriptions      Subscription[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 }
 
 model Course {
@@ -59,23 +88,55 @@ model Course {
   @@unique([userId, title])
 }
 
+model CreditGrant {
+  id              Int               @id @default(autoincrement())
+  userId          Int
+  bucket          CreditBucket
+  priority        Int               @default(3)
+  initialAmount   Int
+  remainingAmount Int
+  status          CreditGrantStatus @default(active)
+  sourceRef       String?
+  grantedAt       DateTime          @default(now())
+  expiresAt       DateTime?
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, expiresAt])
+  @@index([userId, bucket, sourceRef])
+}
+
 model CreditTransaction {
-  id          Int          @id @default(autoincrement())
-  userId      Int
-  delta       Int
-  bucket      CreditBucket
-  reason      String
-  referenceId String?
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt   DateTime     @default(now())
+  id           Int          @id @default(autoincrement())
+  userId       Int
+  delta        Int
+  bucket       CreditBucket
+  reason       String
+  referenceId  String?
+  balanceAfter Int?
+  metadata     Json?
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime     @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model Referral {
-  id           Int      @id @default(autoincrement())
-  referrerId   Int
-  refereeId    Int      @unique
-  bonusGranted Boolean  @default(false)
-  createdAt    DateTime @default(now())
+  id               Int            @id @default(autoincrement())
+  referrerId       Int
+  refereeId        Int            @unique
+  referralCodeUsed String?
+  status           ReferralStatus @default(pending_verification)
+  bonusGranted     Boolean        @default(false)
+  referrerCredits  Int            @default(0)
+  refereeCredits   Int            @default(0)
+  rejectionReason  String?
+  rewardedAt       DateTime?
+  referrer         User           @relation("ReferrerUser", fields: [referrerId], references: [id], onDelete: Cascade)
+  referee          User           @relation("RefereeUser", fields: [refereeId], references: [id], onDelete: Cascade)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([referrerId, createdAt])
 }
 
 model Subscription {
@@ -83,6 +144,7 @@ model Subscription {
   userId                 Int       @unique
   planId                 Plan      @default(free)
   billingCycle           String    @default("monthly")
+  currency               String    @default("INR")
   status                 String    @default("active")
   razorpayOrderId        String?
   razorpaySubscriptionId String?

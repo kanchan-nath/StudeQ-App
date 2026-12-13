@@ -30,11 +30,17 @@ export function createEmptyWorkspaceStore(user = null) {
     quota: {
       planId,
       quizzesUsed: 0,
-      quizzesLimit: isPaid ? 999 : 5,
+      quizzesLimit: isPaid ? (planId === "premium" ? 1800 : 600) : 15,
       ragDocsUsed: 0,
       ragDocsLimit: isPaid ? 50 : 3,
-      dailyRemaining: user?.credits?.dailyRemaining ?? 5,
-      bonusCredits: Number(user?.bonusCredits || 0),
+      dailyRemaining: user?.credits?.dailyRemaining ?? (isPaid ? (planId === "premium" ? 1800 : 600) : 15),
+      dailyLimit: user?.credits?.dailyLimit ?? (isPaid ? (planId === "premium" ? 1800 : 600) : 15),
+      dailyUsed: user?.credits?.dailyUsed ?? 0,
+      bonusCredits: Number(user?.credits?.bonusCredits ?? user?.bonusCredits ?? 0),
+      totalCredits: Number(user?.credits?.totalCredits ?? ((user?.credits?.dailyRemaining ?? 15) + Number(user?.bonusCredits || 0))),
+      dailyResetsAt: user?.credits?.dailyResetsAt || null,
+      buckets: user?.credits?.buckets || { welcome: 0, referral: 0, planRollover: 0, planMonthly: 0, topup: 0 },
+      referralCode: user?.referralCode || "",
     },
     analytics: {
       meanRetention: 0,
@@ -88,11 +94,17 @@ export function createInitialWorkspaceStore() {
     quota: {
       planId: "free",
       quizzesUsed: 3,
-      quizzesLimit: 5,
+      quizzesLimit: 15,
       ragDocsUsed: 2,
       ragDocsLimit: 3,
-      dailyRemaining: 2,
-      bonusCredits: 0,
+      dailyRemaining: 12,
+      dailyLimit: 15,
+      dailyUsed: 3,
+      bonusCredits: 50,
+      totalCredits: 62,
+      dailyResetsAt: null,
+      buckets: { welcome: 50, referral: 0, planRollover: 0, planMonthly: 0, topup: 0 },
+      referralCode: "STQ-TRIAL1",
     },
     analytics: {
       meanRetention: 92,
@@ -727,9 +739,31 @@ export function normalizeTimetableEvent(ev) {
     id: String(ev._id || ev.id),
     title: ev.title || "Study Session",
     course: ev.course || "General",
+    type: ev.type || "study_block",
+    status: ev.status || "scheduled",
     day: ev.day || "Mon",
     time: ev.time || "09:00",
     durationMin: Number(ev.durationMin || 50),
+    startDate: ev.startDate || (ev.startIso ? String(ev.startIso).slice(0, 10) : ""),
+    timezone: ev.timezone || "Asia/Kolkata",
+    allDay: Boolean(ev.allDay),
+    notes: ev.notes || "",
+    recurrence: ev.recurrence || {
+      freq: "none",
+      interval: 1,
+      daysOfWeek: [],
+      anchorDay: null,
+      endDate: "",
+      count: null,
+    },
+    excludedDates: Array.isArray(ev.excludedDates) ? ev.excludedDates : [],
+    seriesId: ev.seriesId ? String(ev.seriesId) : null,
+    originalDate: ev.originalDate || "",
+    linkedResource: ev.linkedResource || null,
+    reminders: Array.isArray(ev.reminders) ? ev.reminders : [10],
+    completedAt: ev.completedAt || null,
+    actualDurationMin: ev.actualDurationMin ?? null,
+    source: ev.source || "manual",
     startIso: ev.startIso || new Date().toISOString(),
     endIso: ev.endIso || new Date().toISOString(),
     location: ev.location || "StudeQ Focus Studio",
@@ -911,8 +945,11 @@ export async function hydrateWorkspaceFromServer(user) {
   const credits = creditsRaw || dashboard?.credits || {};
 
   const planId = credits.planId || profile.planId || base.quota.planId;
-  const dailyLimit = Number(credits.dailyLimit ?? (planId === "free" ? 5 : 999));
+  const dailyLimit = Number(credits.dailyLimit ?? (planId === "free" ? 15 : planId === "premium" ? 1800 : 600));
   const dailyUsed = Number(credits.dailyUsed ?? 0);
+  const dailyRemaining = Number(credits.dailyRemaining ?? Math.max(0, dailyLimit - dailyUsed));
+  const bonusCredits = Number(credits.bonusCredits ?? 0);
+  const totalCredits = Number(credits.totalCredits ?? (dailyRemaining + bonusCredits));
 
   return {
     ...base,
@@ -935,8 +972,14 @@ export async function hydrateWorkspaceFromServer(user) {
       quizzesLimit: dailyLimit,
       ragDocsUsed: Array.isArray(ragRaw) ? ragRaw.length : 0,
       ragDocsLimit: planId === "free" ? 3 : 50,
-      dailyRemaining: Number(credits.dailyRemaining ?? Math.max(0, dailyLimit - dailyUsed)),
-      bonusCredits: Number(credits.bonusCredits ?? 0),
+      dailyRemaining,
+      dailyLimit,
+      dailyUsed,
+      bonusCredits,
+      totalCredits,
+      dailyResetsAt: credits.dailyResetsAt || null,
+      buckets: credits.buckets || { welcome: 0, referral: 0, planRollover: 0, planMonthly: 0, topup: 0 },
+      referralCode: credits.referralCode || user?.referralCode || "",
     },
     analytics: {
       meanRetention: Number(analyticsRaw?.meanRetention ?? 0),
@@ -1004,6 +1047,7 @@ export async function syncWithServerOrLocal(path, options, fallbackFn, { allowFa
         ok: false,
         status: res.status,
         message: json?.message || `Request failed (${res.status})`,
+        data: json?.data ?? null,
       };
     }
   } catch (err) {

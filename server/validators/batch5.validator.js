@@ -1,15 +1,22 @@
 import { z } from "zod"
 
-export const checkoutPreviewSchema = z.object({
-    planId: z.enum(["pro", "premium"]),
-    billingCycle: z.enum(["monthly", "yearly"]).default("monthly"),
-    couponCode: z.string().trim().max(40).optional().default(""),
-    country: z.string().trim().min(2).max(4).optional().default("IN"),
-})
+export const checkoutPreviewSchema = z
+    .object({
+        planId: z.enum(["pro", "premium"]).optional(),
+        packId: z.enum(["cram_300", "booster_1000"]).optional(),
+        billingCycle: z.enum(["monthly", "yearly", "one_time"]).default("monthly"),
+        couponCode: z.string().trim().max(40).optional().default(""),
+        country: z.string().trim().min(2).max(4).optional().default("IN"),
+        currency: z.enum(["INR", "USD"]).optional().default("INR"),
+    })
+    .refine((d) => Boolean(d.planId || d.packId), {
+        message: "Either planId or packId is required",
+    })
 
 export const verifyBillingSchema = z.object({
-    planId: z.enum(["pro", "premium"]).default("pro"),
-    billingCycle: z.enum(["monthly", "yearly"]).default("monthly"),
+    planId: z.enum(["pro", "premium"]).optional(),
+    packId: z.enum(["cram_300", "booster_1000"]).optional(),
+    billingCycle: z.enum(["monthly", "yearly", "one_time"]).default("monthly"),
     razorpay_order_id: z.string().trim().min(4),
     razorpay_payment_id: z.string().trim().min(4),
     razorpay_signature: z.string().trim().min(8),
@@ -17,6 +24,27 @@ export const verifyBillingSchema = z.object({
 
 export const claimReferralSchema = z.object({
     referralCode: z.string().trim().min(4).max(24),
+})
+
+export const updateProfileSchema = z.object({
+    name: z.string().trim().min(2, "Name must be at least 2 characters").max(80).optional(),
+    bio: z.string().trim().max(300).optional().nullable(),
+    grade: z.string().trim().max(60).optional().nullable(),
+    institution: z.string().trim().max(120).optional().nullable(),
+    country: z.string().trim().min(2).max(4).optional(),
+    preferredCurrency: z.enum(["INR", "USD"]).optional(),
+    onboardingGoal: z.string().trim().max(160).optional().nullable(),
+    dailyMinutes: z.coerce.number().int().min(10).max(480).optional(),
+    focusMinutes: z.coerce.number().int().min(10).max(120).optional(),
+    preferredFormat: z.enum(["cornell", "bionic", "outline", "summary"]).optional(),
+    notifyEmailDigest: z.boolean().optional(),
+    notifyReferral: z.boolean().optional(),
+    notifyCreditExpiry: z.boolean().optional(),
+})
+
+export const changePasswordSchema = z.object({
+    currentPassword: z.string().min(1, "Current password is required").optional(),
+    newPassword: z.string().min(8, "New password must be at least 8 characters").max(128),
 })
 
 export const firebaseExchangeSchema = z.object({

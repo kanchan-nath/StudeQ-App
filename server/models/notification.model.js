@@ -16,6 +16,7 @@ const notificationSchema = new mongoose.Schema(
                 "room_mention",
                 "room_timer",
                 "room_battle",
+                "timetable_reminder",
                 "system",
             ],
             default: "system",

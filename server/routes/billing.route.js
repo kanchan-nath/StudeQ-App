@@ -6,6 +6,9 @@ import {
     createOrder,
     verifyOrder,
     getCreditsStatus,
+    getCreditLedger,
+    validateReferralCode,
+    getReferralDashboard,
     claimReferral,
 } from "../controllers/billing.controller.js"
 
@@ -17,6 +20,9 @@ router.route("/checkout/preview").post(verifyJWT, previewCheckout)
 router.route("/orders").post(verifyJWT, createOrder)
 router.route("/verify").post(verifyJWT, verifyOrder)
 router.route("/credits").get(verifyJWT, getCreditsStatus)
+router.route("/credits/ledger").get(verifyJWT, getCreditLedger)
+router.route("/referral/validate/:code").get(validateReferralCode)
+router.route("/referral/me").get(verifyJWT, getReferralDashboard)
 router.route("/referral/claim").post(verifyJWT, claimReferral)
 
 export default router

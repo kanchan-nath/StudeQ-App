@@ -1,8 +1,10 @@
 import { asyncHandler } from "../utils/asyncHandler.js"
 import defaultCreditService from "../services/creditService.js"
+import { REFERRAL_BONUS_CREDITS } from "../constants/credits.constant.js"
 
 /**
- * Strict daily + bonus credit guard enforcing HTTP 402 across all AI routes.
+ * Strict credit guard enforcing HTTP 402 across all AI routes,
+ * returning live bucket breakdown + next 00:00 UTC reset timestamp.
  */
 export const requireCredits = (cost = 1, reason = "ai_action", creditSvc = defaultCreditService) =>
     asyncHandler(async (req, res, next) => {
@@ -23,18 +25,20 @@ export const requireCredits = (cost = 1, reason = "ai_action", creditSvc = defau
             return res.status(402).json({
                 success: false,
                 code: "QUOTA_EXCEEDED",
-                message: `Daily AI credits exhausted (${receipt.totalAvailable} remaining). Upgrade plan or refer peers for +5 bonus credits.`,
+                message: `Not enough AI credits (${receipt.totalAvailable} remaining, ${cost} required). Daily credits reset at 00:00 UTC, or refer a friend for +${REFERRAL_BONUS_CREDITS} credits each.`,
                 data: {
                     requiredCost: cost,
                     dailyLimit: receipt.dailyLimit,
                     dailyRemaining: receipt.dailyRemaining,
                     bonusRemaining: receipt.bonusRemaining,
                     totalAvailable: receipt.totalAvailable,
+                    dailyResetsAt: receipt.dailyResetsAt,
                     upgradeUrl: "/settings/billing",
                 },
             })
         }
 
         req.creditReceipt = receipt
+        res.setHeader("X-Credits-Remaining", String(receipt.totalAvailable))
         next()
     })
