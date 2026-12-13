@@ -8,6 +8,9 @@ export const checkoutPreviewSchema = z
         couponCode: z.string().trim().max(40).optional().default(""),
         country: z.string().trim().min(2).max(4).optional().default("IN"),
         currency: z.enum(["INR", "USD"]).optional().default("INR"),
+        idempotencyKey: z.string().trim().max(80).optional(),
+        returnUrl: z.string().url().optional(),
+        cancelUrl: z.string().url().optional(),
     })
     .refine((d) => Boolean(d.planId || d.packId), {
         message: "Either planId or packId is required",
@@ -20,6 +23,10 @@ export const verifyBillingSchema = z.object({
     razorpay_order_id: z.string().trim().min(4),
     razorpay_payment_id: z.string().trim().min(4),
     razorpay_signature: z.string().trim().min(8),
+})
+
+export const capturePayPalSchema = z.object({
+    paypalOrderId: z.string().trim().min(4),
 })
 
 export const claimReferralSchema = z.object({
