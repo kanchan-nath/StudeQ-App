@@ -1,37 +1,34 @@
 {
-  "seed": "cornell notes vs active recall",
-  "keyword": "why is cornell notes effective",
-  "slug": "why-is-cornell-notes-effective",
-  "route": "/blog/why-is-cornell-notes-effective",
-  "category": "Study Techniques",
-  "opportunity_score": 84,
+  "seed": "cognitive load theory study tips",
+  "keyword": "cognitive load theory a handbook for teachers pdf",
+  "slug": "cognitive-load-theory-a-handbook-for-teachers-pdf",
+  "route": "/blog/cognitive-load-theory-a-handbook-for-teachers-pdf",
+  "category": "AI Study Workflows",
+  "opportunity_score": 88,
   "evidence": [
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2192203593",
-      "title": "Taking the Human Out of the Loop: A Review of Bayesian Optimization",
-      "journal": "Proceedings of the IEEE",
-      "pubdate": "2015",
-      "first_author": "Bobak Shahriari",
-      "url": "https://doi.org/10.1109/jproc.2015.2494218"
+      "source": "DOI",
+      "title": "Cognitive Architecture and Instructional Design: 20 Years Later",
+      "journal": "Educational Psychology Review",
+      "pubdate": "2019",
+      "first_author": "John Sweller",
+      "url": "https://doi.org/10.1007/s10648-019-09465-5"
     },
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2527609605",
-      "title": "Vascular Contributions to Cognitive Impairment and Dementia: A Statement for Healthcare Professionals From the American Heart Association/American Stroke Association",
-      "journal": "Stroke",
-      "pubdate": "2011",
-      "first_author": "Philip B. Gorelick",
-      "url": "https://doi.org/10.1161/str.0b013e3182299496"
-    },
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2109341202",
-      "title": "The Role of Boards of Directors in Corporate Governance: A Conceptual Framework and Survey",
-      "journal": "Journal of Economic Literature",
+      "source": "PubMed",
+      "title": "Cognitive load theory in health professional education: design principles and strategies",
+      "journal": "Medical Education",
       "pubdate": "2010",
-      "first_author": "Ren\u00e9e B. Adams",
-      "url": "https://doi.org/10.1257/jel.48.1.58"
+      "first_author": "Jeroen J. G. van Merrienboer",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20078759/"
+    },
+    {
+      "source": "DOI",
+      "title": "Why Minimal Guidance During Instruction Does Not Work",
+      "journal": "Educational Psychologist",
+      "pubdate": "2006",
+      "first_author": "Paul A. Kirschner",
+      "url": "https://doi.org/10.1207/s15326985ep4102_1"
     }
   ]
 }
