@@ -1,28 +1,9 @@
 {
-  "seed": "interleaved practice studying",
-  "keyword": "interleaved practice study method",
-  "slug": "interleaved-practice-study-method",
-  "route": "/blog/interleaved-practice-study-method",
+  "seed": "pomodoro technique vs flowtime studying",
+  "keyword": "pomodoro technique vs flow state",
+  "slug": "pomodoro-technique-vs-flow-state",
+  "route": "/blog/pomodoro-technique-vs-flow-state",
   "category": "Study Techniques",
-  "opportunity_score": 62,
-  "evidence": [
-    {
-      "source": "PubMed",
-      "id": "37310675",
-      "title": "Longitudinal Interleaved Residency Training: A Consensus Definition",
-      "journal": "Family medicine",
-      "pubdate": "2023 May",
-      "first_author": "Zeller TA",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/37310675/"
-    },
-    {
-      "source": "PubMed",
-      "id": "39565014",
-      "title": "Science of Learning Strategy Series: Article 4, Application to Educational Meetings",
-      "journal": "The Journal of continuing education in the health professions",
-      "pubdate": "2024 Oct 1",
-      "first_author": "Van Hoof TJ",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/39565014/"
-    }
-  ]
+  "opportunity_score": 77,
+  "evidence": []
 }
