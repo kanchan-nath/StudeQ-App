@@ -1,37 +1,28 @@
 {
-  "seed": "concept mapping study method",
-  "keyword": "concept mapping in social studies pdf",
-  "slug": "concept-mapping-in-social-studies-pdf",
-  "route": "/blog/concept-mapping-in-social-studies-pdf",
-  "category": "AI Study Workflows",
-  "opportunity_score": 77,
+  "seed": "sleep and memory consolidation studying",
+  "keyword": "sleep and memory consolidation study",
+  "slug": "sleep-and-memory-consolidation-study",
+  "route": "/blog/sleep-and-memory-consolidation-study",
+  "category": "Memory Science",
+  "opportunity_score": 70,
   "evidence": [
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2402144811",
-      "title": "TensorFlow: A system for large-scale machine learning",
-      "journal": "arXiv",
-      "pubdate": "2016",
-      "first_author": "Mart\u00edn Abadi",
-      "url": "https://doi.org/10.48550/arxiv.1605.08695"
+      "source": "PubMed",
+      "id": "35749391",
+      "title": "Sleep bolsters schematically incongruent memories",
+      "journal": "PloS one",
+      "pubdate": "2022",
+      "first_author": "Ashton JE",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/35749391/"
     },
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2162674813",
-      "title": "MicroRNAs: Target Recognition and Regulatory Functions",
-      "journal": "Cell",
-      "pubdate": "2009",
-      "first_author": "David P. Bartel",
-      "url": "https://doi.org/10.1016/j.cell.2009.01.002"
-    },
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2981731882",
-      "title": "Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI",
-      "journal": "Information Fusion",
-      "pubdate": "2019",
-      "first_author": "Alejandro Barredo Arrieta",
-      "url": "https://doi.org/10.1016/j.inffus.2019.12.012"
+      "source": "PubMed",
+      "id": "27530500",
+      "title": "Relearn Faster and Retain Longer",
+      "journal": "Psychological science",
+      "pubdate": "2016 Oct",
+      "first_author": "Mazza S",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/27530500/"
     }
   ]
 }
