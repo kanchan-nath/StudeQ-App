@@ -1,5 +1,130 @@
 export const ARTICLES = [
   {
+    "slug": "how-to-summarize-a-research-paper",
+    "route": "/blog/how-to-summarize-a-research-paper",
+    "kind": "blog",
+    "category": "Study Techniques",
+    "readingTime": "7 min read",
+    "publishedAt": "2026-11-25",
+    "updatedAt": "2026-11-25",
+    "author": "Kanchan Nath",
+    "featured": false,
+    "title": "How to Summarize a Research Paper (3-Pass Method)",
+    "description": "Learn how to summarize a research paper fast using Keshav's 3-pass method, generative SOI note-taking, and cited RAG verification for better recall.",
+    "h1": "How to Summarize a Research Paper Without Reading Every Word",
+    "takeaway": "Stop reading academic PDFs linearly from page 1 to page 25. Combine a fast 3-pass structural scan with generative own-words compression and source-grounded RAG verification to cut reading time in half while actually remembering the paper.",
+    "sections": [
+      {
+        "id": "why-linear-reading-fails",
+        "heading": "Why Reading Page 1 to Page 25 Ruins Your Summary",
+        "paragraphs": [
+          "Most students open a 20-page computer science, biology, or psychology PDF and start reading from the first sentence of the introduction as if it were a novel. Forty minutes later, they have highlighted half the related work section, copied six dense sentences into a document, and still cannot explain what the authors actually proved. Academic papers are not built for linear reading; they are structured as archival arguments with heavy scaffolding around a few core claims.",
+          "Cognitive science explains why that copy-and-highlight habit fails. In their landmark review of ten popular study methods, [Dunlosky et al., 2013](https://pubmed.ncbi.nlm.nih.gov/26173288/) rated summarization as low utility overall, not because compressing ideas is useless, but because untrained students default to trimming sentences verbatim rather than extracting the underlying structure. When you merely shorten the author's wording while staring at the page, your working memory stays on autopilot and you forget the paper within two days.",
+          "To learn how to summarize a research paper effectively, you have to separate two jobs that students constantly mix up: mapping the paper's architecture and reconstructing its argument in your own words. Once you stop treating every paragraph as equally important, summarizing a dense paper shifts from a two-hour slog into a focused 20-minute workflow."
+        ],
+        "items": [
+          "Never write your summary while reading the introduction line by line.",
+          "Treat verbatim copying as a warning sign that you have not grasped the mechanism yet.",
+          "Focus first on the research question, the experimental setup, and the main table or figure."
+        ]
+      },
+      {
+        "id": "the-three-pass-reading-method",
+        "heading": "Use the 3-Pass Method to Extract the Skeleton First",
+        "paragraphs": [
+          "If you read machine learning, systems, or cognitive-science papers every week, the fastest way to avoid drowning in jargon is the three-pass framework popularized by [Keshav, 2007](https://doi.org/10.1145/1273445.1273458). Instead of grinding through every derivation upfront, you make up to three deliberate passes over the PDF, stopping as soon as you have the depth you actually need for your seminar, literature review, or project.",
+          "Pass 1 takes five to ten minutes and gives you a bird's-eye view. Read the title, abstract, and introduction carefully, scan only the section and subsection headings, jump straight to the conclusion, and glance at the references to see which foundational papers you recognize. At the end of Pass 1, you should be able to answer Keshav's Five Cs: Category (what kind of paper is this), Context (which prior work it builds on), Correctness (do the assumptions look sound), Contributions (what is genuinely new), and Clarity (is the argument well written). For half the papers on your reading list, Pass 1 is enough to write a crisp four-sentence summary and move on.",
+          "Pass 2 takes up to an hour for papers that directly matter to your thesis or exam. Read with greater care, but skip dense mathematical proofs and secondary ablation details. Spend most of your attention on the figures, diagrams, and result tables, checking whether the axes, error bars, and baselines actually support the authors' headline claim. By the end of Pass 2, you should be able to summarize the paper's main thrust and supporting evidence to a classmate without looking at the screen. Save Pass 3, where you virtually re-implement the method and question every assumption, strictly for core papers you are building directly on top of."
+        ],
+        "items": [
+          "Pass 1 (5-10 min): Title, abstract, intro, headings, conclusion, and the Five Cs.",
+          "Pass 2 (20-45 min): Figures, tables, core methodology, and margin notes on unclear terms.",
+          "Pass 3 (deep dive only): Reconstruct assumptions, edge cases, and potential failure modes."
+        ]
+      },
+      {
+        "id": "generative-soi-summarization",
+        "heading": "Turn Raw Notes Into Memory With the SOI Framework",
+        "paragraphs": [
+          "Knowing what to read is only half the battle; how you write the summary determines whether it sticks. According to [Fiorella & Mayer, 2016](https://doi.org/10.1007/s10648-015-9348-9), summarizing works as a generative learning strategy only when it triggers three cognitive processes known as the SOI model: Selecting the most relevant information, Organizing it into a coherent mental structure, and Integrating it with what you already know. Copying abstract sentences skips all three.",
+          "To force generative processing, close or minimize the PDF after Pass 2 and draft a one-page structured summary from memory before reopening the file to fill in exact numbers. Keep the template rigid across every paper you read so your brain knows exactly what slots to hunt for. Use five short blocks: the specific gap or research question, the core method or intervention, the primary quantitative or qualitative result, the biggest limitation or threat to validity, and one sentence connecting this paper to another study or concept from your course.",
+          "Keeping every paper compressed into the same five-block layout also makes literature reviews dramatically easier later in the semester. If you want a fast way to organize these structured outlines across a whole course without manually reformatting messy text files, [AI Smart Notes](/features/note/) can help you turn raw highlights and rough drafts into clean, scannable study sheets that still preserve your own conceptual framing."
+        ],
+        "items": [
+          "Problem: What exact bottleneck or open question does the paper target?",
+          "Method: What dataset, experimental design, or architecture did the authors use?",
+          "Key Result: What concrete metric improved, and against which baseline?",
+          "Limitation: What sample constraint, assumption, or failure case narrows the claim?",
+          "Link: How does this confirm, contradict, or extend another paper you have read?"
+        ]
+      },
+      {
+        "id": "source-grounded-rag-verification",
+        "heading": "Use Cited RAG Verification Instead of Blind AI Summaries",
+        "paragraphs": [
+          "Many students now drop a 30-page PDF into a generic chatbot and ask for a bulleted summary. That shortcut feels fast until you present in a lab meeting or submit a literature review and realize the model invented a baseline, swapped two experimental groups, or blended the related work section into the authors' own findings. Generic LLM summaries also rob you of the selecting and organizing effort that creates real comprehension.",
+          "A much smarter approach is to pair your own Pass 1 and Pass 2 reading with source-grounded Retrieval-Augmented Generation (RAG). Upload the PDF into a [Cited RAG Notebook](/features/notebook/) and ask targeted verification questions rather than vague prompts like summarize this paper. Ask for the exact sample size, inclusion criteria, hyperparameter settings, or statistical test used in Table 2, and click the inline citation to jump straight to the exact paragraph in the original PDF.",
+          "This turns AI from a crutch into a fast research verifier. You stay in charge of the mental model and high-level synthesis while the notebook catches exact numbers, quotes, and definitions you might have skimmed past during Pass 2. If you want to build a broader workflow that keeps AI grounded in your actual course readings rather than hallucinations, check out our [AI for Study Guide](/ai-for-study/) for practical guardrails."
+        ],
+        "items": [
+          "Verify every number, p-value, and baseline against an inline page citation before writing it down.",
+          "Ask targeted questions like 'What limitations do the authors acknowledge in Section 5?' instead of generic summary prompts.",
+          "Compare two papers side by side in the same notebook to spot conflicting definitions or experimental setups."
+        ]
+      },
+      {
+        "id": "metacognition-and-active-recall",
+        "heading": "Lock In the Paper With Metacognition and Active Recall",
+        "paragraphs": [
+          "Finishing a clean one-page summary gives you a strong illusion of competence. Everything looks logical on the screen, so you assume you will remember the paper during next week's seminar or final exam. As [Stanton et al., 2021](https://pubmed.ncbi.nlm.nih.gov/33797282/) emphasize in their review of student metacognition, awareness and control of your own learning require active monitoring through practice questions and spaced review, not passive rereading of notes.",
+          "Right after you finish summarizing a paper, spend three minutes testing whether you can actually retrieve its core logic without looking at your document. Ask yourself why the authors chose their specific control group, what would break their main conclusion, and how you would explain the core contribution in two sentences to a friend outside your major. Any spot where you stall reveals a gap in your understanding while the paper is still open in front of you.",
+          "For high-stakes exams, thesis defenses, or qualifying exams where you must remember dozens of papers accurately, convert your verified summary into retrieval practice right away. You can feed your structured notes into the [Smart Quiz Maker](/features/quiz/) to generate conceptual questions on methodology and results, and push key definitions, equations, and author-year-finding pairs into [SM-2 Flashcards](/features/flashcard/) so spaced repetition brings them back right before you forget."
+        ],
+        "items": [
+          "Close the summary and explain the paper's core claim and main limitation out loud in 60 seconds.",
+          "Turn methodology trade-offs into conceptual quiz questions instead of memorizing only the title and year.",
+          "Schedule a quick 2-minute spaced recall check 3 days and 10 days after reading a core paper."
+        ]
+      },
+      {
+        "id": "weekly-paper-summary-workflow",
+        "heading": "A 20-Minute Paper Summary Workflow You Can Repeat Every Week",
+        "paragraphs": [
+          "Good research habits survive midterms and project deadlines only when they are simple enough to run on autopilot. Whether you are summarizing a transformer architecture paper for a machine learning course, a randomized controlled trial for psychology, or a historical analysis for a humanities seminar, you can standardize your session into a tight 20-minute block for most secondary readings.",
+          "Spend minutes 0 to 7 on Pass 1: read the title, abstract, introduction, headings, and conclusion, then jot down the Five Cs in five short lines. Spend minutes 7 to 14 on Pass 2: inspect the main figures and tables, verify the baseline or control group, and write your five-block SOI summary from memory in your own words. Spend minutes 14 to 20 running a quick cited RAG check on any exact numbers or limitations you need to quote, then write three self-test questions at the bottom of the page.",
+          "Over a single semester, this routine builds a searchable personal library of papers you genuinely understand instead of a graveyard of unread PDFs. If you are assembling a lightweight, budget-friendly stack for reading, citing, and quizzing yourself on academic literature, compare your options in our roundup of [Best Free AI Study Tools](/best-free-ai-tools/) and keep your workflow focused on active recall."
+        ],
+        "items": [
+          "Minutes 0-7: Run Pass 1 and write the Five Cs in plain language.",
+          "Minutes 7-14: Audit the key figures and draft your five-block SOI summary from memory.",
+          "Minutes 14-20: Verify exact metrics with cited RAG and add three active-recall questions."
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "How long should a research paper summary be?",
+        "a": "For most study notes and literature reviews, aim for 150 to 300 words, or roughly half to one single page. That length forces you to select only the research question, core method, main result, and biggest limitation instead of copying background paragraphs."
+      },
+      {
+        "q": "Can I just summarize the abstract of a research paper?",
+        "a": "No. Abstracts often overstate headline results and omit critical methodology constraints, sample sizes, baselines, and failure cases. Use the abstract during Pass 1 to get oriented, then check the figures, tables, and limitations section during Pass 2 before writing your summary."
+      },
+      {
+        "q": "Why did Dunlosky et al. rate summarization as low utility?",
+        "a": "Dunlosky et al. (2013) rated summarization low utility because most students receive no training in it and default to copying sentences verbatim. Summarization becomes far more effective when you paraphrase in your own words using the SOI framework and pair it with practice testing and spaced repetition."
+      },
+      {
+        "q": "Is it safe to use AI to summarize academic papers?",
+        "a": "Blindly trusting a generic chatbot summary is risky because models can hallucinate metrics, confuse related work with the authors' own results, and bypass your own comprehension. Use a source-grounded RAG tool with clickable page citations to verify details after you do your own fast Pass 1 scan."
+      },
+      {
+        "q": "What should I do if I do not understand the math or jargon in a paper?",
+        "a": "Do not stall on page 3 during your first reading. Note unfamiliar terms in the margin during Pass 1 and Pass 2, focus on the problem statement and figures first, and look up only the specific definitions or cited prerequisite papers needed to understand the main contribution."
+      }
+    ]
+  },
+  {
     "slug": "best-way-to-complete-a-chapter",
     "route": "/blog/best-way-to-complete-a-chapter",
     "kind": "blog",
