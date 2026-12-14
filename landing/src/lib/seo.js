@@ -83,11 +83,16 @@ export function organizationSchema() {
 }
 
 export function websiteSchema() {
+  const siteHost = new URL(SITE_URL).hostname.toLowerCase();
   return {
     "@type": "WebSite",
     "@id": WEBSITE_ID,
     name: "StudeQ",
+    alternateName: ["StudeQ AI", siteHost],
     url: `${SITE_URL}/`,
+    description:
+      "AI study platform for structured notes, adaptive quizzes, SM-2 spaced repetition flashcards, and source-cited RAG answers.",
+    inLanguage: "en",
     publisher: { "@id": ORG_ID },
   };
 }

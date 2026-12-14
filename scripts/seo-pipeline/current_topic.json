@@ -1,37 +1,37 @@
 {
-  "seed": "cramming vs spaced practice research",
-  "keyword": "cramming vs spaced repetition",
-  "slug": "cramming-vs-spaced-repetition",
-  "route": "/blog/cramming-vs-spaced-repetition",
-  "category": "Memory Science",
-  "opportunity_score": 76,
+  "seed": "blurting method for exam revision",
+  "keyword": "blurting method of studying meaning",
+  "slug": "blurting-method-of-studying-meaning",
+  "route": "/blog/blurting-method-of-studying-meaning",
+  "category": "Study Techniques",
+  "opportunity_score": 70,
   "evidence": [
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2770803593",
-      "title": "World Development Report 2018: Learning to Realize Education's Promise",
-      "journal": "World Bank, Washington, DC eBooks",
-      "pubdate": "2017",
-      "first_author": "World Bank",
-      "url": "https://doi.org/10.1596/978-1-4648-1096-1"
+      "id": "https://openalex.org/W3030314292",
+      "title": "Fear of Negative Evaluation and Student Anxiety in Community College Active-Learning Science Courses",
+      "journal": "CBE\u2014Life Sciences Education",
+      "pubdate": "2020",
+      "first_author": "Virginia R. Downing",
+      "url": "https://doi.org/10.1187/cbe.19-09-0186"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2049428464",
-      "title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis.",
-      "journal": "Psychological Bulletin",
-      "pubdate": "2006",
-      "first_author": "Nicholas J. Cepeda",
-      "url": "https://doi.org/10.1037/0033-2909.132.3.354"
+      "id": "https://openalex.org/W2079201452",
+      "title": "The Effect of the Process Writing Approach on Writing Success and Anxiety",
+      "journal": "Educational Sciences Theory & Practice",
+      "pubdate": "2014",
+      "first_author": "Nihat Bayat",
+      "url": "https://doi.org/10.12738/estp.2014.3.1720"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2159611455",
-      "title": "Concept mapping, mind mapping and argument mapping: what are the differences and do they matter?",
-      "journal": "Higher Education",
-      "pubdate": "2010",
-      "first_author": "Martin Davies",
-      "url": "https://doi.org/10.1007/s10734-010-9387-6"
+      "id": "https://openalex.org/W3125706011",
+      "title": "The Algorithm Game",
+      "journal": "The Notre Dame law review",
+      "pubdate": "2018",
+      "first_author": "Jane R. Yakowitz Bambauer",
+      "url": "https://openalex.org/W3125706011"
     }
   ]
 }
