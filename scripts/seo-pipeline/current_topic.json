@@ -1,29 +1,37 @@
 {
-  "seed": "how to memorize formulas faster",
-  "keyword": "how to memorize faster and more efficiently",
-  "slug": "how-to-memorize-faster-and-more-efficiently",
-  "route": "/blog/how-to-memorize-faster-and-more-efficiently",
-  "category": "Memory Science",
-  "opportunity_score": 84,
+  "seed": "how to turn lecture notes into flashcards",
+  "keyword": "how to turn notes into flashcards quizlet",
+  "slug": "how-to-turn-notes-into-flashcards-quizlet",
+  "route": "/blog/how-to-turn-notes-into-flashcards-quizlet",
+  "category": "AI Study Workflows",
+  "opportunity_score": 98,
   "evidence": [
     {
-      "source": "PubMed",
-      "id": "30462721",
-      "title": "Do musicians learn a fine sequential hand motor skill differently than non-musicians?",
-      "journal": "PloS one",
-      "pubdate": "2018",
-      "first_author": "Sobierajewicz J",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/30462721/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2143158080",
+      "title": "New Technology and Digital Worlds: Analyzing Evidence of Equity in Access, Use, and Outcomes",
+      "journal": "Review of Research in Education",
+      "pubdate": "2010",
+      "first_author": "Mark Warschauer",
+      "url": "https://doi.org/10.3102/0091732x09349791"
     },
     {
-      "source": "PubMed",
-      "id": "42772250",
-      "title": "Interface is not the enemy: The impact of hover effect, notifications and banner on attention",
-      "journal": "Acta psychologica",
-      "pubdate": "2026 Oct",
-      "first_author": "Anufrieva AA",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/42772250/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2605897185",
+      "title": "The effectiveness of virtual and augmented reality in health sciences and medical anatomy",
+      "journal": "Anatomical Sciences Education",
+      "pubdate": "2017",
+      "first_author": "Christian Moro",
+      "url": "https://doi.org/10.1002/ase.1696"
+    },
+    {
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W4366327625",
+      "title": "MedAlpaca -- An Open-Source Collection of Medical Conversational AI Models and Training Data",
+      "journal": "arXiv",
+      "pubdate": "2023",
+      "first_author": "Tianyu Han",
+      "url": "https://doi.org/10.48550/arxiv.2304.08247"
     }
   ]
-}
 }
