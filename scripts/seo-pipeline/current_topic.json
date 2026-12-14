@@ -1,37 +1,37 @@
 {
-  "seed": "cornell notes vs active recall",
-  "keyword": "why is cornell notes effective",
-  "slug": "why-is-cornell-notes-effective",
-  "route": "/blog/why-is-cornell-notes-effective",
-  "category": "Study Techniques",
-  "opportunity_score": 84,
+  "seed": "sq3r reading method for textbooks",
+  "keyword": "sq3r method of reading pdf",
+  "slug": "sq3r-method-of-reading-pdf",
+  "route": "/blog/sq3r-method-of-reading-pdf",
+  "category": "AI Study Workflows",
+  "opportunity_score": 77,
   "evidence": [
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2192203593",
-      "title": "Taking the Human Out of the Loop: A Review of Bayesian Optimization",
-      "journal": "Proceedings of the IEEE",
-      "pubdate": "2015",
-      "first_author": "Bobak Shahriari",
-      "url": "https://doi.org/10.1109/jproc.2015.2494218"
+      "id": "https://openalex.org/W1998875551",
+      "title": "What Classroom Observations Reveal About Reading Comprehension Instruction",
+      "journal": "Reading Research Quarterly",
+      "pubdate": "1978",
+      "first_author": "Dolores Durkin",
+      "url": "https://doi.org/10.1598/rrq.14.4.2"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2527609605",
-      "title": "Vascular Contributions to Cognitive Impairment and Dementia: A Statement for Healthcare Professionals From the American Heart Association/American Stroke Association",
-      "journal": "Stroke",
-      "pubdate": "2011",
-      "first_author": "Philip B. Gorelick",
-      "url": "https://doi.org/10.1161/str.0b013e3182299496"
+      "id": "https://openalex.org/W2160889488",
+      "title": "Covert retrieval practice benefits retention as much as overt retrieval practice.",
+      "journal": "Journal of Experimental Psychology Learning Memory and Cognition",
+      "pubdate": "2013",
+      "first_author": "Megan A. Smith",
+      "url": "https://doi.org/10.1037/a0033569"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2109341202",
-      "title": "The Role of Boards of Directors in Corporate Governance: A Conceptual Framework and Survey",
-      "journal": "Journal of Economic Literature",
-      "pubdate": "2010",
-      "first_author": "Ren\u00e9e B. Adams",
-      "url": "https://doi.org/10.1257/jel.48.1.58"
+      "id": "https://openalex.org/W1992812637",
+      "title": "The Cooperative Learning Effects on English Reading Comprehension and Learning Motivation of EFL Freshmen",
+      "journal": "English Language Teaching",
+      "pubdate": "2013",
+      "first_author": "Ching-Ying Pan",
+      "url": "https://doi.org/10.5539/elt.v6n5p13"
     }
   ]
 }
