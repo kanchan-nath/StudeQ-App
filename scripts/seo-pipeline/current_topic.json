@@ -1,37 +1,37 @@
 {
-  "seed": "active recall study method",
-  "keyword": "active recall and spaced repetition study method pdf",
-  "slug": "active-recall-and-spaced-repetition-study-method-pdf",
-  "route": "/blog/active-recall-and-spaced-repetition-study-method-pdf",
+  "seed": "spaced repetition schedule",
+  "keyword": "best spaced repetition schedule app",
+  "slug": "best-spaced-repetition-schedule-app",
+  "route": "/blog/best-spaced-repetition-schedule-app",
   "category": "Memory Science",
   "opportunity_score": 91,
   "evidence": [
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W4390874575",
-      "title": "Segment Anything",
-      "journal": "IEEE/CVF International Conference on Computer Vision (ICCV)",
-      "pubdate": "2023",
-      "first_author": "Alexander Kirillov",
-      "url": "https://doi.org/10.1109/iccv51070.2023.00371"
+      "id": "https://openalex.org/W2166667242",
+      "title": "The magical number 4 in short-term memory: A reconsideration of mental storage capacity",
+      "journal": "Behavioral and Brain Sciences",
+      "pubdate": "2001",
+      "first_author": "Nelson Cowan",
+      "url": "https://doi.org/10.1017/s0140525x01003922"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2981863007",
-      "title": "Systematic review of research on artificial intelligence applications in higher education \u2013 where are the educators?",
-      "journal": "International Journal of Educational Technology in Higher Education",
+      "id": "https://openalex.org/W2969625533",
+      "title": "Artificial Intelligence (AI): Multidisciplinary perspectives on emerging challenges, opportunities, and agenda for research, practice and policy",
+      "journal": "International Journal of Information Management",
       "pubdate": "2019",
-      "first_author": "Olaf Zawacki\u2010Richter",
-      "url": "https://doi.org/10.1186/s41239-019-0171-0"
+      "first_author": "Yogesh Kumar Dwivedi",
+      "url": "https://doi.org/10.1016/j.ijinfomgt.2019.08.002"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2981731882",
-      "title": "Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI",
-      "journal": "Information Fusion",
-      "pubdate": "2019",
-      "first_author": "Alejandro Barredo Arrieta",
-      "url": "https://doi.org/10.1016/j.inffus.2019.12.012"
+      "id": "https://openalex.org/W2041711461",
+      "title": "Progress in information technology and tourism management: 20 years on and 10 years after the Internet\u2014The state of eTourism research",
+      "journal": "Tourism Management",
+      "pubdate": "2008",
+      "first_author": "Dimitrios Buhalis",
+      "url": "https://doi.org/10.1016/j.tourman.2008.01.005"
     }
   ]
 }
