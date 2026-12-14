@@ -1,37 +1,37 @@
 {
-  "seed": "pdf to flashcards ai",
-  "keyword": "best pdf to flashcards ai",
-  "slug": "best-pdf-to-flashcards-ai",
-  "route": "/blog/best-pdf-to-flashcards-ai",
+  "seed": "feynman technique studying",
+  "keyword": "feynman technique for studying pdf",
+  "slug": "feynman-technique-for-studying-pdf",
+  "route": "/blog/feynman-technique-for-studying-pdf",
   "category": "AI Study Workflows",
-  "opportunity_score": 91,
+  "opportunity_score": 77,
   "evidence": [
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W3003825427",
-      "title": "The effect of using Kahoot! for learning \u2013 A literature review",
-      "journal": "Computers & Education",
-      "pubdate": "2020",
-      "first_author": "Alf Inge Wang",
-      "url": "https://doi.org/10.1016/j.compedu.2020.103818"
+      "id": "https://openalex.org/W1987202454",
+      "title": "Nanomaterials and nanoparticles: Sources and toxicity",
+      "journal": "Biointerphases",
+      "pubdate": "2007",
+      "first_author": "Cristina Buzea",
+      "url": "https://doi.org/10.1116/1.2815690"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W4402988539",
-      "title": "Artificial Intelligence-Enabled Intelligent Assistant for Personalized and Adaptive Learning in Higher Education",
-      "journal": "Information",
-      "pubdate": "2024",
-      "first_author": "Ramteja Sajja",
-      "url": "https://doi.org/10.3390/info15100596"
+      "id": "https://openalex.org/W4251446432",
+      "title": "Field Experiments",
+      "journal": "Journal of Economic Literature",
+      "pubdate": "2004",
+      "first_author": "Glenn William Harrison",
+      "url": "https://doi.org/10.1257/0022051043004577"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W4409772554",
-      "title": "Looking Beyond the Hype: Understanding the Effects of AI on Learning",
-      "journal": "Educational Psychology Review",
-      "pubdate": "2025",
-      "first_author": "Elisabeth Bauer",
-      "url": "https://doi.org/10.1007/s10648-025-10020-8"
+      "id": "https://openalex.org/W3212169067",
+      "title": "The Variational Quantum Eigensolver: A review of methods and best practices",
+      "journal": "Physics Reports",
+      "pubdate": "2022",
+      "first_author": "Jules Tilly",
+      "url": "https://doi.org/10.1016/j.physrep.2022.08.003"
     }
   ]
 }
