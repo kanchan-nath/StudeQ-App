@@ -6,6 +6,7 @@ import defaultPaymentGateway, { computeIndiaCheckout } from "../adapters/billing
 import defaultPayPalGateway from "../adapters/billing/paypalGateway.js"
 import defaultCreditService from "./creditService.js"
 import defaultRedisAdapter from "../adapters/cache/redisAdapter.js"
+import defaultEmailService from "./emailService.js"
 import { batch5Repository } from "../repositories/batch5.repository.js"
 import logger from "../logger/index.js"
 
@@ -63,6 +64,7 @@ export const createPaymentService = ({
     creditSvc = defaultCreditService,
     b5Repo = batch5Repository,
     cache = defaultRedisAdapter,
+    emailSvc = defaultEmailService,
 } = {}) => {
     const invalidateUserCaches = async (userId) => {
         try {
@@ -335,6 +337,32 @@ export const createPaymentService = ({
         }
 
         await invalidateUserCaches(order.userId)
+
+        // Non-fatal payment receipt & GST invoice email
+        if (emailSvc?.sendTemplateEmail && db?.user?.findUnique) {
+            db.user
+                .findUnique({ where: { id: order.userId }, select: { id: true, name: true, email: true } })
+                .then((payer) => {
+                    if (!payer?.email) return
+                    return emailSvc.sendTemplateEmail({
+                        user: payer,
+                        templateKey: "payment_receipt",
+                        data: {
+                            receiptNumber: order.receiptNumber,
+                            itemLabel: order.metadata?.planName || order.planId || order.packId || "StudeQ Purchase",
+                            currency: order.currency,
+                            subtotalMinor: order.subtotalMinor,
+                            discountMinor: order.discountMinor,
+                            taxRatePercent: order.taxRatePercent,
+                            taxMinor: order.taxMinor,
+                            totalMinor: order.totalMinor,
+                            providerPaymentId: sourceRef,
+                            creditsGranted: grantResult?.amount || null,
+                        },
+                    })
+                })
+                .catch((err) => logger.error("Non-fatal payment receipt email failed:", err?.message))
+        }
 
         return {
             alreadyFulfilled: false,
@@ -619,6 +647,25 @@ export const createPaymentService = ({
         }
 
         await invalidateUserCaches(order.userId)
+
+        // Non-fatal refund/dispute confirmation email
+        if (emailSvc?.sendTemplateEmail && db?.user?.findUnique) {
+            db.user
+                .findUnique({ where: { id: order.userId }, select: { id: true, name: true, email: true } })
+                .then((payer) => {
+                    if (!payer?.email) return
+                    return emailSvc.sendTemplateEmail({
+                        user: payer,
+                        templateKey: "payment_refunded",
+                        data: {
+                            receiptNumber: order.receiptNumber,
+                            status: nextStatus,
+                            revokedCredits,
+                        },
+                    })
+                })
+                .catch((err) => logger.error("Non-fatal refund email failed:", err?.message))
+        }
 
         return {
             found: true,
