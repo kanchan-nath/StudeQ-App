@@ -1,37 +1,37 @@
 {
-  "seed": "cornell notes vs active recall",
-  "keyword": "why is cornell notes effective",
-  "slug": "why-is-cornell-notes-effective",
-  "route": "/blog/why-is-cornell-notes-effective",
-  "category": "Study Techniques",
-  "opportunity_score": 84,
+  "seed": "cramming vs spaced practice research",
+  "keyword": "cramming vs spaced repetition",
+  "slug": "cramming-vs-spaced-repetition",
+  "route": "/blog/cramming-vs-spaced-repetition",
+  "category": "Memory Science",
+  "opportunity_score": 76,
   "evidence": [
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2192203593",
-      "title": "Taking the Human Out of the Loop: A Review of Bayesian Optimization",
-      "journal": "Proceedings of the IEEE",
-      "pubdate": "2015",
-      "first_author": "Bobak Shahriari",
-      "url": "https://doi.org/10.1109/jproc.2015.2494218"
+      "id": "https://openalex.org/W2770803593",
+      "title": "World Development Report 2018: Learning to Realize Education's Promise",
+      "journal": "World Bank, Washington, DC eBooks",
+      "pubdate": "2017",
+      "first_author": "World Bank",
+      "url": "https://doi.org/10.1596/978-1-4648-1096-1"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2527609605",
-      "title": "Vascular Contributions to Cognitive Impairment and Dementia: A Statement for Healthcare Professionals From the American Heart Association/American Stroke Association",
-      "journal": "Stroke",
-      "pubdate": "2011",
-      "first_author": "Philip B. Gorelick",
-      "url": "https://doi.org/10.1161/str.0b013e3182299496"
+      "id": "https://openalex.org/W2049428464",
+      "title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis.",
+      "journal": "Psychological Bulletin",
+      "pubdate": "2006",
+      "first_author": "Nicholas J. Cepeda",
+      "url": "https://doi.org/10.1037/0033-2909.132.3.354"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2109341202",
-      "title": "The Role of Boards of Directors in Corporate Governance: A Conceptual Framework and Survey",
-      "journal": "Journal of Economic Literature",
+      "id": "https://openalex.org/W2159611455",
+      "title": "Concept mapping, mind mapping and argument mapping: what are the differences and do they matter?",
+      "journal": "Higher Education",
       "pubdate": "2010",
-      "first_author": "Ren\u00e9e B. Adams",
-      "url": "https://doi.org/10.1257/jel.48.1.58"
+      "first_author": "Martin Davies",
+      "url": "https://doi.org/10.1007/s10734-010-9387-6"
     }
   ]
 }
