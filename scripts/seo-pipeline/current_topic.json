@@ -1,37 +1,37 @@
 {
-  "seed": "sm2 algorithm spaced repetition",
-  "keyword": "how often should you do spaced repetition",
-  "slug": "how-often-should-you-do-spaced-repetition",
-  "route": "/blog/how-often-should-you-do-spaced-repetition",
-  "category": "Memory Science",
-  "opportunity_score": 84,
+  "seed": "ai study tools for college students",
+  "keyword": "best ai study tools for college students",
+  "slug": "best-ai-study-tools-for-college-students",
+  "route": "/blog/best-ai-study-tools-for-college-students",
+  "category": "AI Study Workflows",
+  "opportunity_score": 77,
   "evidence": [
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2036874300",
-      "title": "Discrimination Training Alters Object Representations in Human Extrastriate Cortex",
-      "journal": "Journal of Neuroscience",
-      "pubdate": "2006",
-      "first_author": "Hans Op de Beeck",
-      "url": "https://doi.org/10.1523/jneurosci.2481-06.2006"
+      "id": "https://openalex.org/W4327810158",
+      "title": "GPT-4 Technical Report",
+      "journal": "arXiv",
+      "pubdate": "2023",
+      "first_author": "OpenAI",
+      "url": "https://doi.org/10.48550/arxiv.2303.08774"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W4413613082",
-      "title": "Multi\u2010Physically Programmable Tubular Origami Metamaterials: Exploitable Nexus of Geometry, Folding Mechanics and Stimuli\u2010Responsive Physics",
-      "journal": "Advanced Science",
-      "pubdate": "2025",
-      "first_author": "Aanchna Sharma",
-      "url": "https://doi.org/10.1002/advs.202505089"
+      "id": "https://openalex.org/W2981863007",
+      "title": "Systematic review of research on artificial intelligence applications in higher education \u2013 where are the educators?",
+      "journal": "International Journal of Educational Technology in Higher Education",
+      "pubdate": "2019",
+      "first_author": "Olaf Zawacki\u2010Richter",
+      "url": "https://doi.org/10.1186/s41239-019-0171-0"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2303038325",
-      "title": "Super-Memorizers Are Not Super-Recognizers",
-      "journal": "PLoS ONE",
-      "pubdate": "2016",
-      "first_author": "Meike Ramon",
-      "url": "https://doi.org/10.1371/journal.pone.0150972"
+      "id": "https://openalex.org/W2969625533",
+      "title": "Artificial Intelligence (AI): Multidisciplinary perspectives on emerging challenges, opportunities, and agenda for research, practice and policy",
+      "journal": "International Journal of Information Management",
+      "pubdate": "2019",
+      "first_author": "Yogesh Kumar Dwivedi",
+      "url": "https://doi.org/10.1016/j.ijinfomgt.2019.08.002"
     }
   ]
 }
