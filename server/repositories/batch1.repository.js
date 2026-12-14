@@ -12,7 +12,10 @@ export const createUserRepository = (db = prisma) => ({
         }),
 
     findByReferralCode: (code) =>
-        db.user.findUnique({ where: { referralCode: code }, select: { id: true } }),
+        db.user.findUnique({
+            where: { referralCode: code },
+            select: { id: true, name: true, email: true, notifyReferral: true },
+        }),
 
     createUser: (data) =>
         db.user.create({
