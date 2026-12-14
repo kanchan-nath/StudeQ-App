@@ -1,37 +1,28 @@
 {
-  "seed": "ai study tools for college students",
-  "keyword": "best ai study tools for college students",
-  "slug": "best-ai-study-tools-for-college-students",
-  "route": "/blog/best-ai-study-tools-for-college-students",
-  "category": "AI Study Workflows",
-  "opportunity_score": 77,
+  "seed": "how to study for exams faster",
+  "keyword": "how to learn faster for exams",
+  "slug": "how-to-learn-faster-for-exams",
+  "route": "/blog/how-to-learn-faster-for-exams",
+  "category": "Study Techniques",
+  "opportunity_score": 84,
   "evidence": [
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W4327810158",
-      "title": "GPT-4 Technical Report",
-      "journal": "arXiv",
-      "pubdate": "2023",
-      "first_author": "OpenAI",
-      "url": "https://doi.org/10.48550/arxiv.2303.08774"
+      "source": "PubMed",
+      "id": "38188389",
+      "title": "A Curriculum Ignored? The Usage of Unofficial Commercial and Peer Learning Resources in Undergraduate Medical Education at a Canadian Medical School",
+      "journal": "Medical science educator",
+      "pubdate": "2023 Dec",
+      "first_author": "Makus D",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38188389/"
     },
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2981863007",
-      "title": "Systematic review of research on artificial intelligence applications in higher education \u2013 where are the educators?",
-      "journal": "International Journal of Educational Technology in Higher Education",
-      "pubdate": "2019",
-      "first_author": "Olaf Zawacki\u2010Richter",
-      "url": "https://doi.org/10.1186/s41239-019-0171-0"
-    },
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2969625533",
-      "title": "Artificial Intelligence (AI): Multidisciplinary perspectives on emerging challenges, opportunities, and agenda for research, practice and policy",
-      "journal": "International Journal of Information Management",
-      "pubdate": "2019",
-      "first_author": "Yogesh Kumar Dwivedi",
-      "url": "https://doi.org/10.1016/j.ijinfomgt.2019.08.002"
+      "source": "PubMed",
+      "id": "33131619",
+      "title": "Use of actigraphy and sleep diaries to assess sleep and academic performance in pharmacy students",
+      "journal": "Currents in pharmacy teaching & learning",
+      "pubdate": "2021 Jan",
+      "first_author": "Doroudgar S",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33131619/"
     }
   ]
 }
