@@ -13,6 +13,7 @@ import {
     getPlanMonthlyCredits,
 } from "../constants/credits.constant.js"
 import { PLAN_CATALOG, TOPUP_PACKS } from "../constants/plans.constant.js"
+import defaultEmailService from "./emailService.js"
 import logger from "../logger/index.js"
 
 export const getUtcDayKey = (now = new Date()) => {
@@ -184,6 +185,7 @@ export const getCreditBalance = async (
 export const createCreditService = ({
     cache = defaultRedisAdapter,
     db = prisma,
+    emailSvc = defaultEmailService,
 } = {}) => {
     const grantBucket = async ({
         userId,
@@ -707,6 +709,32 @@ export const createCreditService = ({
         })
 
         await cache.del(`user-cache:${referrerId}`, `user-cache:${refereeId}`)
+
+        // Non-fatal two-sided referral reward unlocked emails
+        if (emailSvc?.sendTemplateEmail && db?.user?.findUnique) {
+            Promise.all([
+                db.user.findUnique({ where: { id: Number(referrerId) }, select: { id: true, name: true, email: true, notifyReferral: true } }),
+                db.user.findUnique({ where: { id: Number(refereeId) }, select: { id: true, name: true, email: true, notifyReferral: true } }),
+            ])
+                .then(([referrer, referee]) => {
+                    if (referrer?.email) {
+                        emailSvc.sendTemplateEmail({
+                            user: referrer,
+                            templateKey: "referral_rewarded",
+                            data: { creditsEarned: bonusAmount, friendName: referee?.name || "your friend" },
+                        }).catch(() => {})
+                    }
+                    if (referee?.email) {
+                        emailSvc.sendTemplateEmail({
+                            user: referee,
+                            templateKey: "referral_rewarded",
+                            data: { creditsEarned: bonusAmount, friendName: referrer?.name || "your friend" },
+                        }).catch(() => {})
+                    }
+                })
+                .catch((err) => logger.error("Non-fatal referral reward email failed:", err?.message))
+        }
+
         return { granted: true, bonusAmount, expiresAt }
     }
 
