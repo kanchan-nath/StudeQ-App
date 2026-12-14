@@ -1,37 +1,28 @@
 {
-  "seed": "feynman technique studying",
-  "keyword": "feynman technique for studying pdf",
-  "slug": "feynman-technique-for-studying-pdf",
-  "route": "/blog/feynman-technique-for-studying-pdf",
-  "category": "AI Study Workflows",
-  "opportunity_score": 77,
+  "seed": "interleaved practice studying",
+  "keyword": "interleaved practice study method",
+  "slug": "interleaved-practice-study-method",
+  "route": "/blog/interleaved-practice-study-method",
+  "category": "Study Techniques",
+  "opportunity_score": 62,
   "evidence": [
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W1987202454",
-      "title": "Nanomaterials and nanoparticles: Sources and toxicity",
-      "journal": "Biointerphases",
-      "pubdate": "2007",
-      "first_author": "Cristina Buzea",
-      "url": "https://doi.org/10.1116/1.2815690"
+      "source": "PubMed",
+      "id": "37310675",
+      "title": "Longitudinal Interleaved Residency Training: A Consensus Definition",
+      "journal": "Family medicine",
+      "pubdate": "2023 May",
+      "first_author": "Zeller TA",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37310675/"
     },
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W4251446432",
-      "title": "Field Experiments",
-      "journal": "Journal of Economic Literature",
-      "pubdate": "2004",
-      "first_author": "Glenn William Harrison",
-      "url": "https://doi.org/10.1257/0022051043004577"
-    },
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W3212169067",
-      "title": "The Variational Quantum Eigensolver: A review of methods and best practices",
-      "journal": "Physics Reports",
-      "pubdate": "2022",
-      "first_author": "Jules Tilly",
-      "url": "https://doi.org/10.1016/j.physrep.2022.08.003"
+      "source": "PubMed",
+      "id": "39565014",
+      "title": "Science of Learning Strategy Series: Article 4, Application to Educational Meetings",
+      "journal": "The Journal of continuing education in the health professions",
+      "pubdate": "2024 Oct 1",
+      "first_author": "Van Hoof TJ",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39565014/"
     }
   ]
 }
