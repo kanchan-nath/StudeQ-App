@@ -1,37 +1,37 @@
 {
-  "seed": "how to remember math formulas for exams",
-  "keyword": "how to memorize formulas in mathematics pdf",
-  "slug": "how-to-memorize-formulas-in-mathematics-pdf",
-  "route": "/blog/how-to-memorize-formulas-in-mathematics-pdf",
+  "seed": "active recall study method",
+  "keyword": "active recall and spaced repetition study method pdf",
+  "slug": "active-recall-and-spaced-repetition-study-method-pdf",
+  "route": "/blog/active-recall-and-spaced-repetition-study-method-pdf",
   "category": "Memory Science",
-  "opportunity_score": 84,
+  "opportunity_score": 91,
   "evidence": [
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W4327810158",
-      "title": "GPT-4 Technical Report",
-      "journal": "arXiv",
+      "id": "https://openalex.org/W4390874575",
+      "title": "Segment Anything",
+      "journal": "IEEE/CVF International Conference on Computer Vision (ICCV)",
       "pubdate": "2023",
-      "first_author": "OpenAI",
-      "url": "https://doi.org/10.48550/arxiv.2303.08774"
+      "first_author": "Alexander Kirillov",
+      "url": "https://doi.org/10.1109/iccv51070.2023.00371"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2914238034",
-      "title": "Implications for educational practice of the science of learning and development",
-      "journal": "Applied Developmental Science",
+      "id": "https://openalex.org/W2981863007",
+      "title": "Systematic review of research on artificial intelligence applications in higher education \u2013 where are the educators?",
+      "journal": "International Journal of Educational Technology in Higher Education",
       "pubdate": "2019",
-      "first_author": "Linda Darling\u2010Hammond",
-      "url": "https://doi.org/10.1080/10888691.2018.1537791"
+      "first_author": "Olaf Zawacki\u2010Richter",
+      "url": "https://doi.org/10.1186/s41239-019-0171-0"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2049428464",
-      "title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis.",
-      "journal": "Psychological Bulletin",
-      "pubdate": "2006",
-      "first_author": "Nicholas J. Cepeda",
-      "url": "https://doi.org/10.1037/0033-2909.132.3.354"
+      "id": "https://openalex.org/W2981731882",
+      "title": "Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI",
+      "journal": "Information Fusion",
+      "pubdate": "2019",
+      "first_author": "Alejandro Barredo Arrieta",
+      "url": "https://doi.org/10.1016/j.inffus.2019.12.012"
     }
   ]
 }
