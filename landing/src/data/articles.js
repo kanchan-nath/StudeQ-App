@@ -1,5 +1,128 @@
 export const ARTICLES = [
   {
+    "slug": "how-to-learn-faster-for-exams",
+    "route": "/blog/how-to-learn-faster-for-exams",
+    "kind": "blog",
+    "category": "Study Techniques",
+    "readingTime": "7 min read",
+    "publishedAt": "2026-12-08",
+    "updatedAt": "2026-12-08",
+    "author": "Kanchan Nath",
+    "featured": false,
+    "title": "How to Learn Faster for Exams: 5 Science-Backed Methods",
+    "description": "Learn how to learn faster for exams using retrieval practice, spaced repetition, interleaving, and sleep consolidation instead of passive rereading.",
+    "h1": "How to Learn Faster for Exams Without Burning Out or Cramming",
+    "takeaway": "Learning faster for exams does not mean reading twice as many pages. It means replacing passive rereading with active recall, spaced reviews, interleaved problem sets, and consistent sleep so every hour you spend actually sticks.",
+    "sections": [
+      {
+        "id": "why-rereading-feels-fast-but-fails",
+        "heading": "Why Rereading Feels Fast but Slows You Down",
+        "paragraphs": [
+          "When an exam is two weeks away, most students default to the same routine: open the textbook, highlight key lines, and reread lecture slides until everything looks familiar. That routine feels productive because the second pass goes much faster than the first. Cognitive psychologists call this the fluency illusion. Your brain confuses recognizing a sentence on the page with being able to recall it from scratch under exam pressure.",
+          "In a landmark review of ten popular study strategies, [Dunlosky et al., 2013](https://pubmed.ncbi.nlm.nih.gov/26173288/) evaluated how well each method holds up across different subjects, age groups, and test formats. Highlighting, underlining, and passive rereading ranked near the bottom for learning utility, while practice testing and distributed practice earned the highest ratings. Spending three hours rereading a chapter gives you a warm sense of confidence, but it rarely translates into higher scores when you face a blank exam sheet.",
+          "If you want to learn faster, your first move is cutting preparation overhead. Instead of spending an entire evening rewriting neat summaries by hand, use [AI Smart Notes](/features/note/) to compress dense lecture slides or PDF chapters into clean, structured outlines in minutes. That frees up your actual energy for the high-effort retrieval work that builds lasting memory."
+        ],
+        "items": [
+          "Audit your last study session: if more than 30 percent of your time went to reading or highlighting without testing yourself, flip the ratio immediately.",
+          "Stop rewriting textbook paragraphs word for word; reduce each topic to core definitions, mechanisms, and edge cases.",
+          "Measure progress by what you can explain with the book closed, not by how many pages you flipped through."
+        ]
+      },
+      {
+        "id": "use-active-recall-before-you-feel-ready",
+        "heading": "Use Active Recall Before You Feel Ready",
+        "paragraphs": [
+          "Most students wait until they feel fully prepared before taking a practice quiz. That instinct is backward. Testing yourself is not just a way to check your grade at the end of a week; the act of struggling to pull an answer out of memory is what strengthens the memory trace in the first place.",
+          "Classic research by [Roediger & Karpicke, 2006](https://pubmed.ncbi.nlm.nih.gov/16507066/) demonstrated this clearly. Students studied prose passages and either restudied the text repeatedly or took immediate free-recall tests without feedback. On a test given five minutes later, the restudy group did slightly better and felt much more confident. On delayed tests given two days and one week later, however, the students who practiced recall retained substantially more material than the students who kept rereading.",
+          "To apply this in your daily exam prep, close your notes right after finishing a single section and force yourself to write or speak the main ideas from memory. Then check what you missed and drill only those gaps. You can speed up question creation by uploading your chapter notes to [Smart Quiz Maker](/features/quiz/) so you get targeted multiple-choice and short-answer questions immediately instead of wasting time writing your own quizzes."
+        ],
+        "items": [
+          "Run a 5-minute blank-page brain dump after every 25 minutes of reading.",
+          "Turn every lecture heading into a direct question before you read the slides underneath it.",
+          "Grade your recall honestly and tag every missed question for a follow-up check within 24 hours."
+        ]
+      },
+      {
+        "id": "space-reviews-to-beat-the-forgetting-curve",
+        "heading": "Space Your Reviews to Beat the Forgetting Curve",
+        "paragraphs": [
+          "Cramming six hours of one subject into a single Sunday feels intense, which tricks you into thinking you covered a lot of ground. The problem is that attention degrades rapidly when you stare at the same material in one long block. Research by [Metcalfe & Xu, 2016](https://pubmed.ncbi.nlm.nih.gov/26618908/) found that learners mind-wandered significantly more during massed study sessions than during spaced sessions, especially as the session wore on, and that mind-wandering directly hurt their accuracy on later tests.",
+          "Spacing breaks that same six hours into shorter sessions spread across several days. Each time you return to a topic just as you are starting to forget it, your brain has to work harder to retrieve the answer, and that extra retrieval effort signals that the information is worth keeping. You end up spending the exact same total hours, yet you walk into the exam hall remembering far more.",
+          "Tracking review dates manually on paper gets messy once you are juggling four or five courses. Using [SM-2 Flashcards](/features/flashcard/) automates the schedule for you: cards you answer smoothly get pushed further out, while tricky formulas, dates, or diagnostic criteria come back sooner until you nail them consistently."
+        ],
+        "items": [
+          "Follow a simple 1-3-7-14 spacing rhythm when you have two or more weeks before an exam.",
+          "Keep individual study blocks between 35 and 50 minutes with a 10-minute screen-free break between rounds.",
+          "Spend the first 10 minutes of every new session reviewing flashcards from two days earlier before touching new material."
+        ]
+      },
+      {
+        "id": "interleave-problem-types-to-build-exam-speed",
+        "heading": "Mix Problem Types Instead of Blocking One Topic",
+        "paragraphs": [
+          "In math, physics, economics, coding, and organic chemistry, students usually practice in blocks: twenty derivative problems in a row, followed by twenty integration problems. Blocked practice makes you feel fast because you already know which formula to grab before you even read the question. Real exams do not give you chapter labels. Half the battle on test day is recognizing which method fits a problem you have never seen before.",
+          "Interleaving solves this by alternating between different problem types within the same practice set. In an eight-week university physics study by [Samani & Pan, 2021](https://pubmed.ncbi.nlm.nih.gov/34772951/), students who completed interleaved homework assignments outperformed students who completed conventionally blocked homework on two surprise tests featuring novel, harder problems, with median improvements of 50 percent on the first test and 125 percent on the second. Even more telling, the students in the interleaved group rated the technique as harder and mistakenly believed they had learned less from it.",
+          "That disconnect explains why most students avoid interleaving: it feels bumpy in the moment. Expect that friction. If a mixed problem set feels slightly uncomfortable, that means your brain is actively practicing strategy selection rather than running on autopilot."
+        ],
+        "items": [
+          "Build mixed drills pulling two to three questions each from the last four chapters instead of doing twenty questions from one chapter.",
+          "Before solving any mixed problem, write a one-line note naming the concept or formula you chose and why.",
+          "Alternate between two distinct subjects in a single afternoon (for example, 45 minutes of biochemistry followed by 45 minutes of statistics) to keep attention sharp."
+        ]
+      },
+      {
+        "id": "protect-sleep-to-lock-in-memory",
+        "heading": "Protect Sleep Instead of Pulling All-Nighters",
+        "paragraphs": [
+          "When deadlines tighten, sleep is usually the first thing students sacrifice. Trading three hours of sleep for three extra hours of midnight reading looks like a smart math trade on paper, but memory formation does not finish when you close your laptop. During sleep, your brain consolidates fragile short-term traces into stable long-term networks and clears out mental clutter so you can focus the next morning.",
+          "Objective sleep tracking backs this up in real university cohorts. In a study of pharmacy students wearing actigraph watches alongside sleep diaries, [Doroudgar et al., 2021](https://pubmed.ncbi.nlm.nih.gov/33131619/) found that actigraphy-recorded actual sleep time correlated with academic performance in clinical sciences courses across both fall and spring semesters, while sleep efficiency and sleep latency also tracked with stronger academic results. Cutting sleep right before exams sabotages both the recall of what you studied yesterday and your problem-solving speed during the test itself.",
+          "Treat your bedtime like a hard exam deadline. A focused 45-minute recall session followed by seven and a half hours of sleep beats a groggy four-hour midnight cram every single time."
+        ],
+        "items": [
+          "Set a strict study cutoff 45 minutes before bed so your mind can wind down instead of racing through flashcards at 2 AM.",
+          "Do a calm 10-minute recall review of your hardest concepts right before your evening wind-down; sleeping soon after retrieval helps lock those items in.",
+          "Keep caffeine out of the last 8 hours before sleep so your deep sleep cycles stay intact."
+        ]
+      },
+      {
+        "id": "a-7-day-rapid-exam-sprint-workflow",
+        "heading": "A Practical 7-Day Rapid Exam Sprint Workflow",
+        "paragraphs": [
+          "Knowing cognitive science principles is only useful if you can plug them into a real exam week without overthinking your schedule. The fastest workflow combines fast source compression, daily retrieval, interleaved practice, and strict sleep protection. Instead of scattering notes across ten tabs, upload your syllabus, lecture PDFs, and past papers into [Cited RAG Notebook](/features/notebook/) so every answer you check is grounded directly in your exact course materials with citations.",
+          "If you want a broader look at how AI tools fit into a disciplined study system, check our [AI for Study Guide](/ai-for-study/) or compare options in [Best Free AI Study Tools](/best-free-ai-tools/). Keep your stack small and focus on execution across the seven days leading up to test day."
+        ],
+        "items": [
+          "Days 1 to 2 (Map and Compress): List every testable topic from the syllabus, rank them by weight and weakness, and generate concise structured notes plus initial flashcards for your weakest half first.",
+          "Days 3 to 4 (Active Recall Rounds): Run timed closed-book quizzes on each unit, review missed items using your cited course notebook, and re-test weak spots the next morning.",
+          "Days 5 to 6 (Interleaved Past Papers): Switch to mixed past-exam questions under strict time limits, forcing yourself to identify the right method without chapter hints.",
+          "Day 7 (Light Review and Sleep): Spend no more than two hours reviewing your missed-question log and high-priority flashcards, pack your exam bag early, and get a full night of sleep."
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "How can I learn a lot of material quickly for an exam in 3 days?",
+        "a": "Triage the syllabus first by focusing on high-weight topics and past paper patterns. Spend 30 percent of each session reading or summarizing and 70 percent doing closed-book recall quizzes, spacing short reviews across all three days while protecting at least seven hours of sleep each night."
+      },
+      {
+        "q": "Why does active recall feel harder than rereading notes?",
+        "a": "Active recall forces your brain to reconstruct information without visual cues, which creates mental friction. Rereading feels smoother because of recognition fluency, but that smoothness hides gaps until exam day. The struggle during recall is the exact signal that strengthens long-term retention."
+      },
+      {
+        "q": "How many hours a day should I study to learn faster without burning out?",
+        "a": "For most students, four to six hours of focused, distraction-free retrieval and problem-solving beats ten hours of half-focused rereading. Split your day into 45-minute focused blocks with real 10-minute breaks, and stop once your recall accuracy drops sharply."
+      },
+      {
+        "q": "Is it better to pull an all-nighter or sleep before an exam?",
+        "a": "Sleep wins almost every time. Pulling an all-nighter impairs working memory, reading comprehension, and error checking during the test, while disrupting the sleep consolidation that stabilizes everything you studied earlier in the week."
+      },
+      {
+        "q": "What is the fastest way to memorize formulas and definitions?",
+        "a": "Put each formula or definition on a flashcard with a real trigger cue on the front (such as when to use the formula, not just its name), test yourself aloud from memory, and review it on a spaced repetition schedule while mixing it into short practice problems."
+      }
+    ]
+  },
+  {
     "slug": "how-to-memorize-faster-and-more-efficiently",
     "route": "/blog/how-to-memorize-faster-and-more-efficiently",
     "kind": "blog",
