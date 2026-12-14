@@ -1,29 +1,37 @@
 {
-  "seed": "how to memorize formulas faster",
-  "keyword": "how to memorize faster and more efficiently",
-  "slug": "how-to-memorize-faster-and-more-efficiently",
-  "route": "/blog/how-to-memorize-faster-and-more-efficiently",
+  "seed": "how to remember math formulas for exams",
+  "keyword": "how to memorize formulas in mathematics pdf",
+  "slug": "how-to-memorize-formulas-in-mathematics-pdf",
+  "route": "/blog/how-to-memorize-formulas-in-mathematics-pdf",
   "category": "Memory Science",
   "opportunity_score": 84,
   "evidence": [
     {
-      "source": "PubMed",
-      "id": "30462721",
-      "title": "Do musicians learn a fine sequential hand motor skill differently than non-musicians?",
-      "journal": "PloS one",
-      "pubdate": "2018",
-      "first_author": "Sobierajewicz J",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/30462721/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W4327810158",
+      "title": "GPT-4 Technical Report",
+      "journal": "arXiv",
+      "pubdate": "2023",
+      "first_author": "OpenAI",
+      "url": "https://doi.org/10.48550/arxiv.2303.08774"
     },
     {
-      "source": "PubMed",
-      "id": "42772250",
-      "title": "Interface is not the enemy: The impact of hover effect, notifications and banner on attention",
-      "journal": "Acta psychologica",
-      "pubdate": "2026 Oct",
-      "first_author": "Anufrieva AA",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/42772250/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2914238034",
+      "title": "Implications for educational practice of the science of learning and development",
+      "journal": "Applied Developmental Science",
+      "pubdate": "2019",
+      "first_author": "Linda Darling\u2010Hammond",
+      "url": "https://doi.org/10.1080/10888691.2018.1537791"
+    },
+    {
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2049428464",
+      "title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis.",
+      "journal": "Psychological Bulletin",
+      "pubdate": "2006",
+      "first_author": "Nicholas J. Cepeda",
+      "url": "https://doi.org/10.1037/0033-2909.132.3.354"
     }
   ]
-}
 }
