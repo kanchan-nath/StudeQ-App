@@ -1,37 +1,9 @@
 {
-  "seed": "elaborative interrogation study technique",
-  "keyword": "elaborative interrogation revision technique",
-  "slug": "elaborative-interrogation-revision-technique",
-  "route": "/blog/elaborative-interrogation-revision-technique",
-  "category": "Study Techniques",
-  "opportunity_score": 62,
-  "evidence": [
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2969625533",
-      "title": "Artificial Intelligence (AI): Multidisciplinary perspectives on emerging challenges, opportunities, and agenda for research, practice and policy",
-      "journal": "International Journal of Information Management",
-      "pubdate": "2019",
-      "first_author": "Yogesh Kumar Dwivedi",
-      "url": "https://doi.org/10.1016/j.ijinfomgt.2019.08.002"
-    },
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2914238034",
-      "title": "Implications for educational practice of the science of learning and development",
-      "journal": "Applied Developmental Science",
-      "pubdate": "2019",
-      "first_author": "Linda Darling\u2010Hammond",
-      "url": "https://doi.org/10.1080/10888691.2018.1537791"
-    },
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2126180793",
-      "title": "Improving Students\u2019 Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
-      "journal": "Gothic.net",
-      "pubdate": "2013",
-      "first_author": "John T. Dunlosky",
-      "url": "https://doi.org/10.1177/1529100612453266"
-    }
-  ]
+  "seed": "forgetting curve ebbinghaus study plan",
+  "keyword": "forgetting curve study schedule pdf",
+  "slug": "forgetting-curve-study-schedule-pdf",
+  "route": "/blog/forgetting-curve-study-schedule-pdf",
+  "category": "Memory Science",
+  "opportunity_score": 84,
+  "evidence": []
 }
