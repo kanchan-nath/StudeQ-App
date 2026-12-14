@@ -1,28 +1,37 @@
 {
-  "seed": "sleep and memory consolidation studying",
-  "keyword": "sleep and memory consolidation study",
-  "slug": "sleep-and-memory-consolidation-study",
-  "route": "/blog/sleep-and-memory-consolidation-study",
+  "seed": "cramming vs spaced practice research",
+  "keyword": "cramming vs spaced repetition",
+  "slug": "cramming-vs-spaced-repetition",
+  "route": "/blog/cramming-vs-spaced-repetition",
   "category": "Memory Science",
-  "opportunity_score": 70,
+  "opportunity_score": 76,
   "evidence": [
     {
-      "source": "PubMed",
-      "id": "35749391",
-      "title": "Sleep bolsters schematically incongruent memories",
-      "journal": "PloS one",
-      "pubdate": "2022",
-      "first_author": "Ashton JE",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/35749391/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2770803593",
+      "title": "World Development Report 2018: Learning to Realize Education's Promise",
+      "journal": "World Bank, Washington, DC eBooks",
+      "pubdate": "2017",
+      "first_author": "World Bank",
+      "url": "https://doi.org/10.1596/978-1-4648-1096-1"
     },
     {
-      "source": "PubMed",
-      "id": "27530500",
-      "title": "Relearn Faster and Retain Longer",
-      "journal": "Psychological science",
-      "pubdate": "2016 Oct",
-      "first_author": "Mazza S",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/27530500/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2049428464",
+      "title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis.",
+      "journal": "Psychological Bulletin",
+      "pubdate": "2006",
+      "first_author": "Nicholas J. Cepeda",
+      "url": "https://doi.org/10.1037/0033-2909.132.3.354"
+    },
+    {
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2159611455",
+      "title": "Concept mapping, mind mapping and argument mapping: what are the differences and do they matter?",
+      "journal": "Higher Education",
+      "pubdate": "2010",
+      "first_author": "Martin Davies",
+      "url": "https://doi.org/10.1007/s10734-010-9387-6"
     }
   ]
 }
