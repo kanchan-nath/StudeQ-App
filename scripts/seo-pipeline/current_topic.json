@@ -1,29 +1,37 @@
 {
-  "seed": "how to memorize formulas faster",
-  "keyword": "how to memorize faster and more efficiently",
-  "slug": "how-to-memorize-faster-and-more-efficiently",
-  "route": "/blog/how-to-memorize-faster-and-more-efficiently",
-  "category": "Memory Science",
+  "seed": "ai quiz generator from pdf",
+  "keyword": "ai making quiz from pdf",
+  "slug": "ai-making-quiz-from-pdf",
+  "route": "/blog/ai-making-quiz-from-pdf",
+  "category": "AI Study Workflows",
   "opportunity_score": 84,
   "evidence": [
     {
-      "source": "PubMed",
-      "id": "30462721",
-      "title": "Do musicians learn a fine sequential hand motor skill differently than non-musicians?",
-      "journal": "PloS one",
-      "pubdate": "2018",
-      "first_author": "Sobierajewicz J",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/30462721/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2171811563",
+      "title": "SPIRIT 2013 explanation and elaboration: guidance for protocols of clinical trials",
+      "journal": "BMJ",
+      "pubdate": "2013",
+      "first_author": "A.-W. Chan",
+      "url": "https://doi.org/10.1136/bmj.e7586"
     },
     {
-      "source": "PubMed",
-      "id": "42772250",
-      "title": "Interface is not the enemy: The impact of hover effect, notifications and banner on attention",
-      "journal": "Acta psychologica",
-      "pubdate": "2026 Oct",
-      "first_author": "Anufrieva AA",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/42772250/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W4392353733",
+      "title": "A survey on large language model (LLM) security and privacy: The Good, The Bad, and The Ugly",
+      "journal": "High-Confidence Computing",
+      "pubdate": "2024",
+      "first_author": "Yifan Yao",
+      "url": "https://doi.org/10.1016/j.hcc.2024.100211"
+    },
+    {
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W3003825427",
+      "title": "The effect of using Kahoot! for learning \u2013 A literature review",
+      "journal": "Computers & Education",
+      "pubdate": "2020",
+      "first_author": "Alf Inge Wang",
+      "url": "https://doi.org/10.1016/j.compedu.2020.103818"
     }
   ]
-}
 }
