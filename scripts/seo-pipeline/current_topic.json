@@ -1,37 +1,37 @@
 {
-  "seed": "feynman technique studying",
-  "keyword": "feynman technique for studying pdf",
-  "slug": "feynman-technique-for-studying-pdf",
-  "route": "/blog/feynman-technique-for-studying-pdf",
-  "category": "AI Study Workflows",
-  "opportunity_score": 77,
+  "seed": "elaborative interrogation study technique",
+  "keyword": "elaborative interrogation revision technique",
+  "slug": "elaborative-interrogation-revision-technique",
+  "route": "/blog/elaborative-interrogation-revision-technique",
+  "category": "Study Techniques",
+  "opportunity_score": 62,
   "evidence": [
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W1987202454",
-      "title": "Nanomaterials and nanoparticles: Sources and toxicity",
-      "journal": "Biointerphases",
-      "pubdate": "2007",
-      "first_author": "Cristina Buzea",
-      "url": "https://doi.org/10.1116/1.2815690"
+      "id": "https://openalex.org/W2969625533",
+      "title": "Artificial Intelligence (AI): Multidisciplinary perspectives on emerging challenges, opportunities, and agenda for research, practice and policy",
+      "journal": "International Journal of Information Management",
+      "pubdate": "2019",
+      "first_author": "Yogesh Kumar Dwivedi",
+      "url": "https://doi.org/10.1016/j.ijinfomgt.2019.08.002"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W4251446432",
-      "title": "Field Experiments",
-      "journal": "Journal of Economic Literature",
-      "pubdate": "2004",
-      "first_author": "Glenn William Harrison",
-      "url": "https://doi.org/10.1257/0022051043004577"
+      "id": "https://openalex.org/W2914238034",
+      "title": "Implications for educational practice of the science of learning and development",
+      "journal": "Applied Developmental Science",
+      "pubdate": "2019",
+      "first_author": "Linda Darling\u2010Hammond",
+      "url": "https://doi.org/10.1080/10888691.2018.1537791"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W3212169067",
-      "title": "The Variational Quantum Eigensolver: A review of methods and best practices",
-      "journal": "Physics Reports",
-      "pubdate": "2022",
-      "first_author": "Jules Tilly",
-      "url": "https://doi.org/10.1016/j.physrep.2022.08.003"
+      "id": "https://openalex.org/W2126180793",
+      "title": "Improving Students\u2019 Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+      "journal": "Gothic.net",
+      "pubdate": "2013",
+      "first_author": "John T. Dunlosky",
+      "url": "https://doi.org/10.1177/1529100612453266"
     }
   ]
 }
