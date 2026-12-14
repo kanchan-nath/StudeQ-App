@@ -47,6 +47,8 @@ export const updateProfileSchema = z.object({
     notifyEmailDigest: z.boolean().optional(),
     notifyReferral: z.boolean().optional(),
     notifyCreditExpiry: z.boolean().optional(),
+    notifyMarketing: z.boolean().optional(),
+    notifyProductUpdates: z.boolean().optional(),
 })
 
 export const changePasswordSchema = z.object({
