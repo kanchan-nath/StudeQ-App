@@ -1,11 +1,12 @@
 import jwt from "jsonwebtoken"
 import crypto from "crypto"
 
-const generateAccessToken = (user)=>{
+const generateAccessToken = (user, sessionId = null) => {
     return jwt.sign(
         {
             userId: user.id,
-            type:"access"
+            type: "access",
+            ...(sessionId ? { sid: sessionId } : {}),
         },
         process.env.ACCESS_TOKEN_SECRET,
         {
@@ -14,12 +15,13 @@ const generateAccessToken = (user)=>{
     )
 }
 
-const generateRefreshToken = (user) => {
+const generateRefreshToken = (user, sessionId = null) => {
     return jwt.sign(
         {
             userId: user.id,
-            type:"refresh",
-            jti: crypto.randomUUID()
+            type: "refresh",
+            jti: crypto.randomUUID(),
+            ...(sessionId ? { sid: sessionId } : {}),
         },
         process.env.REFRESH_TOKEN_SECRET,
         {
@@ -30,5 +32,5 @@ const generateRefreshToken = (user) => {
 
 export {
     generateAccessToken,
-    generateRefreshToken
+    generateRefreshToken,
 }
