@@ -1,29 +1,37 @@
 {
-  "seed": "how to memorize formulas faster",
-  "keyword": "how to memorize faster and more efficiently",
-  "slug": "how-to-memorize-faster-and-more-efficiently",
-  "route": "/blog/how-to-memorize-faster-and-more-efficiently",
+  "seed": "spaced repetition schedule",
+  "keyword": "best spaced repetition schedule app",
+  "slug": "best-spaced-repetition-schedule-app",
+  "route": "/blog/best-spaced-repetition-schedule-app",
   "category": "Memory Science",
-  "opportunity_score": 84,
+  "opportunity_score": 91,
   "evidence": [
     {
-      "source": "PubMed",
-      "id": "30462721",
-      "title": "Do musicians learn a fine sequential hand motor skill differently than non-musicians?",
-      "journal": "PloS one",
-      "pubdate": "2018",
-      "first_author": "Sobierajewicz J",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/30462721/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2166667242",
+      "title": "The magical number 4 in short-term memory: A reconsideration of mental storage capacity",
+      "journal": "Behavioral and Brain Sciences",
+      "pubdate": "2001",
+      "first_author": "Nelson Cowan",
+      "url": "https://doi.org/10.1017/s0140525x01003922"
     },
     {
-      "source": "PubMed",
-      "id": "42772250",
-      "title": "Interface is not the enemy: The impact of hover effect, notifications and banner on attention",
-      "journal": "Acta psychologica",
-      "pubdate": "2026 Oct",
-      "first_author": "Anufrieva AA",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/42772250/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2969625533",
+      "title": "Artificial Intelligence (AI): Multidisciplinary perspectives on emerging challenges, opportunities, and agenda for research, practice and policy",
+      "journal": "International Journal of Information Management",
+      "pubdate": "2019",
+      "first_author": "Yogesh Kumar Dwivedi",
+      "url": "https://doi.org/10.1016/j.ijinfomgt.2019.08.002"
+    },
+    {
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2041711461",
+      "title": "Progress in information technology and tourism management: 20 years on and 10 years after the Internet\u2014The state of eTourism research",
+      "journal": "Tourism Management",
+      "pubdate": "2008",
+      "first_author": "Dimitrios Buhalis",
+      "url": "https://doi.org/10.1016/j.tourman.2008.01.005"
     }
   ]
-}
 }
