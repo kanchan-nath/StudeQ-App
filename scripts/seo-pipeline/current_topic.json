@@ -1,29 +1,37 @@
 {
-  "seed": "how to memorize formulas faster",
-  "keyword": "how to memorize faster and more efficiently",
-  "slug": "how-to-memorize-faster-and-more-efficiently",
-  "route": "/blog/how-to-memorize-faster-and-more-efficiently",
-  "category": "Memory Science",
-  "opportunity_score": 84,
+  "seed": "pdf to flashcards ai",
+  "keyword": "best pdf to flashcards ai",
+  "slug": "best-pdf-to-flashcards-ai",
+  "route": "/blog/best-pdf-to-flashcards-ai",
+  "category": "AI Study Workflows",
+  "opportunity_score": 91,
   "evidence": [
     {
-      "source": "PubMed",
-      "id": "30462721",
-      "title": "Do musicians learn a fine sequential hand motor skill differently than non-musicians?",
-      "journal": "PloS one",
-      "pubdate": "2018",
-      "first_author": "Sobierajewicz J",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/30462721/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W3003825427",
+      "title": "The effect of using Kahoot! for learning \u2013 A literature review",
+      "journal": "Computers & Education",
+      "pubdate": "2020",
+      "first_author": "Alf Inge Wang",
+      "url": "https://doi.org/10.1016/j.compedu.2020.103818"
     },
     {
-      "source": "PubMed",
-      "id": "42772250",
-      "title": "Interface is not the enemy: The impact of hover effect, notifications and banner on attention",
-      "journal": "Acta psychologica",
-      "pubdate": "2026 Oct",
-      "first_author": "Anufrieva AA",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/42772250/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W4402988539",
+      "title": "Artificial Intelligence-Enabled Intelligent Assistant for Personalized and Adaptive Learning in Higher Education",
+      "journal": "Information",
+      "pubdate": "2024",
+      "first_author": "Ramteja Sajja",
+      "url": "https://doi.org/10.3390/info15100596"
+    },
+    {
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W4409772554",
+      "title": "Looking Beyond the Hype: Understanding the Effects of AI on Learning",
+      "journal": "Educational Psychology Review",
+      "pubdate": "2025",
+      "first_author": "Elisabeth Bauer",
+      "url": "https://doi.org/10.1007/s10648-025-10020-8"
     }
   ]
-}
 }
