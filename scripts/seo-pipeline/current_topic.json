@@ -1,37 +1,28 @@
 {
-  "seed": "cornell notes vs active recall",
-  "keyword": "why is cornell notes effective",
-  "slug": "why-is-cornell-notes-effective",
-  "route": "/blog/why-is-cornell-notes-effective",
-  "category": "Study Techniques",
-  "opportunity_score": 84,
+  "seed": "sleep and memory consolidation studying",
+  "keyword": "sleep and memory consolidation study",
+  "slug": "sleep-and-memory-consolidation-study",
+  "route": "/blog/sleep-and-memory-consolidation-study",
+  "category": "Memory Science",
+  "opportunity_score": 70,
   "evidence": [
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2192203593",
-      "title": "Taking the Human Out of the Loop: A Review of Bayesian Optimization",
-      "journal": "Proceedings of the IEEE",
-      "pubdate": "2015",
-      "first_author": "Bobak Shahriari",
-      "url": "https://doi.org/10.1109/jproc.2015.2494218"
+      "source": "PubMed",
+      "id": "35749391",
+      "title": "Sleep bolsters schematically incongruent memories",
+      "journal": "PloS one",
+      "pubdate": "2022",
+      "first_author": "Ashton JE",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/35749391/"
     },
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2527609605",
-      "title": "Vascular Contributions to Cognitive Impairment and Dementia: A Statement for Healthcare Professionals From the American Heart Association/American Stroke Association",
-      "journal": "Stroke",
-      "pubdate": "2011",
-      "first_author": "Philip B. Gorelick",
-      "url": "https://doi.org/10.1161/str.0b013e3182299496"
-    },
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2109341202",
-      "title": "The Role of Boards of Directors in Corporate Governance: A Conceptual Framework and Survey",
-      "journal": "Journal of Economic Literature",
-      "pubdate": "2010",
-      "first_author": "Ren\u00e9e B. Adams",
-      "url": "https://doi.org/10.1257/jel.48.1.58"
+      "source": "PubMed",
+      "id": "27530500",
+      "title": "Relearn Faster and Retain Longer",
+      "journal": "Psychological science",
+      "pubdate": "2016 Oct",
+      "first_author": "Mazza S",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/27530500/"
     }
   ]
 }
