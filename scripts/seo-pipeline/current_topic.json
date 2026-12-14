@@ -1,37 +1,28 @@
 {
-  "seed": "cornell notes vs active recall",
-  "keyword": "why is cornell notes effective",
-  "slug": "why-is-cornell-notes-effective",
-  "route": "/blog/why-is-cornell-notes-effective",
+  "seed": "metacognition study strategies college",
+  "keyword": "metacognitive strategies for successful learning",
+  "slug": "metacognitive-strategies-for-successful-learning",
+  "route": "/blog/metacognitive-strategies-for-successful-learning",
   "category": "Study Techniques",
-  "opportunity_score": 84,
+  "opportunity_score": 70,
   "evidence": [
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2192203593",
-      "title": "Taking the Human Out of the Loop: A Review of Bayesian Optimization",
-      "journal": "Proceedings of the IEEE",
-      "pubdate": "2015",
-      "first_author": "Bobak Shahriari",
-      "url": "https://doi.org/10.1109/jproc.2015.2494218"
+      "source": "PubMed",
+      "id": "26229067",
+      "title": "Metacognitive Reading and Study Strategies and Academic Achievement of University Students With and Without a History of Reading Difficulties",
+      "journal": "Journal of learning disabilities",
+      "pubdate": "2017 Jan",
+      "first_author": "Bergey BW",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26229067/"
     },
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2527609605",
-      "title": "Vascular Contributions to Cognitive Impairment and Dementia: A Statement for Healthcare Professionals From the American Heart Association/American Stroke Association",
-      "journal": "Stroke",
-      "pubdate": "2011",
-      "first_author": "Philip B. Gorelick",
-      "url": "https://doi.org/10.1161/str.0b013e3182299496"
-    },
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2109341202",
-      "title": "The Role of Boards of Directors in Corporate Governance: A Conceptual Framework and Survey",
-      "journal": "Journal of Economic Literature",
-      "pubdate": "2010",
-      "first_author": "Ren\u00e9e B. Adams",
-      "url": "https://doi.org/10.1257/jel.48.1.58"
+      "source": "PubMed",
+      "id": "33444102",
+      "title": "A Cocurricular Program That Encourages Specific Study Skills and Habits Improves Academic Performance and Retention of First-Year Undergraduates in Introductory Biology",
+      "journal": "CBE life sciences education",
+      "pubdate": "2021 Mar",
+      "first_author": "Hawkins W",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33444102/"
     }
   ]
 }
