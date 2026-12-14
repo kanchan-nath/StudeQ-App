@@ -1,5 +1,129 @@
 export const ARTICLES = [
   {
+    "slug": "how-often-should-you-do-spaced-repetition",
+    "route": "/blog/how-often-should-you-do-spaced-repetition",
+    "kind": "blog",
+    "category": "Memory Science",
+    "readingTime": "7 min read",
+    "publishedAt": "2026-12-10",
+    "updatedAt": "2026-12-10",
+    "author": "Kanchan Nath",
+    "featured": false,
+    "title": "How Often Should You Do Spaced Repetition? (Science Guide)",
+    "description": "Learn how often to do spaced repetition based on exam timelines, cognitive science research, and daily SM-2 flashcard queues to remember more in less time.",
+    "h1": "How Often Should You Do Spaced Repetition? A Science-Backed Schedule for Students",
+    "takeaway": "Review your spaced repetition queue once every day for 15 to 30 minutes, while letting individual cards stretch from 1 day to several weeks based on your exam date and recall difficulty.",
+    "sections": [
+      {
+        "id": "daily-habit-vs-card-interval",
+        "heading": "Daily Sessions vs. Individual Card Intervals",
+        "paragraphs": [
+          "Most students ask how often they should do spaced repetition because they mix up two different clocks: how often you open your study app, and how often you see a specific fact. The short answer is that you should run a review session once per day, while each individual card spreads out across days, weeks, or months.",
+          "If you only open your flashcards twice a week, due cards pile up into an intimidating wall and the exact timing advantage collapses. A classic meta-analysis of 839 distributed practice assessments across 317 experiments by [Cepeda et al., 2006](https://pubmed.ncbi.nlm.nih.gov/16719566/) confirmed that spacing study episodes apart beats massed cramming, and that the gap between reviews works jointly with how long you need to remember the material.",
+          "Running one focused 15 to 30 minute session every day keeps the workload light and catches memories right before they fade. You do not need multiple long sessions per day; once a day is enough for your brain to consolidate what you recalled overnight during sleep."
+        ],
+        "items": [
+          "Session frequency: once per day, ideally at the same anchor time (after morning coffee or right before closing your laptop).",
+          "Card frequency: starts at 1 day, then expands to 3 days, 7 days, 16 days, and beyond as you answer correctly.",
+          "Cramming trap: reviewing the same card five times in one afternoon feels productive, yet yields weaker recall a week later than reviewing it once today and once three days from now."
+        ]
+      },
+      {
+        "id": "optimal-gap-by-exam-timeline",
+        "heading": "How Far Apart Should Reviews Be for Your Exam Date?",
+        "paragraphs": [
+          "There is no single magic gap that works for both a Friday quiz and a medical licensing exam next year. Your optimal inter-study interval (the gap between learning a fact and reviewing it) depends directly on your retention interval (how far away the test is).",
+          "In a landmark study of more than 1,350 learners tested at delays of up to one year, [Cepeda et al., 2008](https://pubmed.ncbi.nlm.nih.gov/19076480/) mapped out this exact relationship. They found that increasing the gap between study and review improved final test scores up to a clear peak before performance slowly declined. As a share of the total test delay, the optimal first review gap shifted from roughly 20% to 40% for a 1-week test window down to about 5% to 10% for a 1-year test window.",
+          "In plain terms, if your exam is one week away, waiting two weeks to review makes no sense, so you compress your spacing to 1 to 2 days. If your final exam is three months away, reviewing the same definition every afternoon wastes hours you could spend on new chapters."
+        ],
+        "items": [
+          "Exam in 1 week: learn on Day 1, review on Day 2 or Day 3, and run a final check on Day 6.",
+          "Exam in 1 month: space reviews roughly at Day 1, Day 4, Day 10, and Day 22.",
+          "Exam in 3 months: space reviews roughly at Day 1, Day 5, Day 14, Day 32, and Day 65.",
+          "Exam in 1 year (boards or entrance tests): aim for an initial review within 2 to 4 weeks, followed by expanding multi-month intervals managed by an algorithm."
+        ]
+      },
+      {
+        "id": "how-sm2-adapts-review-frequency",
+        "heading": "Why Adaptive Scheduling Beats Fixed Calendar Ratios",
+        "paragraphs": [
+          "Paper checklists like the popular 1-3-7-30 day rule are a solid starting point, yet they break down once you juggle 500 or more concepts across four university courses. Fixed calendars treat an easy vocabulary term and a brutal biochemistry pathway as if your brain forgets them at the same speed.",
+          "Research backs up moving away from rigid timers. In a study published in PNAS, [Tabibian et al., 2019](https://pubmed.ncbi.nlm.nih.gov/30670661/) modeled spaced repetition as an optimal control problem and tested it against large-scale learner data from Duolingo. Their findings showed that scheduling reviews dynamically based on a learner's recall probability produces stronger memorization than fixed heuristic intervals.",
+          "This is why practical students rely on adaptive algorithms like SM-2 inside [SM-2 Flashcards](/features/flashcard/). Every time you grade a card as Again, Hard, Good, or Easy, the algorithm updates that specific card's ease factor and calculates the next due date. Easy cards get pushed out rapidly so they stop cluttering your morning queue, while stubborn cards return sooner until they actually stick."
+        ],
+        "items": [
+          "Grade honestly: tapping Good when you only half-remembered a formula pushes the card too far out and guarantees a blank mind on exam day.",
+          "Let failed cards reset: seeing a missed card again tomorrow is the mechanism that repairs the weak memory trace.",
+          "Stop editing dates manually: let the scheduler handle the math so your energy stays on understanding the material."
+        ]
+      },
+      {
+        "id": "pairing-spacing-with-active-retrieval",
+        "heading": "Why Review Frequency Only Works With Active Recall",
+        "paragraphs": [
+          "Spacing out passive rereading is barely better than highlighting a textbook twice. If you open your notes on Day 1, Day 4, and Day 10 and simply skim the paragraphs, your eyes recognize the wording and trick you into thinking you know the topic. That familiarity disappears the moment you face a blank exam sheet.",
+          "As [Kang, 2016](https://doi.org/10.1177/2372732215624708) highlighted in a comprehensive review of instructional memory research, spaced practice becomes dramatically more effective when paired with active testing. Forcing your brain to pull an answer out of memory strengthens the neural pathway and improves transfer to unfamiliar exam problems, not just verbatim recall.",
+          "A clean study loop separates understanding from memorization. Start by condensing lectures or PDFs into structured [AI Smart Notes](/features/note/) so you actually grasp the big picture. Next, test your applied reasoning with [Smart Quiz Maker](/features/quiz/) to spot conceptual blind spots, and double-check any confusing textbook claims inside a [Cited RAG Notebook](/features/notebook/) so you never accidentally memorize a wrong definition. Only then should you feed atomic question-and-answer cards into your daily spaced queue."
+        ],
+        "items": [
+          "Keep each card atomic: one clear question and one concise answer takes 5 to 8 seconds to review.",
+          "Ask why and how, not just what: include mechanism prompts and clinical or code scenarios alongside core terms.",
+          "Say or write the answer before flipping: mental hand-waving hides gaps that show up under exam pressure."
+        ]
+      },
+      {
+        "id": "managing-daily-queue-volume",
+        "heading": "How Many Minutes and New Cards Per Day Is Sustainable?",
+        "paragraphs": [
+          "The number one reason students quit spaced repetition is adding 80 new cards on a motivated Sunday and getting crushed by 400 due reviews two weeks later. Every new card you add creates a tail of future reviews. As a rough rule of thumb, adding N new cards every day eventually stabilizes at around 7N to 10N daily reviews.",
+          "For most full-time students balancing classes, labs, and assignments, capping new cards at 15 to 25 per day keeps your steady-state queue between 120 and 200 cards. At roughly 8 to 10 seconds per card, that is a realistic 20 to 30 minutes per day. During an intense 4-week exam sprint, you can push up to 35 or 40 new cards daily, provided you protect 45 minutes of review time.",
+          "If life gets chaotic and you miss three or four days, do not delete your deck or reset your progress. Pause new cards immediately so the backlog stops growing, then chip away at overdue reviews in 20-minute blocks over the next three days until your queue hits zero again."
+        ],
+        "items": [
+          "Light maintenance (semester-long retention): 10 to 15 new cards/day, roughly 15 minutes of daily review.",
+          "Standard exam prep (midterms and finals): 20 to 25 new cards/day, roughly 25 to 30 minutes of daily review.",
+          "Backlog recovery rule: set new cards to zero for 48 to 72 hours and clear due cards before adding fresh material."
+        ]
+      },
+      {
+        "id": "building-a-realistic-weekly-cadence",
+        "heading": "A Practical Weekly Spaced Repetition Cadence",
+        "paragraphs": [
+          "Consistency beats perfection in memory science. Showing up for 20 minutes six or seven days a week builds far stronger recall than doing two-hour marathons every other Sunday. Tie your daily queue to an existing habit, like right after breakfast or on your commute, so you never waste willpower deciding when to start.",
+          "A balanced week splits creation and review. Use Monday through Friday to clear your daily due cards first, then spend 15 minutes converting that day's lecture notes into clean flashcards. Keep Saturday slightly lighter for practice problems and timed quizzes, and use Sunday to prune bloated cards, rewrite confusing prompts, and check which subjects have the lowest retention rate.",
+          "If you want to connect your spaced repetition habit to a broader semester workflow, walk through our [AI for Study Guide](/ai-for-study/) or compare workflow options in our breakdown of the [Best Free AI Study Tools](/best-free-ai-tools/). Keep the daily friction low, trust the expanding intervals, and let compounding memory do the heavy lifting before finals week arrives."
+        ],
+        "items": [
+          "Monday to Friday: finish due SM-2 cards first (20 minutes), then add 15 to 25 new cards from current classes.",
+          "Saturday: complete due cards and run one timed active-recall quiz on the week's toughest chapter.",
+          "Sunday: clear due cards, pause new additions if tired, and rewrite any card you missed more than twice."
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Should I do spaced repetition every day?",
+        "a": "Yes. Opening your review queue once per day for 15 to 30 minutes is ideal. Individual cards will still be spaced days or weeks apart, so daily sessions simply process whichever cards are due that day without letting a backlog pile up."
+      },
+      {
+        "q": "Is it okay to do spaced repetition twice a day?",
+        "a": "You can split your daily queue into two short 10-minute blocks (for example, morning and evening) if that fits your schedule better. However, reviewing the exact same card twice in one day is usually unnecessary unless you just failed it during a learning step."
+      },
+      {
+        "q": "What happens if I miss a day of spaced repetition?",
+        "a": "Nothing breaks if you miss a day or two. Simply clear your overdue cards the next day and pause adding new cards for 24 to 48 hours if the backlog feels heavy. Never reset your entire deck over a missed weekend."
+      },
+      {
+        "q": "How many hours a day should I spend on spaced repetition?",
+        "a": "Most students do best with 15 to 30 minutes per day, or up to 45 minutes during heavy exam months. If your daily review queue regularly takes more than an hour, lower your daily new-card limit and split overly long flashcards into smaller prompts."
+      },
+      {
+        "q": "What is the best spaced repetition schedule for an exam in 2 weeks?",
+        "a": "For a 2-week exam window, aim for an initial review 1 to 2 days after learning the material, a second review around Day 5 or 6, and a final active-recall pass 2 to 3 days before the exam. Using an adaptive SM-2 scheduler automates these gaps based on which cards you actually miss."
+      }
+    ]
+  },
+  {
     "slug": "how-to-memorize-faster-and-more-efficiently",
     "route": "/blog/how-to-memorize-faster-and-more-efficiently",
     "kind": "blog",
