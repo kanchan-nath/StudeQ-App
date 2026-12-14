@@ -1,37 +1,28 @@
 {
-  "seed": "cornell notes vs active recall",
-  "keyword": "why is cornell notes effective",
-  "slug": "why-is-cornell-notes-effective",
-  "route": "/blog/why-is-cornell-notes-effective",
+  "seed": "how to summarize research papers with ai",
+  "keyword": "how to summarize a research paper",
+  "slug": "how-to-summarize-a-research-paper",
+  "route": "/blog/how-to-summarize-a-research-paper",
   "category": "Study Techniques",
-  "opportunity_score": 84,
+  "opportunity_score": 77,
   "evidence": [
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2192203593",
-      "title": "Taking the Human Out of the Loop: A Review of Bayesian Optimization",
-      "journal": "Proceedings of the IEEE",
-      "pubdate": "2015",
-      "first_author": "Bobak Shahriari",
-      "url": "https://doi.org/10.1109/jproc.2015.2494218"
+      "source": "PubMed",
+      "id": "37063364",
+      "title": "ADHD in children and adolescents: Review of current practice of non-pharmacological and behavioural management",
+      "journal": "AIMS public health",
+      "pubdate": "2023",
+      "first_author": "Ogundele MO",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37063364/"
     },
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2527609605",
-      "title": "Vascular Contributions to Cognitive Impairment and Dementia: A Statement for Healthcare Professionals From the American Heart Association/American Stroke Association",
-      "journal": "Stroke",
-      "pubdate": "2011",
-      "first_author": "Philip B. Gorelick",
-      "url": "https://doi.org/10.1161/str.0b013e3182299496"
-    },
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2109341202",
-      "title": "The Role of Boards of Directors in Corporate Governance: A Conceptual Framework and Survey",
-      "journal": "Journal of Economic Literature",
-      "pubdate": "2010",
-      "first_author": "Ren\u00e9e B. Adams",
-      "url": "https://doi.org/10.1257/jel.48.1.58"
+      "source": "PubMed",
+      "id": "33797282",
+      "title": "Fostering Metacognition to Support Student Learning and Performance",
+      "journal": "CBE life sciences education",
+      "pubdate": "2021 Jun",
+      "first_author": "Stanton JD",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33797282/"
     }
   ]
 }
