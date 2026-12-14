@@ -1,29 +1,28 @@
 {
-  "seed": "how to memorize formulas faster",
-  "keyword": "how to memorize faster and more efficiently",
-  "slug": "how-to-memorize-faster-and-more-efficiently",
-  "route": "/blog/how-to-memorize-faster-and-more-efficiently",
-  "category": "Memory Science",
+  "seed": "how to study for exams faster",
+  "keyword": "how to learn faster for exams",
+  "slug": "how-to-learn-faster-for-exams",
+  "route": "/blog/how-to-learn-faster-for-exams",
+  "category": "Study Techniques",
   "opportunity_score": 84,
   "evidence": [
     {
       "source": "PubMed",
-      "id": "30462721",
-      "title": "Do musicians learn a fine sequential hand motor skill differently than non-musicians?",
-      "journal": "PloS one",
-      "pubdate": "2018",
-      "first_author": "Sobierajewicz J",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/30462721/"
+      "id": "38188389",
+      "title": "A Curriculum Ignored? The Usage of Unofficial Commercial and Peer Learning Resources in Undergraduate Medical Education at a Canadian Medical School",
+      "journal": "Medical science educator",
+      "pubdate": "2023 Dec",
+      "first_author": "Makus D",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38188389/"
     },
     {
       "source": "PubMed",
-      "id": "42772250",
-      "title": "Interface is not the enemy: The impact of hover effect, notifications and banner on attention",
-      "journal": "Acta psychologica",
-      "pubdate": "2026 Oct",
-      "first_author": "Anufrieva AA",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/42772250/"
+      "id": "33131619",
+      "title": "Use of actigraphy and sleep diaries to assess sleep and academic performance in pharmacy students",
+      "journal": "Currents in pharmacy teaching & learning",
+      "pubdate": "2021 Jan",
+      "first_author": "Doroudgar S",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33131619/"
     }
   ]
-}
 }
