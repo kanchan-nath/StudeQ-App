@@ -1,37 +1,37 @@
 {
-  "seed": "feynman technique studying",
-  "keyword": "feynman technique for studying pdf",
-  "slug": "feynman-technique-for-studying-pdf",
-  "route": "/blog/feynman-technique-for-studying-pdf",
-  "category": "AI Study Workflows",
-  "opportunity_score": 77,
+  "seed": "how to remember math formulas for exams",
+  "keyword": "how to memorize formulas in mathematics pdf",
+  "slug": "how-to-memorize-formulas-in-mathematics-pdf",
+  "route": "/blog/how-to-memorize-formulas-in-mathematics-pdf",
+  "category": "Memory Science",
+  "opportunity_score": 84,
   "evidence": [
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W1987202454",
-      "title": "Nanomaterials and nanoparticles: Sources and toxicity",
-      "journal": "Biointerphases",
-      "pubdate": "2007",
-      "first_author": "Cristina Buzea",
-      "url": "https://doi.org/10.1116/1.2815690"
+      "id": "https://openalex.org/W4327810158",
+      "title": "GPT-4 Technical Report",
+      "journal": "arXiv",
+      "pubdate": "2023",
+      "first_author": "OpenAI",
+      "url": "https://doi.org/10.48550/arxiv.2303.08774"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W4251446432",
-      "title": "Field Experiments",
-      "journal": "Journal of Economic Literature",
-      "pubdate": "2004",
-      "first_author": "Glenn William Harrison",
-      "url": "https://doi.org/10.1257/0022051043004577"
+      "id": "https://openalex.org/W2914238034",
+      "title": "Implications for educational practice of the science of learning and development",
+      "journal": "Applied Developmental Science",
+      "pubdate": "2019",
+      "first_author": "Linda Darling-Hammond",
+      "url": "https://doi.org/10.1080/10888691.2018.1537791"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W3212169067",
-      "title": "The Variational Quantum Eigensolver: A review of methods and best practices",
-      "journal": "Physics Reports",
-      "pubdate": "2022",
-      "first_author": "Jules Tilly",
-      "url": "https://doi.org/10.1016/j.physrep.2022.08.003"
+      "id": "https://openalex.org/W2049428464",
+      "title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis.",
+      "journal": "Psychological Bulletin",
+      "pubdate": "2006",
+      "first_author": "Nicholas J. Cepeda",
+      "url": "https://doi.org/10.1037/0033-2909.132.3.354"
     }
   ]
 }
