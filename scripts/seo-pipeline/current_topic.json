@@ -1,28 +1,37 @@
 {
-  "seed": "how to make effective study flashcards",
-  "keyword": "how to make effective flashcards",
-  "slug": "how-to-make-effective-flashcards",
-  "route": "/blog/how-to-make-effective-flashcards",
-  "category": "AI Study Workflows",
-  "opportunity_score": 84,
+  "seed": "testing effect in learning and memory",
+  "keyword": "how does memory affect learning explain briefly",
+  "slug": "how-does-memory-affect-learning-explain-briefly",
+  "route": "/blog/how-does-memory-affect-learning-explain-briefly",
+  "category": "Memory Science",
+  "opportunity_score": 77,
   "evidence": [
     {
       "source": "PubMed",
-      "id": "38461899",
-      "title": "Active recall strategies associated with academic achievement in young adults: A systematic review",
-      "journal": "Journal of affective disorders",
-      "pubdate": "2024 Jun 1",
-      "first_author": "Xu J",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/38461899/"
+      "id": "26252019",
+      "title": "Components of Attention in Grapheme-Color Synesthesia: A Modeling Approach",
+      "journal": "PloS one",
+      "pubdate": "2015",
+      "first_author": "\u00c1sgeirsson \u00c1G",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26252019/"
     },
     {
-      "source": "PubMed",
-      "id": "38031724",
-      "title": "Digital flashcards and medical physiology performance: a dose-dependent effect",
-      "journal": "Advances in physiology education",
-      "pubdate": "2024 Mar 1",
-      "first_author": "Santos-Ferreira D",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/38031724/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2981731882",
+      "title": "Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI",
+      "journal": "Information Fusion",
+      "pubdate": "2019",
+      "first_author": "Alejandro Barredo Arrieta",
+      "url": "https://doi.org/10.1016/j.inffus.2019.12.012"
+    },
+    {
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2164558494",
+      "title": "Telling more than we can know: Verbal reports on mental processes.",
+      "journal": "Psychological Review",
+      "pubdate": "1977",
+      "first_author": "Richard E. Nisbett",
+      "url": "https://doi.org/10.1037/0033-295x.84.3.231"
     }
   ]
 }
