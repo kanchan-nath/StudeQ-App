@@ -1,43 +1,25 @@
-import nodemailer from "nodemailer"
 import path from "path"
+import defaultEmailService from "./emailService.js"
 
-const mailICSFile = async (outputPath) => {
-
+/**
+ * Sends a branded StudeQ timetable .ics export email to the target user.
+ * Replaces legacy hardcoded recipient with dynamic user email.
+ */
+const mailICSFile = async (outputPath, { to, name = "Scholar", userId = null } = {}) => {
     const fileName = path.basename(outputPath)
+    const recipient = (to || process.env.SMTP_USER || "").trim()
 
-    const transporter = nodemailer.createTransport({
-        host: "smtp.gmail.com",
-        port: 587,
-        secure: false,
-        auth: {
-            user: process.env.SMTP_USER,
-            pass: process.env.SMTP_APP_PASSWORD,
-        }
-    })
-
-    const mailOptions = {
-        from: process.env.SMTP_USER,
-        to: "nathkn9339@gmail.com",
-        subject: `Your Time Table event file`,
-        text: `Your time table ICS file attatched to this email`,
-        
-        attachments:[
+    return defaultEmailService.sendTemplateEmail({
+        to: recipient,
+        userId,
+        templateKey: "timetable_ics",
+        data: { name },
+        attachments: [
             {
-                filename:`${fileName}`,
-                path:`${outputPath}`
-            }
-        ]
-    }
-
-    return new Promise((resolve, reject) => {
-        transporter.sendMail(mailOptions, (error, info) => {
-            if (error) {
-                reject(error)
-            } else {
-                console.log(`Email sent: ${info.response}`)
-                resolve(info.response)
-            }
-        })
+                filename: fileName,
+                path: outputPath,
+            },
+        ],
     })
 }
 
