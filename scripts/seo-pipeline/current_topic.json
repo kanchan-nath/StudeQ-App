@@ -1,37 +1,37 @@
 {
-  "seed": "how to turn lecture notes into flashcards",
-  "keyword": "how to turn notes into flashcards quizlet",
-  "slug": "how-to-turn-notes-into-flashcards-quizlet",
-  "route": "/blog/how-to-turn-notes-into-flashcards-quizlet",
-  "category": "AI Study Workflows",
-  "opportunity_score": 98,
+  "seed": "sm2 algorithm spaced repetition",
+  "keyword": "how often should you do spaced repetition",
+  "slug": "how-often-should-you-do-spaced-repetition",
+  "route": "/blog/how-often-should-you-do-spaced-repetition",
+  "category": "Memory Science",
+  "opportunity_score": 84,
   "evidence": [
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2143158080",
-      "title": "New Technology and Digital Worlds: Analyzing Evidence of Equity in Access, Use, and Outcomes",
-      "journal": "Review of Research in Education",
-      "pubdate": "2010",
-      "first_author": "Mark Warschauer",
-      "url": "https://doi.org/10.3102/0091732x09349791"
+      "id": "https://openalex.org/W2036874300",
+      "title": "Discrimination Training Alters Object Representations in Human Extrastriate Cortex",
+      "journal": "Journal of Neuroscience",
+      "pubdate": "2006",
+      "first_author": "Hans Op de Beeck",
+      "url": "https://doi.org/10.1523/jneurosci.2481-06.2006"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2605897185",
-      "title": "The effectiveness of virtual and augmented reality in health sciences and medical anatomy",
-      "journal": "Anatomical Sciences Education",
-      "pubdate": "2017",
-      "first_author": "Christian Moro",
-      "url": "https://doi.org/10.1002/ase.1696"
+      "id": "https://openalex.org/W4413613082",
+      "title": "Multi\u2010Physically Programmable Tubular Origami Metamaterials: Exploitable Nexus of Geometry, Folding Mechanics and Stimuli\u2010Responsive Physics",
+      "journal": "Advanced Science",
+      "pubdate": "2025",
+      "first_author": "Aanchna Sharma",
+      "url": "https://doi.org/10.1002/advs.202505089"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W4366327625",
-      "title": "MedAlpaca -- An Open-Source Collection of Medical Conversational AI Models and Training Data",
-      "journal": "arXiv",
-      "pubdate": "2023",
-      "first_author": "Tianyu Han",
-      "url": "https://doi.org/10.48550/arxiv.2304.08247"
+      "id": "https://openalex.org/W2303038325",
+      "title": "Super-Memorizers Are Not Super-Recognizers",
+      "journal": "PLoS ONE",
+      "pubdate": "2016",
+      "first_author": "Meike Ramon",
+      "url": "https://doi.org/10.1371/journal.pone.0150972"
     }
   ]
 }
