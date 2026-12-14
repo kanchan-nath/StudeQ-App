@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { SITE_URL } from "@/lib/appUrl";
 import JsonLd from "@/components/JsonLd";
-import { buildGraph, organizationSchema, websiteSchema } from "@/lib/seo";
+import { buildGraph, organizationSchema } from "@/lib/seo";
 
 const besley = localFont({
   src: [
@@ -45,6 +45,9 @@ export const metadata = {
   description:
     "Turn PDFs, lecture notes, and images into structured summaries, adaptive quizzes, SM-2 spaced repetition flashcards, and source-cited AI answers.",
   applicationName: "StudeQ",
+  appleWebApp: {
+    title: "StudeQ",
+  },
   manifest: "/manifest.json",
   authors: [{ name: "Kanchan Nath", url: `${SITE_URL}/about/` }],
   creator: "Kanchan Nath",
@@ -111,7 +114,7 @@ export default function RootLayout({ children }) {
       className={`${besley.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body suppressHydrationWarning>
-        <JsonLd data={buildGraph([organizationSchema(), websiteSchema()])} />
+        <JsonLd data={buildGraph([organizationSchema()])} />
         {children}
         <GoogleAnalytics gaId="G-EPFWDB8HYE" />
       </body>
