@@ -1,34 +1,28 @@
 {
-  "seed": "cognitive load theory study tips",
-  "keyword": "cognitive load theory a handbook for teachers pdf",
-  "slug": "cognitive-load-theory-a-handbook-for-teachers-pdf",
-  "route": "/blog/cognitive-load-theory-a-handbook-for-teachers-pdf",
+  "seed": "how to make effective study flashcards",
+  "keyword": "how to make effective flashcards",
+  "slug": "how-to-make-effective-flashcards",
+  "route": "/blog/how-to-make-effective-flashcards",
   "category": "AI Study Workflows",
-  "opportunity_score": 88,
+  "opportunity_score": 84,
   "evidence": [
     {
-      "source": "DOI",
-      "title": "Cognitive Architecture and Instructional Design: 20 Years Later",
-      "journal": "Educational Psychology Review",
-      "pubdate": "2019",
-      "first_author": "John Sweller",
-      "url": "https://doi.org/10.1007/s10648-019-09465-5"
+      "source": "PubMed",
+      "id": "38461899",
+      "title": "Active recall strategies associated with academic achievement in young adults: A systematic review",
+      "journal": "Journal of affective disorders",
+      "pubdate": "2024 Jun 1",
+      "first_author": "Xu J",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38461899/"
     },
     {
       "source": "PubMed",
-      "title": "Cognitive load theory in health professional education: design principles and strategies",
-      "journal": "Medical Education",
-      "pubdate": "2010",
-      "first_author": "Jeroen J. G. van Merrienboer",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/20078759/"
-    },
-    {
-      "source": "DOI",
-      "title": "Why Minimal Guidance During Instruction Does Not Work",
-      "journal": "Educational Psychologist",
-      "pubdate": "2006",
-      "first_author": "Paul A. Kirschner",
-      "url": "https://doi.org/10.1207/s15326985ep4102_1"
+      "id": "38031724",
+      "title": "Digital flashcards and medical physiology performance: a dose-dependent effect",
+      "journal": "Advances in physiology education",
+      "pubdate": "2024 Mar 1",
+      "first_author": "Santos-Ferreira D",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38031724/"
     }
   ]
 }
