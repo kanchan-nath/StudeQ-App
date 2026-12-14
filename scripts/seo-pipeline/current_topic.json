@@ -1,37 +1,37 @@
 {
-  "seed": "feynman technique studying",
-  "keyword": "feynman technique for studying pdf",
-  "slug": "feynman-technique-for-studying-pdf",
-  "route": "/blog/feynman-technique-for-studying-pdf",
-  "category": "AI Study Workflows",
-  "opportunity_score": 77,
+  "seed": "cornell notes vs active recall",
+  "keyword": "why is cornell notes effective",
+  "slug": "why-is-cornell-notes-effective",
+  "route": "/blog/why-is-cornell-notes-effective",
+  "category": "Study Techniques",
+  "opportunity_score": 84,
   "evidence": [
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W1987202454",
-      "title": "Nanomaterials and nanoparticles: Sources and toxicity",
-      "journal": "Biointerphases",
-      "pubdate": "2007",
-      "first_author": "Cristina Buzea",
-      "url": "https://doi.org/10.1116/1.2815690"
+      "id": "https://openalex.org/W2192203593",
+      "title": "Taking the Human Out of the Loop: A Review of Bayesian Optimization",
+      "journal": "Proceedings of the IEEE",
+      "pubdate": "2015",
+      "first_author": "Bobak Shahriari",
+      "url": "https://doi.org/10.1109/jproc.2015.2494218"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W4251446432",
-      "title": "Field Experiments",
+      "id": "https://openalex.org/W2527609605",
+      "title": "Vascular Contributions to Cognitive Impairment and Dementia: A Statement for Healthcare Professionals From the American Heart Association/American Stroke Association",
+      "journal": "Stroke",
+      "pubdate": "2011",
+      "first_author": "Philip B. Gorelick",
+      "url": "https://doi.org/10.1161/str.0b013e3182299496"
+    },
+    {
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2109341202",
+      "title": "The Role of Boards of Directors in Corporate Governance: A Conceptual Framework and Survey",
       "journal": "Journal of Economic Literature",
-      "pubdate": "2004",
-      "first_author": "Glenn William Harrison",
-      "url": "https://doi.org/10.1257/0022051043004577"
-    },
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W3212169067",
-      "title": "The Variational Quantum Eigensolver: A review of methods and best practices",
-      "journal": "Physics Reports",
-      "pubdate": "2022",
-      "first_author": "Jules Tilly",
-      "url": "https://doi.org/10.1016/j.physrep.2022.08.003"
+      "pubdate": "2010",
+      "first_author": "Ren\u00e9e B. Adams",
+      "url": "https://doi.org/10.1257/jel.48.1.58"
     }
   ]
 }
