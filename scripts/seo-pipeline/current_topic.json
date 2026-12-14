@@ -1,28 +1,34 @@
 {
-  "seed": "metacognition study strategies college",
-  "keyword": "metacognitive strategies for successful learning",
-  "slug": "metacognitive-strategies-for-successful-learning",
-  "route": "/blog/metacognitive-strategies-for-successful-learning",
-  "category": "Study Techniques",
-  "opportunity_score": 70,
+  "seed": "cognitive load theory study tips",
+  "keyword": "cognitive load theory a handbook for teachers pdf",
+  "slug": "cognitive-load-theory-a-handbook-for-teachers-pdf",
+  "route": "/blog/cognitive-load-theory-a-handbook-for-teachers-pdf",
+  "category": "AI Study Workflows",
+  "opportunity_score": 88,
   "evidence": [
     {
-      "source": "PubMed",
-      "id": "26229067",
-      "title": "Metacognitive Reading and Study Strategies and Academic Achievement of University Students With and Without a History of Reading Difficulties",
-      "journal": "Journal of learning disabilities",
-      "pubdate": "2017 Jan",
-      "first_author": "Bergey BW",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/26229067/"
+      "source": "DOI",
+      "title": "Cognitive Architecture and Instructional Design: 20 Years Later",
+      "journal": "Educational Psychology Review",
+      "pubdate": "2019",
+      "first_author": "John Sweller",
+      "url": "https://doi.org/10.1007/s10648-019-09465-5"
     },
     {
       "source": "PubMed",
-      "id": "33444102",
-      "title": "A Cocurricular Program That Encourages Specific Study Skills and Habits Improves Academic Performance and Retention of First-Year Undergraduates in Introductory Biology",
-      "journal": "CBE life sciences education",
-      "pubdate": "2021 Mar",
-      "first_author": "Hawkins W",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/33444102/"
+      "title": "Cognitive load theory in health professional education: design principles and strategies",
+      "journal": "Medical Education",
+      "pubdate": "2010",
+      "first_author": "Jeroen J. G. van Merrienboer",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20078759/"
+    },
+    {
+      "source": "DOI",
+      "title": "Why Minimal Guidance During Instruction Does Not Work",
+      "journal": "Educational Psychologist",
+      "pubdate": "2006",
+      "first_author": "Paul A. Kirschner",
+      "url": "https://doi.org/10.1207/s15326985ep4102_1"
     }
   ]
 }
