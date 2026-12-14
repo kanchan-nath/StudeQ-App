@@ -21,6 +21,8 @@ import defaultCreditService from "../services/creditService.js"
 import defaultRedisAdapter from "../adapters/cache/redisAdapter.js"
 import defaultFirebaseAdapter from "../adapters/auth/firebaseAdmin.js"
 import defaultOtpMailer from "../adapters/mail/otpMailer.js"
+import defaultSessionService, { parseDeviceInfo } from "../services/sessionService.js"
+import defaultEmailService from "../services/emailService.js"
 import { createOtpAuthService } from "../services/otpAuthService.js"
 import { generateAccessToken, generateRefreshToken } from "../helpers/generateToken.js"
 import { grantDailyLoginXP } from "../services/xpService.js"
@@ -36,6 +38,17 @@ const getCookieOptions = () => {
     }
 }
 
+export const isAdminEmail = (email) => {
+    if (!email) return false
+    const norm = String(email).trim().toLowerCase()
+    const raw = process.env.ADMIN_EMAILS || process.env.SMTP_USER || ""
+    const list = raw
+        .split(",")
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean)
+    return list.includes(norm)
+}
+
 export const createAuthController = ({
     userRepo = userRepository,
     b5Repo = batch5Repository,
@@ -43,19 +56,42 @@ export const createAuthController = ({
     cache = defaultRedisAdapter,
     firebase = defaultFirebaseAdapter,
     mailer = defaultOtpMailer,
+    sessionSvc = defaultSessionService,
+    emailSvc = defaultEmailService,
     otpSvc = null,
     db = prisma,
 } = {}) => {
     const resolvedOtpSvc =
         otpSvc || createOtpAuthService({ cache, mailer, userRepo, b5Repo })
 
-    const issueSessionTokens = async (user) => {
-        const accessToken = generateAccessToken(user)
-        const refreshToken = generateRefreshToken(user)
+    const issueSessionTokens = async (user, { req = null, existingSessionId = null } = {}) => {
+        let session = null
+        let isNewDevice = false
+        let deviceInfo = null
+
+        if (!existingSessionId && sessionSvc?.createSession && req) {
+            try {
+                const created = await sessionSvc.createSession({ userId: user.id, req })
+                session = created.session
+                isNewDevice = created.isNewDevice
+                deviceInfo = created.deviceInfo
+            } catch (err) {
+                logger.error("Non-fatal UserSession creation failed:", err.message)
+            }
+        }
+
+        const sid = existingSessionId || session?.id || null
+        const accessToken = generateAccessToken(user, sid)
+        const refreshToken = generateRefreshToken(user, sid)
         const rounds = Number(process.env.REFRESH_TOKEN_SALT_ROUNDS || 8)
         const hashedRefreshToken = await bcrypt.hash(refreshToken, rounds)
         await userRepo.updateRefreshToken(user.id, hashedRefreshToken)
-        return { accessToken, refreshToken }
+
+        if (sid && sessionSvc?.updateSessionRefreshToken) {
+            await sessionSvc.updateSessionRefreshToken({ sessionId: sid, refreshToken }).catch(() => {})
+        }
+
+        return { accessToken, refreshToken, sessionId: sid, isNewDevice, deviceInfo }
     }
 
     const register = asyncHandler(async (req, res) => {
@@ -112,7 +148,21 @@ export const createAuthController = ({
             } catch (err) {
                 logger.error("Pending referral record failed:", err.message) // non-fatal
             }
+
+            // Notify referrer that their friend joined (non-fatal)
+            emailSvc?.sendTemplateEmail?.({
+                user: referrer,
+                templateKey: "referral_joined",
+                data: { friendName: created.name },
+            }).catch((err) => logger.error("Referral joined email failed:", err.message))
         }
+
+        // Send Welcome + Sign-up Offer email (non-fatal)
+        emailSvc?.sendTemplateEmail?.({
+            user: created,
+            templateKey: "welcome_offer",
+            data: { welcomeCredits: 50, referralCode: ownReferralCode },
+        }).catch((err) => logger.error("Welcome email failed:", err.message))
 
         return res
             .status(201)
@@ -128,11 +178,50 @@ export const createAuthController = ({
         const existedUser = await userRepo.findByEmail(data.email)
         const valid = existedUser?.password && (await bcrypt.compare(data.password, existedUser.password))
         if (!valid) {
+            if (existedUser && sessionSvc?.recordFailedLoginAttempt) {
+                const info = parseDeviceInfo(req)
+                const attempt = await sessionSvc.recordFailedLoginAttempt({
+                    email: data.email,
+                    ipAddress: info.ipAddress,
+                })
+                if (attempt.shouldAlertSuspicious) {
+                    emailSvc?.sendTemplateEmail?.({
+                        user: existedUser,
+                        templateKey: "suspicious_activity",
+                        data: {
+                            reason: `${attempt.count} failed sign-in attempts were made on your StudeQ account within 15 minutes.`,
+                            eventLabel: `${attempt.count} failed login attempts`,
+                            deviceName: info.deviceName,
+                            ipAddress: info.ipAddress,
+                            occurredAt: new Date(),
+                        },
+                    }).catch((err) => logger.error("Suspicious activity email failed:", err.message))
+                }
+            }
             throw new ApiError(401, "Invalid email or password")
         }
 
-        const { accessToken, refreshToken } = await issueSessionTokens(existedUser)
+        await sessionSvc?.clearFailedLoginAttempts?.({ email: data.email }).catch(() => {})
+
+        const { accessToken, refreshToken, sessionId, isNewDevice, deviceInfo } = await issueSessionTokens(
+            existedUser,
+            { req }
+        )
         await cache.del(`user-cache:${existedUser.id}`)
+
+        if (isNewDevice && deviceInfo) {
+            emailSvc?.sendTemplateEmail?.({
+                user: existedUser,
+                templateKey: "new_device_login",
+                data: {
+                    deviceName: deviceInfo.deviceName,
+                    browser: deviceInfo.browser,
+                    os: deviceInfo.os,
+                    ipAddress: deviceInfo.ipAddress,
+                    loginAt: new Date(),
+                },
+            }).catch((err) => logger.error("New device login email failed:", err.message))
+        }
 
         try {
             await grantDailyLoginXP(existedUser.id)
@@ -147,7 +236,13 @@ export const createAuthController = ({
             .status(200)
             .cookie("accessToken", accessToken, cookies)
             .cookie("refreshToken", refreshToken, cookies)
-            .json(new ApiResponse(200, { user: safeUser, accessToken }, "Login successful"))
+            .json(
+                new ApiResponse(
+                    200,
+                    { user: { ...safeUser, isAdmin: isAdminEmail(safeUser?.email) }, accessToken, sessionId },
+                    "Login successful"
+                )
+            )
     })
 
     const refreshSession = asyncHandler(async (req, res) => {
@@ -163,12 +258,21 @@ export const createAuthController = ({
             throw new ApiError(401, "Invalid or expired refresh token")
         }
 
+        if (decoded.sid && sessionSvc?.isSessionRevoked) {
+            const revoked = await sessionSvc.isSessionRevoked(decoded.sid)
+            if (revoked) {
+                throw new ApiError(401, "Session has been signed out. Please log in again.")
+            }
+        }
+
         const fullUser = await userRepo.findSafeById(decoded.userId)
         if (!fullUser) {
             throw new ApiError(401, "User session invalidated")
         }
 
-        const { accessToken, refreshToken } = await issueSessionTokens(fullUser)
+        const { accessToken, refreshToken } = await issueSessionTokens(fullUser, {
+            existingSessionId: decoded.sid || null,
+        })
         await cache.del(`user-cache:${fullUser.id}`)
         const cookies = getCookieOptions()
 
@@ -176,10 +280,19 @@ export const createAuthController = ({
             .status(200)
             .cookie("accessToken", accessToken, cookies)
             .cookie("refreshToken", refreshToken, cookies)
-            .json(new ApiResponse(200, { user: fullUser, accessToken }, "Session refreshed"))
+            .json(
+                new ApiResponse(
+                    200,
+                    { user: { ...fullUser, isAdmin: isAdminEmail(fullUser.email) }, accessToken },
+                    "Session refreshed"
+                )
+            )
     })
 
     const logout = asyncHandler(async (req, res) => {
+        if (req.sessionId && sessionSvc?.revokeSession) {
+            await sessionSvc.revokeSession({ userId: req.user.id, sessionId: req.sessionId }).catch(() => {})
+        }
         await userRepo.updateRefreshToken(req.user.id, null)
         await cache.del(`user-cache:${req.user.id}`)
         const cookies = getCookieOptions()
@@ -191,11 +304,78 @@ export const createAuthController = ({
             .json(new ApiResponse(200, {}, "Logged out successfully"))
     })
 
+    const listSessions = asyncHandler(async (req, res) => {
+        const sessions = await sessionSvc.listActiveSessions({
+            userId: req.user.id,
+            currentSessionId: req.sessionId || null,
+        })
+        return res
+            .status(200)
+            .json(new ApiResponse(200, { sessions, totalActive: sessions.length }, "Active devices loaded"))
+    })
+
+    const revokeDeviceSession = asyncHandler(async (req, res) => {
+        const { sessionId } = req.params
+        if (!sessionId) {
+            throw new ApiError(400, "Session ID is required")
+        }
+        const revoked = await sessionSvc.revokeSession({
+            userId: req.user.id,
+            sessionId,
+        })
+        if (!revoked) {
+            throw new ApiError(404, "Active session not found")
+        }
+        return res
+            .status(200)
+            .json(new ApiResponse(200, { sessionId: revoked.id, revokedAt: revoked.revokedAt }, "Device signed out"))
+    })
+
+    const revokeAllDeviceSessions = asyncHandler(async (req, res) => {
+        const includeCurrent = Boolean(req.body?.includeCurrent)
+        const result = await sessionSvc.revokeAllSessions({
+            userId: req.user.id,
+            exceptSessionId: includeCurrent ? null : req.sessionId || null,
+        })
+
+        const info = parseDeviceInfo(req)
+        emailSvc?.sendTemplateEmail?.({
+            user: req.user,
+            templateKey: "all_devices_logged_out",
+            data: {
+                revokedCount: result.revokedCount,
+                revokedAt: new Date(),
+                deviceName: info.deviceName,
+            },
+        }).catch((err) => logger.error("All devices logged out email failed:", err.message))
+
+        const cookies = getCookieOptions()
+        if (includeCurrent) {
+            res.clearCookie("accessToken", cookies).clearCookie("refreshToken", cookies)
+        }
+
+        return res
+            .status(200)
+            .json(
+                new ApiResponse(
+                    200,
+                    { revokedCount: result.revokedCount, signedOutCurrent: includeCurrent },
+                    includeCurrent ? "Signed out of all devices" : "Signed out of all other devices"
+                )
+            )
+    })
+
     const getMe = asyncHandler(async (req, res) => {
         const credits = await creditSvc.getCreditBalance(req.user)
         return res
             .status(200)
-            .json(new ApiResponse(200, { ...req.user, credits }, "User verified"))
+            .json(
+                new ApiResponse(
+                    200,
+                    { ...req.user, isAdmin: isAdminEmail(req.user?.email), credits },
+                    "User verified"
+                )
+            )
     })
 
     const updateProfile = asyncHandler(async (req, res) => {
@@ -219,6 +399,8 @@ export const createAuthController = ({
             "notifyEmailDigest",
             "notifyReferral",
             "notifyCreditExpiry",
+            "notifyMarketing",
+            "notifyProductUpdates",
         ]
         for (const key of allowed) {
             if (data[key] !== undefined) {
@@ -261,6 +443,17 @@ export const createAuthController = ({
         const hashedPassword = await bcrypt.hash(data.newPassword, saltRounds)
         await b5Repo.updatePasswordHash({ email: fullUser.email, hashedPassword })
         await cache.del(`user-cache:${req.user.id}`)
+
+        const info = parseDeviceInfo(req)
+        emailSvc?.sendTemplateEmail?.({
+            user: fullUser,
+            templateKey: "password_changed",
+            data: {
+                changedAt: new Date(),
+                deviceName: info.deviceName,
+                ipAddress: info.ipAddress,
+            },
+        }).catch((err) => logger.error("Password changed email failed:", err.message))
 
         return res.status(200).json(new ApiResponse(200, {}, "Password updated successfully"))
     })
@@ -308,8 +501,10 @@ export const createAuthController = ({
             firebaseUid: fb.uid,
             email: fb.email,
         })
+        let isNewUser = false
 
         if (!account) {
+            isNewUser = true
             const ownReferralCode = `STQ-${crypto.randomBytes(3).toString("hex").toUpperCase()}`
             let referrer = null
             const cleanRefCode = data.referralCode ? data.referralCode.trim().toUpperCase() : null
@@ -348,7 +543,19 @@ export const createAuthController = ({
                 } catch (err) {
                     logger.error("Firebase pending referral failed:", err.message)
                 }
+
+                emailSvc?.sendTemplateEmail?.({
+                    user: referrer,
+                    templateKey: "referral_joined",
+                    data: { friendName: account.name },
+                }).catch((err) => logger.error("Referral joined email failed:", err.message))
             }
+
+            emailSvc?.sendTemplateEmail?.({
+                user: account,
+                templateKey: "welcome_offer",
+                data: { welcomeCredits: 50, referralCode: ownReferralCode },
+            }).catch((err) => logger.error("Firebase welcome email failed:", err.message))
         } else if (!account.firebaseUid) {
             account = await b5Repo.linkFirebaseAccount({
                 userId: account.id,
@@ -357,8 +564,26 @@ export const createAuthController = ({
             })
         }
 
-        const { accessToken, refreshToken } = await issueSessionTokens(account)
+        const { accessToken, refreshToken, sessionId, isNewDevice, deviceInfo } = await issueSessionTokens(
+            account,
+            { req }
+        )
         await cache.del(`user-cache:${account.id}`)
+
+        if (!isNewUser && isNewDevice && deviceInfo) {
+            emailSvc?.sendTemplateEmail?.({
+                user: account,
+                templateKey: "new_device_login",
+                data: {
+                    deviceName: deviceInfo.deviceName,
+                    browser: deviceInfo.browser,
+                    os: deviceInfo.os,
+                    ipAddress: deviceInfo.ipAddress,
+                    loginAt: new Date(),
+                },
+            }).catch((err) => logger.error("Firebase new device login email failed:", err.message))
+        }
+
         try {
             await grantDailyLoginXP(account.id)
         } catch (err) {
@@ -370,7 +595,18 @@ export const createAuthController = ({
             .status(200)
             .cookie("accessToken", accessToken, cookies)
             .cookie("refreshToken", refreshToken, cookies)
-            .json(new ApiResponse(200, { user: account, provider: fb.provider, accessToken }, "Firebase OAuth verified"))
+            .json(
+                new ApiResponse(
+                    200,
+                    {
+                        user: { ...account, isAdmin: isAdminEmail(account.email) },
+                        provider: fb.provider,
+                        accessToken,
+                        sessionId,
+                    },
+                    "Firebase OAuth verified"
+                )
+            )
     })
 
     const requestOtp = asyncHandler(async (req, res) => {
@@ -407,6 +643,19 @@ export const createAuthController = ({
             throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
         }
         const out = await resolvedOtpSvc.resetPasswordWithOtp(data)
+        const targetUser = await userRepo.findByEmail(data.email).catch(() => null)
+        if (targetUser) {
+            const info = parseDeviceInfo(req)
+            emailSvc?.sendTemplateEmail?.({
+                user: targetUser,
+                templateKey: "password_changed",
+                data: {
+                    changedAt: new Date(),
+                    deviceName: info.deviceName,
+                    ipAddress: info.ipAddress,
+                },
+            }).catch((err) => logger.error("Reset password confirmation email failed:", err.message))
+        }
         return res.status(200).json(new ApiResponse(200, out, "Password updated successfully"))
     })
 
@@ -419,6 +668,9 @@ export const createAuthController = ({
         resetPassword,
         refreshSession,
         logout,
+        listSessions,
+        revokeDeviceSession,
+        revokeAllDeviceSessions,
         getMe,
         updateProfile,
         changePassword,
@@ -436,6 +688,9 @@ export const {
     resetPassword,
     refreshSession,
     logout,
+    listSessions,
+    revokeDeviceSession,
+    revokeAllDeviceSessions,
     getMe,
     updateProfile,
     changePassword,
