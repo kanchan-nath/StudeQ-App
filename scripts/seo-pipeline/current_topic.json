@@ -1,37 +1,37 @@
 {
-  "seed": "ai quiz generator from pdf",
-  "keyword": "ai making quiz from pdf",
-  "slug": "ai-making-quiz-from-pdf",
-  "route": "/blog/ai-making-quiz-from-pdf",
+  "seed": "how to turn lecture notes into flashcards",
+  "keyword": "how to turn notes into flashcards quizlet",
+  "slug": "how-to-turn-notes-into-flashcards-quizlet",
+  "route": "/blog/how-to-turn-notes-into-flashcards-quizlet",
   "category": "AI Study Workflows",
-  "opportunity_score": 84,
+  "opportunity_score": 98,
   "evidence": [
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2171811563",
-      "title": "SPIRIT 2013 explanation and elaboration: guidance for protocols of clinical trials",
-      "journal": "BMJ",
-      "pubdate": "2013",
-      "first_author": "A.-W. Chan",
-      "url": "https://doi.org/10.1136/bmj.e7586"
+      "id": "https://openalex.org/W2143158080",
+      "title": "New Technology and Digital Worlds: Analyzing Evidence of Equity in Access, Use, and Outcomes",
+      "journal": "Review of Research in Education",
+      "pubdate": "2010",
+      "first_author": "Mark Warschauer",
+      "url": "https://doi.org/10.3102/0091732x09349791"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W4392353733",
-      "title": "A survey on large language model (LLM) security and privacy: The Good, The Bad, and The Ugly",
-      "journal": "High-Confidence Computing",
-      "pubdate": "2024",
-      "first_author": "Yifan Yao",
-      "url": "https://doi.org/10.1016/j.hcc.2024.100211"
+      "id": "https://openalex.org/W2605897185",
+      "title": "The effectiveness of virtual and augmented reality in health sciences and medical anatomy",
+      "journal": "Anatomical Sciences Education",
+      "pubdate": "2017",
+      "first_author": "Christian Moro",
+      "url": "https://doi.org/10.1002/ase.1696"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W3003825427",
-      "title": "The effect of using Kahoot! for learning \u2013 A literature review",
-      "journal": "Computers & Education",
-      "pubdate": "2020",
-      "first_author": "Alf Inge Wang",
-      "url": "https://doi.org/10.1016/j.compedu.2020.103818"
+      "id": "https://openalex.org/W4366327625",
+      "title": "MedAlpaca -- An Open-Source Collection of Medical Conversational AI Models and Training Data",
+      "journal": "arXiv",
+      "pubdate": "2023",
+      "first_author": "Tianyu Han",
+      "url": "https://doi.org/10.48550/arxiv.2304.08247"
     }
   ]
 }
