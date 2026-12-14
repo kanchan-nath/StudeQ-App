@@ -1,5 +1,114 @@
 export const ARTICLES = [
   {
+    "slug": "elaborative-interrogation-revision-technique",
+    "route": "/blog/elaborative-interrogation-revision-technique",
+    "kind": "blog",
+    "category": "Study Techniques",
+    "readingTime": "7 min read",
+    "publishedAt": "2026-12-01",
+    "updatedAt": "2026-12-01",
+    "author": "Kanchan Nath",
+    "featured": false,
+    "title": "Elaborative Interrogation Revision Technique: Study Guide",
+    "description": "Learn how to use the elaborative interrogation revision technique to connect new facts to what you know, spot weak spots fast, and retain dense exam material.",
+    "h1": "How to Use the Elaborative Interrogation Revision Technique to Actually Remember Dense Material",
+    "takeaway": "Elaborative interrogation turns passive reading into active reasoning by forcing you to explain why a stated fact is true. Pair it with practice testing and spaced repetition after you have basic background knowledge so you build real understanding instead of memorizing isolated lines.",
+    "sections": [
+      {
+        "id": "what-is-elaborative-interrogation",
+        "heading": "What Is the Elaborative Interrogation Revision Technique?",
+        "paragraphs": [
+          "Most students revise dense chapters by highlighting key sentences, copying definitions into a clean notebook, and rereading the same pages until the text looks familiar. Familiarity feels productive, yet it collapses the moment an exam asks you to apply a concept in a new context. The elaborative interrogation revision technique fixes this by interrupting passive reading with one simple demand: stop at an important fact and generate your own explanation for why that fact is true.",
+          "Instead of accepting a textbook line like 'arteries have thicker muscular walls than veins' and moving on, you pause and ask why that design makes biological sense. You force your brain to pull up what you already know about blood pressure, the pumping force of the left ventricle, and vessel elasticity. That short burst of reasoning connects the new sentence to an existing web of knowledge rather than leaving it floating as an isolated trivia point.",
+          "In their landmark review of ten popular learning strategies, [Dunlosky et al., 2013](https://pubmed.ncbi.nlm.nih.gov/26173288/) defined elaborative interrogation as generating an explanation for why an explicitly stated fact or concept is true, and awarded it a moderate utility rating. While it requires almost no extra setup time compared to rereading or highlighting, it consistently produces stronger factual recall because it forces active processing instead of surface scanning."
+        ]
+      },
+      {
+        "id": "cognitive-science-behind-why-questions",
+        "heading": "Why Asking 'Why' Works: The Cognitive Science",
+        "paragraphs": [
+          "Cognitive psychologists point to two main mechanisms behind elaborative interrogation: schema integration and discriminative processing. When you try to justify why a claim makes sense, you activate prior mental models (schemas) stored in long-term memory and attach the new fact to them. At the same time, explaining why something is true for concept A and not concept B sharpens the boundary between similar ideas, which cuts down on exam mix-ups.",
+          "Research shows that prior knowledge plays a major role in how big a boost you get. In a classic experiment, [Woloshyn et al., 1992](https://doi.org/10.1037/0022-0663.84.1.115) presented Canadian and German adults with facts about Canadian provinces and German states and prompted them to answer why each fact made sense. Learners gained more from elaborative interrogation in the region they already knew well, confirming that the technique works by anchoring new details to existing background knowledge.",
+          "The benefits also extend beyond isolated fact lists into longer expository passages. [Ozgungor & Guthrie, 2004](https://doi.org/10.1037/0022-0663.96.3.437) tested elaborative interrogation with college students reading a scientific passage on phantom pain and measured recall, inference, and overall coherence. Students who answered 'why' questions outperformed controls across all three measures. The researchers noted that elaborative interrogation acts as a comprehension monitoring tool: the moment you cannot explain why a sentence is true, you immediately detect a gap in your understanding.",
+          "Classroom studies on dense science reading back this up. [Smith et al., 2010](https://doi.org/10.1002/tea.20378) found that elaborative interrogation prompts push students beyond copying word-for-word textbook segments, triggering deeper cognitive processing that improves comprehension of complex scientific explanations."
+        ]
+      },
+      {
+        "id": "step-by-step-revision-workflow",
+        "heading": "A 5-Step Elaborative Interrogation Workflow for Dense Chapters",
+        "paragraphs": [
+          "You do not need a complicated template to run this during a normal 35-minute study block. What matters is keeping the loop tight so you spend your energy reasoning through core mechanisms rather than writing an essay on every paragraph. Here is the exact workflow I use when revising heavy computer science or exam textbooks.",
+          "Before you start interrogating a brand-new chapter, build a fast structural map of the headings and core terms. If you upload your lecture slides or PDFs into [AI Smart Notes](/features/note/), you can extract a clean baseline outline in seconds so you are never starting from zero prior knowledge. Once you have the skeleton in front of you, run these five steps on each section:"
+        ],
+        "items": [
+          "Select 3 to 5 load-bearing facts per section: Skip filler transitions and focus on rules, trade-offs, formulas, or cause-and-effect claims that actually show up on exams.",
+          "Rewrite each fact as a targeted 'why' or 'how' prompt: Ask why this mechanism works this way, why it beats the alternative, or why it holds under a specific condition.",
+          "Answer from memory in 2 to 3 plain sentences: Close the page or look away while you speak or type your explanation. If you stall out, write down your best logical guess rather than skipping immediately.",
+          "Verify your reasoning against the source text: Never let a plausible-sounding guess sit unchecked. Check your textbook directly or query your uploaded readings inside a [Cited RAG Notebook](/features/notebook/) so every correction is tied to an exact page citation.",
+          "Tag the gap and move on: If your explanation was wrong or incomplete, mark that prompt with a star so it becomes your top priority in your next review session."
+        ]
+      },
+      {
+        "id": "concrete-examples-by-subject",
+        "heading": "Real Examples Across Science, CS, and Humanities",
+        "paragraphs": [
+          "The quality of your revision depends heavily on the specificity of your question. A lazy prompt like 'Why is this true?' often leads to vague, one-word answers. A sharp prompt forces you to compare mechanisms, trace causes, or connect two parts of the syllabus. Look at how you can turn dry statements into productive elaborative interrogation prompts across four different subjects:"
+        ],
+        "items": [
+          "Biology (Cardiovascular Physiology): Instead of memorizing 'Arteries have thicker smooth muscle layers than veins,' ask 'Why do arteries need thicker elastic and muscular walls compared to veins, and what would fail if veins had the same pressure?' Explaining how arteries absorb high-pressure surges from ventricular contraction while veins rely on valves and skeletal muscle contraction locks both structures together.",
+          "Computer Science (Databases): Instead of memorizing 'B-trees are used for disk-based database indexes instead of binary search trees,' ask 'Why does a high branching factor in a B-tree reduce disk I/O compared to a tall binary search tree?' Tracing the cost of each disk seek connects data structure theory directly to hardware latency.",
+          "Economics (Monetary Policy): Instead of memorizing 'Higher interest rates tend to slow inflation,' ask 'Why does raising the central bank policy rate reduce aggregate demand across households and firms?' Walking through borrowing costs, mortgage rates, and delayed capital investment turns a headline rule into a causal chain.",
+          "History (Industrialization): Instead of memorizing 'Early textile mills in Britain clustered near fast-flowing rivers,' ask 'Why was proximity to moving water essential before steam engines became widespread, and how did coal geography later shift factory locations?' Linking energy constraints to geography makes dates and locations far easier to recall."
+        ]
+      },
+      {
+        "id": "limits-and-common-mistakes",
+        "heading": "Where Elaborative Interrogation Breaks Down (and How to Fix It)",
+        "paragraphs": [
+          "No study method works everywhere, and being honest about the boundaries of elaborative interrogation will save you hours of frustration. Cognitive science research highlights four specific failure modes that trip students up when they first adopt this technique.",
+          "The biggest trap is trying to interrogate material when you have almost zero background knowledge. As [Woloshyn et al., 1992](https://doi.org/10.1037/0022-0663.84.1.115) demonstrated, learners with weak domain knowledge struggle to generate accurate explanations because they have no mental hooks to connect the fact to. When you hit a completely unfamiliar topic, spend ten minutes reading worked examples and basic definitions first, then switch to 'why' questioning on your second pass."
+        ],
+        "items": [
+          "Cementing wrong explanations: If you invent a clever reason that turns out to be factually wrong and never check it, you can reinforce a misconception. Always verify your answer against authoritative notes or a textbook immediately after explaining.",
+          "Interrogating every single line: Asking 'why' forty times in one chapter causes severe cognitive fatigue and slows reading to a crawl. Cap yourself at 3 to 5 core claims per subheading.",
+          "Using it for arbitrary rote facts: Some exam items genuinely have no logical 'why' behind them, such as arbitrary legal section numbers, irregular vocabulary spellings, or random historical dates. Use spaced flashcards or mnemonics for those instead.",
+          "Confusing explanation with long-term retention: Understanding why a concept makes sense on Tuesday does not guarantee you will recall it three weeks later on exam day. You still need retrieval practice over time."
+        ]
+      },
+      {
+        "id": "pairing-with-active-recall-and-spacing",
+        "heading": "Combining Elaborative Interrogation With Practice Testing and Spacing",
+        "paragraphs": [
+          "In the [Dunlosky et al., 2013](https://pubmed.ncbi.nlm.nih.gov/26173288/) evaluation, only two techniques earned a high utility rating across almost all learners and subjects: practice testing and distributed practice (spacing). Elaborative interrogation sits one tier below at moderate utility, which makes it the ideal front-end partner for those two heavy hitters.",
+          "Think of elaborative interrogation as your encoding and comprehension engine. During your first serious pass through a chapter, use 'why' questions to break down cause-and-effect relationships, spot hidden confusion, and compress long textbook explanations into crisp mental models. You are making sure the memory trace is rich and well-connected before you ever try to memorize it.",
+          "Once your explanations are verified, hand the material over to active recall and spaced scheduling. Turn your starred 'why' questions into timed practice questions with [Smart Quiz Maker](/features/quiz/) to test whether you can reconstruct the logic under exam pressure. Then move the trickiest causal links into [SM-2 Flashcards](/features/flashcard/) so the algorithm resurfaces each prompt right before you are about to forget it. If you want to see how all of these evidence-based habits fit into a single weekly schedule, read our complete [AI for Study Guide](/ai-for-study/)."
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "How is elaborative interrogation different from self-explanation?",
+        "a": "Elaborative interrogation focuses specifically on answering 'why' an explicitly stated fact or concept is true. Self-explanation is broader: it includes explaining how new information connects to prior knowledge and walking through your reasoning step by step while solving a problem."
+      },
+      {
+        "q": "Does elaborative interrogation work if I know nothing about a topic yet?",
+        "a": "It works much less effectively when you have zero background knowledge, because you end up guessing blindly. Skim the chapter summary, core definitions, and one or two worked examples first so you have basic hooks, then apply elaborative interrogation on your next pass."
+      },
+      {
+        "q": "How many 'why' questions should I ask per textbook chapter?",
+        "a": "Aim for 3 to 5 high-value questions per major section, or roughly 15 to 20 per dense chapter. Focusing on core mechanisms, comparisons, and cause-and-effect rules gives you the cognitive benefit without causing burnout."
+      },
+      {
+        "q": "Should I write my elaborative interrogation answers down or say them out loud?",
+        "a": "Both work well as long as you produce a complete explanation rather than a vague mental nod. Speaking out loud is faster during a first read, while jotting down 2-sentence answers makes it easier to verify your reasoning against the textbook and convert weak spots into flashcards."
+      },
+      {
+        "q": "Can I use elaborative interrogation for math and coding subjects?",
+        "a": "Yes, especially for conceptual rules, theorem conditions, and design trade-offs. Ask why a theorem requires a specific assumption, why one algorithm has better time complexity than another, or why a certain edge case breaks a naive solution, then follow up with hands-on practice problems."
+      }
+    ]
+  },
+  {
     "slug": "active-recall-and-spaced-repetition-study-method-pdf",
     "route": "/blog/active-recall-and-spaced-repetition-study-method-pdf",
     "kind": "blog",
