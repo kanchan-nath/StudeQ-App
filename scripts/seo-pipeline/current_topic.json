@@ -1,37 +1,37 @@
 {
-  "seed": "testing effect in learning and memory",
-  "keyword": "how does memory affect learning explain briefly",
-  "slug": "how-does-memory-affect-learning-explain-briefly",
-  "route": "/blog/how-does-memory-affect-learning-explain-briefly",
-  "category": "Memory Science",
+  "seed": "cognitive load theory studying",
+  "keyword": "cognitive load theory a handbook for teachers pdf",
+  "slug": "cognitive-load-theory-a-handbook-for-teachers-pdf",
+  "route": "/blog/cognitive-load-theory-a-handbook-for-teachers-pdf",
+  "category": "AI Study Workflows",
   "opportunity_score": 77,
   "evidence": [
     {
-      "source": "PubMed",
-      "id": "26252019",
-      "title": "Components of Attention in Grapheme-Color Synesthesia: A Modeling Approach",
-      "journal": "PloS one",
-      "pubdate": "2015",
-      "first_author": "\u00c1sgeirsson \u00c1G",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/26252019/"
-    },
-    {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2981731882",
-      "title": "Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI",
-      "journal": "Information Fusion",
+      "id": "https://openalex.org/W2981863007",
+      "title": "Systematic review of research on artificial intelligence applications in higher education \u2013 where are the educators?",
+      "journal": "International Journal of Educational Technology in Higher Education",
       "pubdate": "2019",
-      "first_author": "Alejandro Barredo Arrieta",
-      "url": "https://doi.org/10.1016/j.inffus.2019.12.012"
+      "first_author": "Olaf Zawacki\u2010Richter",
+      "url": "https://doi.org/10.1186/s41239-019-0171-0"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2164558494",
-      "title": "Telling more than we can know: Verbal reports on mental processes.",
-      "journal": "Psychological Review",
-      "pubdate": "1977",
-      "first_author": "Richard E. Nisbett",
-      "url": "https://doi.org/10.1037/0033-295x.84.3.231"
+      "id": "https://openalex.org/W2422895071",
+      "title": "Understanding Customer Experience Throughout the Customer Journey",
+      "journal": "Journal of Marketing",
+      "pubdate": "2016",
+      "first_author": "Katherine N. Lemon",
+      "url": "https://doi.org/10.1509/jm.15.0420"
+    },
+    {
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W1976637107",
+      "title": "Why Minimal Guidance During Instruction Does Not Work: An Analysis of the Failure of Constructivist, Discovery, Problem-Based, Experiential, and Inquiry-Based Teaching",
+      "journal": "Educational Psychologist",
+      "pubdate": "2006",
+      "first_author": "Paul A. Kirschner",
+      "url": "https://doi.org/10.1207/s15326985ep4102_1"
     }
   ]
 }
