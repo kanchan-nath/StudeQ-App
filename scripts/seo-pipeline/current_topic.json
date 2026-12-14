@@ -1,29 +1,37 @@
 {
-  "seed": "how to memorize formulas faster",
-  "keyword": "how to memorize faster and more efficiently",
-  "slug": "how-to-memorize-faster-and-more-efficiently",
-  "route": "/blog/how-to-memorize-faster-and-more-efficiently",
+  "seed": "sm2 algorithm spaced repetition",
+  "keyword": "how often should you do spaced repetition",
+  "slug": "how-often-should-you-do-spaced-repetition",
+  "route": "/blog/how-often-should-you-do-spaced-repetition",
   "category": "Memory Science",
   "opportunity_score": 84,
   "evidence": [
     {
-      "source": "PubMed",
-      "id": "30462721",
-      "title": "Do musicians learn a fine sequential hand motor skill differently than non-musicians?",
-      "journal": "PloS one",
-      "pubdate": "2018",
-      "first_author": "Sobierajewicz J",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/30462721/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2036874300",
+      "title": "Discrimination Training Alters Object Representations in Human Extrastriate Cortex",
+      "journal": "Journal of Neuroscience",
+      "pubdate": "2006",
+      "first_author": "Hans Op de Beeck",
+      "url": "https://doi.org/10.1523/jneurosci.2481-06.2006"
     },
     {
-      "source": "PubMed",
-      "id": "42772250",
-      "title": "Interface is not the enemy: The impact of hover effect, notifications and banner on attention",
-      "journal": "Acta psychologica",
-      "pubdate": "2026 Oct",
-      "first_author": "Anufrieva AA",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/42772250/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W4413613082",
+      "title": "Multi\u2010Physically Programmable Tubular Origami Metamaterials: Exploitable Nexus of Geometry, Folding Mechanics and Stimuli\u2010Responsive Physics",
+      "journal": "Advanced Science",
+      "pubdate": "2025",
+      "first_author": "Aanchna Sharma",
+      "url": "https://doi.org/10.1002/advs.202505089"
+    },
+    {
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2303038325",
+      "title": "Super-Memorizers Are Not Super-Recognizers",
+      "journal": "PLoS ONE",
+      "pubdate": "2016",
+      "first_author": "Meike Ramon",
+      "url": "https://doi.org/10.1371/journal.pone.0150972"
     }
   ]
-}
 }
