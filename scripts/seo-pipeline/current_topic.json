@@ -1,37 +1,28 @@
 {
-  "seed": "cornell notes vs active recall",
-  "keyword": "why is cornell notes effective",
-  "slug": "why-is-cornell-notes-effective",
-  "route": "/blog/why-is-cornell-notes-effective",
-  "category": "Study Techniques",
+  "seed": "how to make effective study flashcards",
+  "keyword": "how to make effective flashcards",
+  "slug": "how-to-make-effective-flashcards",
+  "route": "/blog/how-to-make-effective-flashcards",
+  "category": "AI Study Workflows",
   "opportunity_score": 84,
   "evidence": [
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2192203593",
-      "title": "Taking the Human Out of the Loop: A Review of Bayesian Optimization",
-      "journal": "Proceedings of the IEEE",
-      "pubdate": "2015",
-      "first_author": "Bobak Shahriari",
-      "url": "https://doi.org/10.1109/jproc.2015.2494218"
+      "source": "PubMed",
+      "id": "38461899",
+      "title": "Active recall strategies associated with academic achievement in young adults: A systematic review",
+      "journal": "Journal of affective disorders",
+      "pubdate": "2024 Jun 1",
+      "first_author": "Xu J",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38461899/"
     },
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2527609605",
-      "title": "Vascular Contributions to Cognitive Impairment and Dementia: A Statement for Healthcare Professionals From the American Heart Association/American Stroke Association",
-      "journal": "Stroke",
-      "pubdate": "2011",
-      "first_author": "Philip B. Gorelick",
-      "url": "https://doi.org/10.1161/str.0b013e3182299496"
-    },
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2109341202",
-      "title": "The Role of Boards of Directors in Corporate Governance: A Conceptual Framework and Survey",
-      "journal": "Journal of Economic Literature",
-      "pubdate": "2010",
-      "first_author": "Ren\u00e9e B. Adams",
-      "url": "https://doi.org/10.1257/jel.48.1.58"
+      "source": "PubMed",
+      "id": "38031724",
+      "title": "Digital flashcards and medical physiology performance: a dose-dependent effect",
+      "journal": "Advances in physiology education",
+      "pubdate": "2024 Mar 1",
+      "first_author": "Santos-Ferreira D",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38031724/"
     }
   ]
 }
