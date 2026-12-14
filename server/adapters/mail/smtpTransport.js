@@ -12,7 +12,7 @@ export const createSmtpTransport = ({ transportFactory = nodemailer.createTransp
 
     const getConfig = () => {
         const user = (process.env.SMTP_USER || "").trim()
-        const pass = (process.env.SMTP_APP_PASSWORD || process.env.SMTP_PASS || "").trim()
+        const pass = (process.env.SMTP_APP_PASSWORD || process.env.SMTP_PASS || "").replace(/\s+/g, "")
         const host = (process.env.SMTP_HOST || (user ? "smtp.gmail.com" : "")).trim()
         const port = Number(process.env.SMTP_PORT || 587)
         const secure = process.env.SMTP_SECURE
