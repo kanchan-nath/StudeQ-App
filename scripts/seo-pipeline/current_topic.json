@@ -1,28 +1,37 @@
 {
-  "seed": "how to summarize research papers with ai",
-  "keyword": "how to summarize a research paper",
-  "slug": "how-to-summarize-a-research-paper",
-  "route": "/blog/how-to-summarize-a-research-paper",
-  "category": "Study Techniques",
+  "seed": "concept mapping study method",
+  "keyword": "concept mapping in social studies pdf",
+  "slug": "concept-mapping-in-social-studies-pdf",
+  "route": "/blog/concept-mapping-in-social-studies-pdf",
+  "category": "AI Study Workflows",
   "opportunity_score": 77,
   "evidence": [
     {
-      "source": "PubMed",
-      "id": "37063364",
-      "title": "ADHD in children and adolescents: Review of current practice of non-pharmacological and behavioural management",
-      "journal": "AIMS public health",
-      "pubdate": "2023",
-      "first_author": "Ogundele MO",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/37063364/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2402144811",
+      "title": "TensorFlow: A system for large-scale machine learning",
+      "journal": "arXiv",
+      "pubdate": "2016",
+      "first_author": "Mart\u00edn Abadi",
+      "url": "https://doi.org/10.48550/arxiv.1605.08695"
     },
     {
-      "source": "PubMed",
-      "id": "33797282",
-      "title": "Fostering Metacognition to Support Student Learning and Performance",
-      "journal": "CBE life sciences education",
-      "pubdate": "2021 Jun",
-      "first_author": "Stanton JD",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/33797282/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2162674813",
+      "title": "MicroRNAs: Target Recognition and Regulatory Functions",
+      "journal": "Cell",
+      "pubdate": "2009",
+      "first_author": "David P. Bartel",
+      "url": "https://doi.org/10.1016/j.cell.2009.01.002"
+    },
+    {
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2981731882",
+      "title": "Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI",
+      "journal": "Information Fusion",
+      "pubdate": "2019",
+      "first_author": "Alejandro Barredo Arrieta",
+      "url": "https://doi.org/10.1016/j.inffus.2019.12.012"
     }
   ]
 }
