@@ -11,6 +11,7 @@ import {
   faqSchema,
   siteNavSchema,
   softwareAppSchema,
+  websiteSchema,
 } from "@/lib/seo";
 import { BENTO_CARDS, COGNITIVE_PILLARS, HOME_FAQS } from "@/data/site";
 import styles from "./home.module.css";
@@ -39,6 +40,7 @@ const ACCENT_STYLES = {
 
 export default function HomePage() {
   const schemaData = buildGraph([
+    websiteSchema(),
     siteNavSchema(),
     softwareAppSchema({ path: "/" }),
     faqSchema(HOME_FAQS),

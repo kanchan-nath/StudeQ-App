@@ -87,3 +87,41 @@ test("every exported HTML route has exactly one H1, canonical tag, valid JSON-LD
     assert.doesNotMatch(html, /href="\/dashboard\//, `${rel} contains broken relative /dashboard/ href`);
   }
 });
+
+test("Google Search site name signals are properly scoped to the homepage with alternateName fallback", () => {
+  const homeHtml = fs.readFileSync(path.join(outDir, "index.html"), "utf8");
+  const expectedHomeUrl = canonicalUrl("/");
+  const expectedHost = new URL(expectedHomeUrl).hostname.toLowerCase();
+
+  assert.match(homeHtml, /<meta property="og:site_name" content="StudeQ"/);
+  assert.match(homeHtml, /<meta name="application-name" content="StudeQ"/);
+  assert.match(homeHtml, /<meta name="apple-mobile-web-app-title" content="StudeQ"/);
+
+  const extractNodes = (html) => {
+    const scripts = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    return scripts.flatMap((m) => {
+      const parsed = JSON.parse(m[1]);
+      return Array.isArray(parsed["@graph"]) ? parsed["@graph"] : [parsed];
+    });
+  };
+
+  const homeWebSiteNodes = extractNodes(homeHtml).filter((n) => n["@type"] === "WebSite");
+  assert.equal(homeWebSiteNodes.length, 1, "Homepage must emit exactly one WebSite schema node");
+  assert.equal(homeWebSiteNodes[0].name, "StudeQ");
+  assert.equal(homeWebSiteNodes[0].url, expectedHomeUrl);
+  assert.ok(
+    Array.isArray(homeWebSiteNodes[0].alternateName) &&
+      homeWebSiteNodes[0].alternateName.includes(expectedHost),
+    "WebSite schema must include lowercase subdomain in alternateName as Google Search fallback"
+  );
+
+  for (const subRoute of ["pricing/index.html", "blog/index.html", "about/index.html"]) {
+    const subHtml = fs.readFileSync(path.join(outDir, subRoute), "utf8");
+    const subWebSiteNodes = extractNodes(subHtml).filter((n) => n["@type"] === "WebSite");
+    assert.equal(
+      subWebSiteNodes.length,
+      0,
+      `${subRoute} should not duplicate homepage-only WebSite schema`
+    );
+  }
+});
