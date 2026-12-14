@@ -1,37 +1,28 @@
 {
-  "seed": "sq3r reading method for textbooks",
-  "keyword": "sq3r method of reading pdf",
-  "slug": "sq3r-method-of-reading-pdf",
-  "route": "/blog/sq3r-method-of-reading-pdf",
-  "category": "AI Study Workflows",
-  "opportunity_score": 77,
+  "seed": "metacognition study strategies college",
+  "keyword": "metacognitive strategies for successful learning",
+  "slug": "metacognitive-strategies-for-successful-learning",
+  "route": "/blog/metacognitive-strategies-for-successful-learning",
+  "category": "Study Techniques",
+  "opportunity_score": 70,
   "evidence": [
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W1998875551",
-      "title": "What Classroom Observations Reveal About Reading Comprehension Instruction",
-      "journal": "Reading Research Quarterly",
-      "pubdate": "1978",
-      "first_author": "Dolores Durkin",
-      "url": "https://doi.org/10.1598/rrq.14.4.2"
+      "source": "PubMed",
+      "id": "26229067",
+      "title": "Metacognitive Reading and Study Strategies and Academic Achievement of University Students With and Without a History of Reading Difficulties",
+      "journal": "Journal of learning disabilities",
+      "pubdate": "2017 Jan",
+      "first_author": "Bergey BW",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26229067/"
     },
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2160889488",
-      "title": "Covert retrieval practice benefits retention as much as overt retrieval practice.",
-      "journal": "Journal of Experimental Psychology Learning Memory and Cognition",
-      "pubdate": "2013",
-      "first_author": "Megan A. Smith",
-      "url": "https://doi.org/10.1037/a0033569"
-    },
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W1992812637",
-      "title": "The Cooperative Learning Effects on English Reading Comprehension and Learning Motivation of EFL Freshmen",
-      "journal": "English Language Teaching",
-      "pubdate": "2013",
-      "first_author": "Ching-Ying Pan",
-      "url": "https://doi.org/10.5539/elt.v6n5p13"
+      "source": "PubMed",
+      "id": "33444102",
+      "title": "A Cocurricular Program That Encourages Specific Study Skills and Habits Improves Academic Performance and Retention of First-Year Undergraduates in Introductory Biology",
+      "journal": "CBE life sciences education",
+      "pubdate": "2021 Mar",
+      "first_author": "Hawkins W",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33444102/"
     }
   ]
 }
