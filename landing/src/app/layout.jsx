@@ -1,30 +1,39 @@
 import "./globals.css";
-import { Besley, Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { SITE_URL } from "@/lib/appUrl";
 import JsonLd from "@/components/JsonLd";
 import { buildGraph, organizationSchema, websiteSchema } from "@/lib/seo";
 
-const besley = Besley({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
+const besley = localFont({
+  src: [
+    { path: "./fonts/besley-latin.woff2", weight: "500 700", style: "normal" },
+    { path: "./fonts/besley-latin-italic.woff2", weight: "500 700", style: "italic" },
+  ],
   variable: "--font-besley",
   display: "swap",
+  fallback: ["Georgia", "serif"],
+  adjustFontFallback: "Times New Roman",
 });
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "400 800",
+  style: "normal",
   variable: "--font-inter",
   display: "swap",
+  fallback: ["system-ui", "-apple-system", "sans-serif"],
+  adjustFontFallback: "Arial",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
+  weight: "400 500",
+  style: "normal",
   variable: "--font-mono",
   display: "swap",
+  fallback: ["ui-monospace", "monospace"],
+  adjustFontFallback: false,
 });
 
 export const metadata = {
