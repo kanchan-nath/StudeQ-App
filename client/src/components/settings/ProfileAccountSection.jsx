@@ -272,11 +272,18 @@ export function PreferencesSection({
       </div>
 
       <div className="space-y-3 pt-3 border-t border-[#e9e4d9]">
-        <p className="text-xs font-semibold text-[#1c1926]">Notifications &amp; Study Nudges</p>
+        <div>
+          <p className="text-xs font-semibold text-[#1c1926]">Email Notifications &amp; Study Nudges</p>
+          <p className="text-[11px] text-[#686274] mt-0.5">
+            Security alerts (new device logins, suspicious activity, password changes) and GST billing receipts are always sent for account protection.
+          </p>
+        </div>
         {[
-          { key: "notifyDueReminders", label: "FSRS Flashcard due reminders" },
-          { key: "notifyExamCountdowns", label: "Upcoming exam & timetable alerts" },
-          { key: "notifyWeeklyDigest", label: "Weekly mastery & credit usage summary" },
+          { key: "notifyEmailDigest", label: "Weekly study digest, streak nudges & timetable exports" },
+          { key: "notifyReferral", label: "Referral sign-ups & bonus credit reward alerts" },
+          { key: "notifyCreditExpiry", label: "Expiring AI credits & prepaid plan renewal reminders" },
+          { key: "notifyMarketing", label: "New StudeQ blog posts & study guide promotions" },
+          { key: "notifyProductUpdates", label: "New feature releases & StudeQ product announcements" },
         ].map((item) => (
           <label key={item.key} className="flex items-center gap-3 text-sm text-[#3e3a47] cursor-pointer">
             <input
