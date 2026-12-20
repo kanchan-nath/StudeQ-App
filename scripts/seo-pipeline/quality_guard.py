@@ -165,16 +165,41 @@ def audit_post(post: dict) -> tuple[list[str], dict]:
     if len(found_internal) < seo["min_internal_links"]:
         violations.append(
             f"Insufficient internal links ({len(found_internal)}/{seo['min_internal_links']}). "
-            f"Use StudeQ links like [Smart Quiz Maker](/features/quiz/) or [SM-2 Flashcards](/features/flashcard/)."
+            f"Include at least {seo.get('min_blog_internal_links', 2)} contextual /blog/<slug>/ links plus StudeQ feature links."
         )
-        score_breakdown["authority"] = max(0, score_breakdown["authority"] - 7)
+        score_breakdown["authority"] = max(0, score_breakdown["authority"] - 6)
+
+    # Blog-to-blog contextual internal link verification (against real published slugs in articles.js)
+    articles_file = REPO_ROOT / "landing" / "src" / "data" / "articles.js"
+    existing_blog_slugs = set()
+    if articles_file.exists():
+        existing_blog_slugs = set(re.findall(r'["\']?slug["\']?\s*:\s*["\']([^"\']+)["\']', articles_file.read_text(encoding="utf-8")))
+    current_slug = post.get("slug", "")
+    blog_links = [url for _, url in links if url.startswith("/blog/") and url.rstrip("/") != "/blog"]
+    valid_blog_links = []
+    for url in blog_links:
+        target_slug = url.rstrip("/").split("/blog/")[-1]
+        if target_slug == current_slug:
+            violations.append(f"Self-referencing blog link '{url}' is not allowed.")
+        elif existing_blog_slugs and target_slug not in existing_blog_slugs:
+            violations.append(f"Broken or hallucinated blog link '{url}' (slug '{target_slug}' not found in articles.js).")
+        else:
+            valid_blog_links.append(url)
+
+    min_blog_links = seo.get("min_blog_internal_links", 2)
+    if len(valid_blog_links) < min_blog_links:
+        violations.append(
+            f"Insufficient contextual blog-to-blog links ({len(valid_blog_links)}/{min_blog_links}). "
+            f"Weave at least {min_blog_links} links to related published StudeQ posts from current_topic.json -> related_blog_posts."
+        )
+        score_breakdown["authority"] = max(0, score_breakdown["authority"] - 6)
 
     found_external = [url for _, url in links if any(dom in url for dom in high_da_domains)]
     if len(found_external) < seo["min_external_citations"]:
         violations.append(
             f"Insufficient verified academic/high-DA citations ({len(found_external)}/{seo['min_external_citations']})."
         )
-        score_breakdown["authority"] = max(0, score_breakdown["authority"] - 8)
+        score_breakdown["authority"] = max(0, score_breakdown["authority"] - 6)
 
     for _, url in links:
         if re.match(r"^/(register|login|signup|dashboard)(/|$)", url):
