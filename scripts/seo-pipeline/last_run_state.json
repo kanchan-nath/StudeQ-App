@@ -1,8 +1,9 @@
 {
-  "last_cluster": "focus_habits",
-  "last_slug": "how-to-stop-procrastinating-on-a-paper",
+  "last_cluster": "us_exams",
+  "last_slug": "how-to-study-for-an-anatomy-lab-exam",
   "last_intent": "Informational",
   "recent_clusters": [
-    "focus_habits"
+    "focus_habits",
+    "us_exams"
   ]
 }
