@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import Breadcrumb from "./Breadcrumb";
 import FaqAccordion from "./FaqAccordion";
 import ConversionBanner from "./ConversionBanner";
+import AiSummaryBar from "./AiSummaryBar";
 import JsonLd from "./JsonLd";
 import { appHref } from "@/lib/appUrl";
 import {
@@ -142,6 +143,8 @@ export default function ArticleTemplate({ article }) {
             By <strong style={{ color: "var(--ink-heading)" }}>{article.author}</strong> ·
             StudeQ Study Engineering
           </p>
+
+          {isBlog && <AiSummaryBar title={article.h1} route={article.route} />}
         </div>
       </section>
 
