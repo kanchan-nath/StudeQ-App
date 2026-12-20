@@ -1,64 +1,73 @@
 {
   "target_market": "United States (en-US)",
-  "cluster": "focus_habits",
-  "seed": "how to beat illusion of competence studying",
-  "keyword": "illusion of competence in learning",
-  "slug": "illusion-of-competence-in-learning",
-  "route": "/blog/illusion-of-competence-in-learning",
-  "category": "Study Techniques",
+  "cluster": "memory_science",
+  "seed": "how to remember what you read for college exams",
+  "keyword": "how to remember what you read for an exam",
+  "slug": "how-to-remember-what-you-read-for-an-exam",
+  "route": "/blog/how-to-remember-what-you-read-for-an-exam",
+  "category": "Memory Science",
   "intent": "Informational",
-  "kd_proxy": "Low-Medium (25-40% est.)",
-  "opportunity_score": 79,
+  "kd_proxy": "Low (<30% est.)",
+  "opportunity_score": 78,
   "related_blog_posts": [
     {
-      "slug": "metacognitive-strategies-for-successful-learning",
-      "route": "/blog/metacognitive-strategies-for-successful-learning/",
-      "title": "Metacognitive Strategies for Successful Learning | StudeQ",
-      "category": "Study Techniques"
-    },
-    {
-      "slug": "how-does-memory-affect-learning-explain-briefly",
-      "route": "/blog/how-does-memory-affect-learning-explain-briefly/",
-      "title": "How Does Memory Affect Learning? A Brief, Clear Guide",
+      "slug": "forgetting-curve-study-schedule-pdf",
+      "route": "/blog/forgetting-curve-study-schedule-pdf/",
+      "title": "Forgetting Curve Study Schedule PDF: Exam Review Plan",
       "category": "Memory Science"
     },
     {
-      "slug": "how-to-summarize-a-research-paper",
-      "route": "/blog/how-to-summarize-a-research-paper/",
-      "title": "How to Summarize a Research Paper (3-Pass Method)",
-      "category": "Study Techniques"
+      "slug": "active-recall-and-spaced-repetition-study-method-pdf",
+      "route": "/blog/active-recall-and-spaced-repetition-study-method-pdf/",
+      "title": "Active Recall & Spaced Repetition Study Method for PDFs",
+      "category": "Memory Science"
     },
     {
-      "slug": "best-way-to-complete-a-chapter",
-      "route": "/blog/best-way-to-complete-a-chapter/",
-      "title": "Best Way to Complete a Chapter Fast (Backed by Science)",
-      "category": "Study Techniques"
+      "slug": "best-spaced-repetition-schedule-app",
+      "route": "/blog/best-spaced-repetition-schedule-app/",
+      "title": "Best Spaced Repetition Schedule App: How to Pick in 2026",
+      "category": "Memory Science"
     },
     {
-      "slug": "quiz-from-notes",
-      "route": "/blog/quiz-from-notes/",
-      "title": "How to Generate a Quiz from Notes with AI (Free & Online)",
-      "category": "Study Techniques"
+      "slug": "how-to-memorize-faster-and-more-efficiently",
+      "route": "/blog/how-to-memorize-faster-and-more-efficiently/",
+      "title": "How to Memorize Faster and More Efficiently (Science Guide)",
+      "category": "Memory Science"
+    },
+    {
+      "slug": "how-often-should-you-do-spaced-repetition",
+      "route": "/blog/how-often-should-you-do-spaced-repetition/",
+      "title": "How Often Should You Do Spaced Repetition? (Science Guide)",
+      "category": "Memory Science"
     }
   ],
   "evidence": [
     {
-      "source": "PubMed",
-      "id": "32734306",
-      "title": "Getting better without memory",
-      "journal": "Social cognitive and affective neuroscience",
-      "pubdate": "2020 Oct 8",
-      "first_author": "Halilova JG",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/32734306/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W4327810158",
+      "title": "GPT-4 Technical Report",
+      "journal": "arXiv",
+      "pubdate": "2023",
+      "first_author": "OpenAI",
+      "url": "https://doi.org/10.48550/arxiv.2303.08774"
     },
     {
-      "source": "PubMed",
-      "id": "38870562",
-      "title": "Rational number representation by the approximate number system",
-      "journal": "Cognition",
-      "pubdate": "2024 Sep",
-      "first_author": "Qu C",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/38870562/"
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2164558494",
+      "title": "Telling more than we can know: Verbal reports on mental processes.",
+      "journal": "Psychological Review",
+      "pubdate": "1977",
+      "first_author": "Richard E. Nisbett",
+      "url": "https://doi.org/10.1037/0033-295x.84.3.231"
+    },
+    {
+      "source": "OpenAlex",
+      "id": "https://openalex.org/W2914238034",
+      "title": "Implications for educational practice of the science of learning and development",
+      "journal": "Applied Developmental Science",
+      "pubdate": "2019",
+      "first_author": "Linda Darling\u2010Hammond",
+      "url": "https://doi.org/10.1080/10888691.2018.1537791"
     }
   ]
 }
