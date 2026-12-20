@@ -80,7 +80,8 @@
     "max_title_chars": 60,
     "min_description_chars": 135,
     "max_description_chars": 160,
-    "min_internal_links": 3,
+    "min_internal_links": 4,
+    "min_blog_internal_links": 2,
     "allowed_internal_paths": [
       "/features/note/",
       "/features/quiz/",
