@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-StudeQ - US-Targeted Low-KD Keyword & Research Discovery Engine (v2)
+StudeQ - US-Targeted Low-KD Keyword & Research Discovery Engine (v2.1)
 100% Free - Zero Paid API Dependencies
 
 Features:
@@ -8,8 +8,10 @@ Features:
 2. 6 rotating US student topic clusters (prevents same-day cluster overlap across twice-daily runs).
 3. Search Intent classifier (Informational help-first vs. Commercial solution-first).
 4. High-KD head-term blocker + Anti-Cannibalization check (exact + token overlap vs. articles.js).
-5. Academic Evidence Retrieval (Live PubMed E-Utilities + OpenAlex free APIs).
-6. Optional GSC US CSV analyzer (--mode gsc-refresh) for striking-distance CTR opportunities.
+5. Topical Related-Post Matcher: surfaces top 5 technically related published StudeQ blog posts
+   for seamless in-flow blog-to-blog internal linking.
+6. Academic Evidence Retrieval (Live PubMed E-Utilities + OpenAlex free APIs).
+7. Optional GSC US CSV analyzer (--mode gsc-refresh) for striking-distance CTR opportunities.
 """
 
 import sys
@@ -181,11 +183,52 @@ def http_get_json(url: str, params: dict | None = None, timeout: int = 6) -> dic
     return None
 
 
+def get_existing_posts_metadata() -> list[dict]:
+    """Extracts slug, route, title, and category for all published blog posts in articles.js."""
+    if not ARTICLES_PATH.exists():
+        return []
+    content = ARTICLES_PATH.read_text(encoding="utf-8")
+    posts = []
+    slug_matches = list(re.finditer(r'["\']?slug["\']?\s*:\s*["\']([^"\']+)["\']', content))
+    for idx, m in enumerate(slug_matches):
+        start = m.start()
+        end = slug_matches[idx + 1].start() if idx + 1 < len(slug_matches) else len(content)
+        block = content[start:end]
+        slug = m.group(1)
+        route_m = re.search(r'["\']?route["\']?\s*:\s*["\']([^"\']+)["\']', block)
+        title_m = re.search(r'["\']?title["\']?\s*:\s*["\']([^"\']+)["\']', block)
+        cat_m = re.search(r'["\']?category["\']?\s*:\s*["\']([^"\']+)["\']', block)
+        route = route_m.group(1) if route_m else f"/blog/{slug}"
+        if not route.startswith("/blog/"):
+            continue
+        posts.append({
+            "slug": slug,
+            "route": route.rstrip("/") + "/",
+            "title": title_m.group(1) if title_m else slug.replace("-", " ").title(),
+            "category": cat_m.group(1) if cat_m else "Study Techniques",
+        })
+    return posts
+
+
 def get_existing_slugs() -> set[str]:
     if not ARTICLES_PATH.exists():
         return set()
     content = ARTICLES_PATH.read_text(encoding="utf-8")
     return set(re.findall(r'["\']?slug["\']?\s*:\s*["\']([^"\']+)["\']', content))
+
+
+def find_related_existing_posts(keyword: str, category: str, limit: int = 5) -> list[dict]:
+    """Finds the most technically/topically related existing StudeQ blog posts for in-flow internal linking."""
+    posts = get_existing_posts_metadata()
+    kw_tokens = set(re.sub(r"[^a-z0-9]+", " ", keyword.lower()).split()) - STOPWORDS
+    scored = []
+    for item in posts:
+        p_tokens = set(re.sub(r"[^a-z0-9]+", " ", f"{item['slug']} {item['title']}".lower()).split()) - STOPWORDS
+        overlap = len(kw_tokens & p_tokens)
+        cat_bonus = 2 if item["category"].lower() == category.lower() else 0
+        scored.append((overlap * 3 + cat_bonus, item))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [entry[1] for entry in scored[:limit]]
 
 
 def load_last_state() -> dict:
@@ -270,7 +313,6 @@ def token_overlap_too_high(kw_slug: str, existing_slugs: set[str]) -> bool:
 def is_valid_us_low_kd_keyword(keyword: str, existing_slugs: set[str]) -> bool:
     kw = keyword.lower().strip()
     words = kw.split()
-    # Require >= 4 words so we avoid broad high-KD head terms
     if len(words) < 4 or len(kw) > 85:
         return False
     if kw in HIGH_KD_HEAD_TERMS:
@@ -278,7 +320,6 @@ def is_valid_us_low_kd_keyword(keyword: str, existing_slugs: set[str]) -> bool:
     for pattern in JUNK_PATTERNS:
         if re.search(pattern, kw):
             return False
-    # Exclude pure "reddit" suffix from final slug while keeping reddit-inspired long-tails clean
     if kw.endswith(" reddit"):
         return False
     kw_slug = re.sub(r"[^a-z0-9]+", "-", kw).strip("-")
@@ -288,16 +329,10 @@ def is_valid_us_low_kd_keyword(keyword: str, existing_slugs: set[str]) -> bool:
 
 
 def score_us_low_kd_opportunity(keyword: str, target_intent: str = "auto") -> dict:
-    """
-    100% Free Low-KD & US Help-First Opportunity Score (0-100).
-    Higher score = more specific long-tail (lower KD proxy), stronger US student pain point,
-    and closer match to target search intent.
-    """
     words = keyword.split()
     intent = classify_intent(keyword)
     score = 45
 
-    # Specificity (long-tail low-KD proxy)
     if 5 <= len(words) <= 8:
         score += 24
     elif len(words) == 4:
@@ -305,7 +340,6 @@ def score_us_low_kd_opportunity(keyword: str, target_intent: str = "auto") -> di
     elif len(words) > 8:
         score += 16
 
-    # US student pain-point / help-first signals
     help_signals = [
         "how to", "without", "college", "exam", "finals", "mcat", "ap ",
         "anatomy", "chemistry", "biology", "lecture", "slides", "pdf",
@@ -315,13 +349,11 @@ def score_us_low_kd_opportunity(keyword: str, target_intent: str = "auto") -> di
     hits = sum(1 for s in help_signals if s in keyword)
     score += min(hits * 6, 24)
 
-    # Intent alignment bonus
     if target_intent != "auto" and intent.lower() == target_intent.lower():
         score += 10
     elif target_intent == "auto" and intent == "Informational":
         score += 5
 
-    # Estimated KD bucket (proxy for Semrush PKD < 50% rule)
     if len(words) >= 6:
         kd_proxy = "Low (<30% est.)"
     elif len(words) == 5:
@@ -420,7 +452,6 @@ def pick_cluster(requested_cluster: str = "", exclude_cluster: str = "") -> str:
 
 
 def discover_gsc_striking_distance(limit: int = 5) -> list[dict]:
-    """Option B helper: reads scripts/seo-pipeline/gsc_data/Pages.csv for Page 1-2 US CTR opportunities."""
     pages_csv = GSC_DIR / "Pages.csv"
     if not pages_csv.exists():
         return []
@@ -476,7 +507,6 @@ def discover_topics(
                 chosen_seed = alt_seed
                 break
 
-    # Fallback directly to the curated US seed if autocomplete returned only duplicates
     if not valid and is_valid_us_low_kd_keyword(chosen_seed, existing_slugs):
         valid = [chosen_seed]
 
@@ -493,6 +523,7 @@ def discover_topics(
         evidence = fetch_pubmed_evidence(kw, max_studies=2)
         if len(evidence) < 2:
             evidence.extend(fetch_openalex_evidence(f"{chosen_seed} learning retention", max_studies=3 - len(evidence)))
+        related_posts = find_related_existing_posts(kw, cluster_cfg["category"], limit=5)
         results.append({
             "target_market": "United States (en-US)",
             "cluster": chosen_cluster,
@@ -504,6 +535,7 @@ def discover_topics(
             "intent": item["intent"],
             "kd_proxy": item["kd_proxy"],
             "opportunity_score": item["opportunity_score"],
+            "related_blog_posts": related_posts,
             "evidence": evidence,
         })
         save_last_state(chosen_cluster, slug, item["intent"])
@@ -511,7 +543,7 @@ def discover_topics(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="StudeQ US Low-KD SEO Keyword & Research Engine (v2)")
+    parser = argparse.ArgumentParser(description="StudeQ US Low-KD SEO Keyword & Research Engine (v2.1)")
     parser.add_argument("--seed", type=str, default="", help="Optional seed keyword")
     parser.add_argument("--cluster", type=str, default="", help="Optional topic cluster")
     parser.add_argument("--exclude-cluster", type=str, default="", help="Cluster to avoid (e.g. morning run's cluster)")
