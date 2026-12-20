@@ -75,7 +75,33 @@ export default function ArticleTemplate({ article }) {
     ...(article.faqs?.length ? [faqSchema(article.faqs)] : []),
   ];
 
-  const related = BLOG_POSTS.filter((p) => p.slug !== article.slug).slice(0, 3);
+  const stopWords = new Set([
+    "how", "to", "the", "a", "an", "for", "of", "in", "on", "with", "and",
+    "or", "is", "are", "best", "way", "your", "study", "studying", "pdf",
+  ]);
+  const getTokens = (item) =>
+    new Set(
+      `${item.slug || ""} ${item.title || ""} ${item.h1 || ""}`
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length > 2 && !stopWords.has(w))
+    );
+  const currentTokens = getTokens(article);
+
+  const related = BLOG_POSTS.filter((p) => p.slug !== article.slug)
+    .map((p) => {
+      const pTokens = getTokens(p);
+      let overlap = 0;
+      for (const tok of currentTokens) {
+        if (pTokens.has(tok)) overlap += 1;
+      }
+      const categoryBonus = p.category === article.category ? 2 : 0;
+      return { post: p, score: overlap * 3 + categoryBonus };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map((entry) => entry.post);
 
   return (
     <>
