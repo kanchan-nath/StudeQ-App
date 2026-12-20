@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
-  "description": "StudeQ Strict Quality Assurance & Humanizer Ledger. Enforced before any article can be injected into landing/src/data/articles.js.",
+  "version": "2.0.0",
+  "description": "StudeQ US Organic Marketing Quality, Humanizer & Anti-Spam Ledger. Enforced before any article is injected into landing/src/data/articles.js.",
   "banned_ai_words": [
     "delve",
     "delving",
@@ -10,16 +10,58 @@
     "beacon of",
     "in today's fast-paced world",
     "in today's digital age",
+    "in today's world",
     "testament to",
     "it is crucial to remember",
+    "it is important to note",
     "it goes without saying",
     "furthermore",
     "moreover",
     "unlock your full potential",
-    "revolutionize"
+    "unlock the power",
+    "revolutionize",
+    "revolutionizing",
+    "dive into",
+    "dive deep",
+    "deep dive",
+    "let's explore",
+    "in conclusion",
+    "to summarize",
+    "navigate the landscape",
+    "ever-evolving",
+    "cutting-edge",
+    "unleash",
+    "supercharge",
+    "skyrocket",
+    "seamlessly",
+    "holistic",
+    "synergy",
+    "pivotal",
+    "paramount",
+    "realm of",
+    "embark on",
+    "elevate your",
+    "empower your",
+    "leverage",
+    "utilize",
+    "utilizing",
+    "robust",
+    "mastering the art of",
+    "in the realm of",
+    "at the end of the day",
+    "needless to say",
+    "bustling",
+    "nuanced",
+    "underscore",
+    "underscores"
   ],
   "prohibited_characters": [
-    "—"
+    "—",
+    "–",
+    "\u200b",
+    "\u200c",
+    "\u200d",
+    "\ufeff"
   ],
   "prohibited_patterns": [
     "+---",
@@ -31,10 +73,14 @@
     "href=\"/dashboard/"
   ],
   "seo_requirements": {
-    "min_word_count": 900,
-    "min_sections": 4,
-    "min_faqs": 2,
-    "min_internal_links": 2,
+    "min_word_count": 1050,
+    "min_sections": 5,
+    "min_faqs": 4,
+    "min_title_chars": 28,
+    "max_title_chars": 60,
+    "min_description_chars": 135,
+    "max_description_chars": 160,
+    "min_internal_links": 3,
     "allowed_internal_paths": [
       "/features/note/",
       "/features/quiz/",
@@ -46,7 +92,7 @@
       "/pricing/",
       "/blog/"
     ],
-    "min_external_citations": 2,
+    "min_external_citations": 3,
     "high_da_domains": [
       "pubmed.ncbi.nlm.nih.gov",
       "ncbi.nlm.nih.gov",
@@ -57,7 +103,12 @@
       "sciencedirect.com",
       "springer.com",
       "sagepub.com",
-      "openalex.org"
-    ]
+      "openalex.org",
+      "nih.gov",
+      "edu"
+    ],
+    "min_human_score": 85,
+    "min_sentence_std_dev": 4.0,
+    "max_brand_mention_ratio": 0.015
   }
 }
