@@ -1,37 +1,64 @@
 {
-  "seed": "cognitive load theory studying",
-  "keyword": "cognitive load theory a handbook for teachers pdf",
-  "slug": "cognitive-load-theory-a-handbook-for-teachers-pdf",
-  "route": "/blog/cognitive-load-theory-a-handbook-for-teachers-pdf",
-  "category": "AI Study Workflows",
-  "opportunity_score": 77,
+  "target_market": "United States (en-US)",
+  "cluster": "focus_habits",
+  "seed": "how to beat illusion of competence studying",
+  "keyword": "illusion of competence in learning",
+  "slug": "illusion-of-competence-in-learning",
+  "route": "/blog/illusion-of-competence-in-learning",
+  "category": "Study Techniques",
+  "intent": "Informational",
+  "kd_proxy": "Low-Medium (25-40% est.)",
+  "opportunity_score": 79,
+  "related_blog_posts": [
+    {
+      "slug": "metacognitive-strategies-for-successful-learning",
+      "route": "/blog/metacognitive-strategies-for-successful-learning/",
+      "title": "Metacognitive Strategies for Successful Learning | StudeQ",
+      "category": "Study Techniques"
+    },
+    {
+      "slug": "how-does-memory-affect-learning-explain-briefly",
+      "route": "/blog/how-does-memory-affect-learning-explain-briefly/",
+      "title": "How Does Memory Affect Learning? A Brief, Clear Guide",
+      "category": "Memory Science"
+    },
+    {
+      "slug": "how-to-summarize-a-research-paper",
+      "route": "/blog/how-to-summarize-a-research-paper/",
+      "title": "How to Summarize a Research Paper (3-Pass Method)",
+      "category": "Study Techniques"
+    },
+    {
+      "slug": "best-way-to-complete-a-chapter",
+      "route": "/blog/best-way-to-complete-a-chapter/",
+      "title": "Best Way to Complete a Chapter Fast (Backed by Science)",
+      "category": "Study Techniques"
+    },
+    {
+      "slug": "quiz-from-notes",
+      "route": "/blog/quiz-from-notes/",
+      "title": "How to Generate a Quiz from Notes with AI (Free & Online)",
+      "category": "Study Techniques"
+    }
+  ],
   "evidence": [
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2981863007",
-      "title": "Systematic review of research on artificial intelligence applications in higher education \u2013 where are the educators?",
-      "journal": "International Journal of Educational Technology in Higher Education",
-      "pubdate": "2019",
-      "first_author": "Olaf Zawacki\u2010Richter",
-      "url": "https://doi.org/10.1186/s41239-019-0171-0"
+      "source": "PubMed",
+      "id": "32734306",
+      "title": "Getting better without memory",
+      "journal": "Social cognitive and affective neuroscience",
+      "pubdate": "2020 Oct 8",
+      "first_author": "Halilova JG",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32734306/"
     },
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W2422895071",
-      "title": "Understanding Customer Experience Throughout the Customer Journey",
-      "journal": "Journal of Marketing",
-      "pubdate": "2016",
-      "first_author": "Katherine N. Lemon",
-      "url": "https://doi.org/10.1509/jm.15.0420"
-    },
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W1976637107",
-      "title": "Why Minimal Guidance During Instruction Does Not Work: An Analysis of the Failure of Constructivist, Discovery, Problem-Based, Experiential, and Inquiry-Based Teaching",
-      "journal": "Educational Psychologist",
-      "pubdate": "2006",
-      "first_author": "Paul A. Kirschner",
-      "url": "https://doi.org/10.1207/s15326985ep4102_1"
+      "source": "PubMed",
+      "id": "38870562",
+      "title": "Rational number representation by the approximate number system",
+      "journal": "Cognition",
+      "pubdate": "2024 Sep",
+      "first_author": "Qu C",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38870562/"
     }
   ]
 }
