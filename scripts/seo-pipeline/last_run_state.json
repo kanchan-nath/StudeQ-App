@@ -1,9 +1,10 @@
 {
-  "last_cluster": "us_exams",
-  "last_slug": "how-to-study-for-an-anatomy-lab-exam",
+  "last_cluster": "focus_habits",
+  "last_slug": "illusion-of-competence-in-learning",
   "last_intent": "Informational",
   "recent_clusters": [
     "focus_habits",
-    "us_exams"
+    "us_exams",
+    "focus_habits"
   ]
 }
