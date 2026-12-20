@@ -1,5 +1,111 @@
 export const ARTICLES = [
   {
+    "slug": "how-to-remember-what-you-read-for-an-exam",
+    "route": "/blog/how-to-remember-what-you-read-for-an-exam",
+    "kind": "blog",
+    "category": "Memory Science",
+    "readingTime": "7 min read",
+    "publishedAt": "2026-12-20",
+    "updatedAt": "2026-12-20",
+    "author": "Kanchan Nath",
+    "featured": false,
+    "title": "How to Remember What You Read for an Exam (5-Step System)",
+    "description": "Learn how to remember what you read for an exam without rereading. Use this 5-step active recall system built for college midterms and finals.",
+    "h1": "How to Remember What You Read for an Exam Without Rereading Twice",
+    "takeaway": "Reading a textbook chapter three times builds familiarity, not exam memory. If you want to remember what you read for an exam, stop highlighting passively and force your brain to pull answers out every two pages using closed-book recall, margin questions, and spaced review.",
+    "sections": [
+      {
+        "id": "why-reading-fades-before-exam-day",
+        "heading": "Why You Forget Textbook Chapters Right After Reading Them",
+        "paragraphs": [
+          "You sit down on Sunday night, open a 40-page chapter on Canvas, and read every single paragraph. You highlight the key definitions in yellow. Then Monday's quiz hits, and your mind goes completely blank.",
+          "That frustrating gap has a real name in cognitive psychology: the illusion of competence. When your eyes glide over clean textbook prose a second time, the sentences feel familiar, so your brain mistakes recognition for actual recall. Recognition helps when the exact sentence is sitting right in front of you, not when you are staring at a blank blue book or a tricky multiple-choice stem during midterms.",
+          "In a landmark memory study, [Roediger & Karpicke, 2006](https://pubmed.ncbi.nlm.nih.gov/16507066/) found that college students who repeatedly reread passages felt much more confident right after studying, yet scored significantly worse on delayed exams than students who spent that same time testing themselves. Passive reading inflates confidence while quietly starving long-term memory.",
+          "If you want to know how to remember what you read for an exam, the fix is not reading slower or buying nicer highlighters. You have to change what happens in the 90 seconds right after you finish a section."
+        ]
+      },
+      {
+        "id": "step-1-preview-and-set-questions",
+        "heading": "Step 1: Turn Headings Into Exam Questions Before You Read",
+        "paragraphs": [
+          "Never start a dense textbook chapter on page one without a target. Spend three minutes skimming the chapter title, bold subheadings, summary box, and end-of-chapter review questions first.",
+          "Turn each major heading into a blunt question in the margin or on a scratch sheet. If a biology heading says 'Oxidative Phosphorylation,' write 'How does oxidative phosphorylation actually make ATP, and what breaks it?' Now your brain is hunting for specific answers instead of passively absorbing paragraphs.",
+          "This simple habit also keeps you awake during brutal 8 AM lecture prep or late-night library sessions. You are no longer reading to finish a page count; you are reading to close an open loop."
+        ],
+        "items": [
+          "Read the chapter summary and learning objectives first so you know what your professor actually cares about.",
+          "Check your syllabus or Canvas study guide to cross off low-priority sections that will not show up on the midterm.",
+          "Write 4 to 6 short heading questions before reading a single body paragraph."
+        ]
+      },
+      {
+        "id": "step-2-stop-and-recall-every-two-pages",
+        "heading": "Step 2: Use the Two-Page Closed-Book Pause",
+        "paragraphs": [
+          "Most students wait until the very end of a 30-page chapter to check what stuck. By then, working memory is overloaded and the first half is already gone.",
+          "Instead, stop every two pages, close the textbook or minimize the PDF, and explain the core idea out loud or on a blank sheet of paper in plain English. Keep it messy. Sketch a quick arrow diagram, list the three steps from memory, or state the cause-and-effect chain like you are explaining it to a classmate before class starts.",
+          "Research backs this up strongly. [Karpicke & Blunt, 2011](https://pubmed.ncbi.nlm.nih.gov/21252317/) showed that active retrieval practice produced better conceptual learning on science passages than even elaborative concept mapping with the text open. Even better, [Pastotter & Bauml, 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC3983480/) documented the forward effect of testing: quizzing yourself on section one actually boosts your brain's ability to encode section two right afterward.",
+          "If you are working through heavy lecture PDFs instead of physical textbooks, our walkthrough on the [Active Recall & Spaced Repetition Study Method for PDFs](/blog/active-recall-and-spaced-repetition-study-method-pdf/) shows how to run this exact stop-and-recall loop without losing your place."
+        ]
+      },
+      {
+        "id": "step-3-self-explain-the-why",
+        "heading": "Step 3: Explain Why Each Concept Works (Not Just What It Is)",
+        "paragraphs": [
+          "Memorizing word-for-word definitions falls apart the moment a professor writes an application question on an AP, MCAT, or college exam. You need to attach new facts to ideas you already understand.",
+          "In a major review of ten popular study techniques, [Dunlosky et al., 2013](https://pubmed.ncbi.nlm.nih.gov/26173288/) rated highlighting and rereading as low utility, while self-explanation and elaborative interrogation consistently helped students transfer concepts to unfamiliar test problems. Asking 'Why does this step happen here?' or 'How does this differ from the rule in Chapter 3?' forces your brain to build real mental hooks.",
+          "Keep a simple rule when taking reading notes: never copy a sentence verbatim from the book. Translate it into a two-line plain-English takeaway and add one concrete example. If you cannot put a paragraph into your own words, that is your signal to ask your TA or bring it to office hours."
+        ],
+        "items": [
+          "Ask 'Why is this true?' after every bolded mechanism, theorem, or historical cause.",
+          "Compare similar terms side by side (for example, mitosis vs. meiosis or fiscal vs. monetary policy) so you do not mix them up under time pressure.",
+          "Star any concept you had to peek at twice during your closed-book pause; those stars become your priority review list."
+        ]
+      },
+      {
+        "id": "step-4-convert-reading-into-practice-questions",
+        "heading": "Step 4: Turn Your Hardest Paragraphs Into Fast Practice Tests",
+        "paragraphs": [
+          "Once you finish a reading block, your notes should not sit in a folder until finals week. Convert the exact concepts you stumbled on into short recall prompts and practice questions while the chapter is still fresh.",
+          "You can do this manually on index cards, or you can save an hour on heavy reading weeks by dropping your chapter PDF or lecture slides into StudeQ's [AI quiz generator](/features/quiz/) to spin up exam-style multiple-choice and short-answer checks in seconds. For definitions, formulas, and vocab lists that need quick daily reps, turning those same pages into cards with an [AI flashcard maker](/features/flashcard/) keeps you focused on testing rather than formatting.",
+          "If you prefer seeing how a whole chapter fits together before quizzing yourself, organizing your messy highlights into [structured study notes](/features/note/) gives you a clean one-page map you can test against later. Keep the tool working for your recall, never as a substitute for doing the thinking yourself."
+        ]
+      },
+      {
+        "id": "step-5-space-your-reviews-before-the-exam",
+        "heading": "Step 5: Lock In Memory With a 1-3-7 Day Review Schedule",
+        "paragraphs": [
+          "Even a great active-reading session will fade if you never revisit the material for three weeks. Memory decays fast in the first 48 hours unless you interrupt the drop with short, timed retrieval reps.",
+          "You do not need two-hour review marathons. Ten focused minutes on Day 1, Day 3, and Day 7 after you read a chapter beats cramming for four straight hours the night before the midterm. Each quick quiz tells your brain that this chapter still matters, making recall faster and more automatic when the exam clock is ticking.",
+          "For an exact calendar you can plug straight into your semester planner, check out our [Forgetting Curve Study Schedule PDF](/blog/forgetting-curve-study-schedule-pdf/). And if you are trying to balance four or five tough classes at once, our breakdown on [How Often Should You Do Spaced Repetition](/blog/how-often-should-you-do-spaced-repetition/) shows how to adjust review gaps before finals week without burning out.",
+          "Try this five-step loop on just one chapter tonight. Skip the yellow highlighter, pause every two pages to recall from memory, and test yourself tomorrow morning. You will feel the difference on your very next quiz."
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Why can I understand a textbook while reading it but forget everything on the exam?",
+        "a": "Understanding a sentence while looking at it relies on recognition, which is much easier than pulling the answer out of a blank memory on exam day. Closing the book every two pages and recalling the main ideas from scratch forces your brain to practice the exact retrieval skill your test grades."
+      },
+      {
+        "q": "How many times should I read a chapter before a college midterm?",
+        "a": "Read it actively once, not passively three times. After one focused read with heading questions and two-page closed-book pauses, spend your remaining study time on practice quizzes, problem sets, and spaced flashcards targeting the concepts you missed."
+      },
+      {
+        "q": "Is highlighting completely useless when studying for exams?",
+        "a": "Highlighting is not completely useless, but it has very low memory return on its own. If you like marking text, limit yourself to one short phrase per paragraph and immediately turn each highlighted point into a question in the margin that you answer later without peeking."
+      },
+      {
+        "q": "What is the fastest way to remember a 50-page reading assignment the night before a test?",
+        "a": "Do not try to read every word from start to finish. Skim the chapter summary and headings first, target the topics listed on your syllabus or Canvas study guide, read in short chunks, and spend at least half your time answering practice questions on the highest-weight concepts."
+      },
+      {
+        "q": "How long should I wait before testing myself on what I just read?",
+        "a": "Do your first quick closed-book recall immediately after every two pages, then run a short 10-minute quiz about 24 hours later. Follow up on Day 3 and Day 7 so the concepts move out of short-term working memory and stick through finals week."
+      }
+    ]
+  },
+  {
     "slug": "illusion-of-competence-in-learning",
     "route": "/blog/illusion-of-competence-in-learning",
     "kind": "blog",
