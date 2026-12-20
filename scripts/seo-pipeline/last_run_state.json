@@ -1,10 +1,11 @@
 {
-  "last_cluster": "focus_habits",
-  "last_slug": "illusion-of-competence-in-learning",
+  "last_cluster": "memory_science",
+  "last_slug": "how-to-remember-what-you-read-for-an-exam",
   "last_intent": "Informational",
   "recent_clusters": [
     "focus_habits",
     "us_exams",
-    "focus_habits"
+    "focus_habits",
+    "memory_science"
   ]
 }
