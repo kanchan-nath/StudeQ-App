@@ -1,11 +1,12 @@
 {
-  "last_cluster": "memory_science",
-  "last_slug": "how-to-remember-what-you-read-for-an-exam",
+  "last_cluster": "us_exams",
+  "last_slug": "how-to-study-for-mcat-without-anki",
   "last_intent": "Informational",
   "recent_clusters": [
     "focus_habits",
     "us_exams",
     "focus_habits",
-    "memory_science"
+    "memory_science",
+    "us_exams"
   ]
 }
