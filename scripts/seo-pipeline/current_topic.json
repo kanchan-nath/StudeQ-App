@@ -1,73 +1,73 @@
 {
   "target_market": "United States (en-US)",
-  "cluster": "memory_science",
-  "seed": "how to remember what you read for college exams",
-  "keyword": "how to remember what you read for an exam",
-  "slug": "how-to-remember-what-you-read-for-an-exam",
-  "route": "/blog/how-to-remember-what-you-read-for-an-exam",
-  "category": "Memory Science",
+  "cluster": "us_exams",
+  "seed": "how to study for mcat without burning out",
+  "keyword": "how to study for mcat without anki",
+  "slug": "how-to-study-for-mcat-without-anki",
+  "route": "/blog/how-to-study-for-mcat-without-anki",
+  "category": "Study Techniques",
   "intent": "Informational",
   "kd_proxy": "Low (<30% est.)",
-  "opportunity_score": 78,
+  "opportunity_score": 98,
   "related_blog_posts": [
     {
-      "slug": "forgetting-curve-study-schedule-pdf",
-      "route": "/blog/forgetting-curve-study-schedule-pdf/",
-      "title": "Forgetting Curve Study Schedule PDF: Exam Review Plan",
-      "category": "Memory Science"
+      "slug": "ai-study-faster",
+      "route": "/blog/ai-study-faster/",
+      "title": "How to Use AI to Study Faster (Without Cheating Yourself)",
+      "category": "Study Techniques"
     },
     {
-      "slug": "active-recall-and-spaced-repetition-study-method-pdf",
-      "route": "/blog/active-recall-and-spaced-repetition-study-method-pdf/",
-      "title": "Active Recall & Spaced Repetition Study Method for PDFs",
-      "category": "Memory Science"
+      "slug": "dual-code-theory-is-related-to",
+      "route": "/blog/dual-code-theory-is-related-to/",
+      "title": "What Dual Code Theory Is Related To: Memory & Study",
+      "category": "Study Techniques"
     },
     {
-      "slug": "best-spaced-repetition-schedule-app",
-      "route": "/blog/best-spaced-repetition-schedule-app/",
-      "title": "Best Spaced Repetition Schedule App: How to Pick in 2026",
-      "category": "Memory Science"
+      "slug": "elaborative-interrogation-revision-technique",
+      "route": "/blog/elaborative-interrogation-revision-technique/",
+      "title": "Elaborative Interrogation Revision Technique: Study Guide",
+      "category": "Study Techniques"
     },
     {
-      "slug": "how-to-memorize-faster-and-more-efficiently",
-      "route": "/blog/how-to-memorize-faster-and-more-efficiently/",
-      "title": "How to Memorize Faster and More Efficiently (Science Guide)",
-      "category": "Memory Science"
+      "slug": "interleaved-practice-study-method",
+      "route": "/blog/interleaved-practice-study-method/",
+      "title": "Interleaved Practice Study Method: Guide for Hard Exams",
+      "category": "Study Techniques"
     },
     {
-      "slug": "how-often-should-you-do-spaced-repetition",
-      "route": "/blog/how-often-should-you-do-spaced-repetition/",
-      "title": "How Often Should You Do Spaced Repetition? (Science Guide)",
-      "category": "Memory Science"
+      "slug": "why-is-cornell-notes-effective",
+      "route": "/blog/why-is-cornell-notes-effective/",
+      "title": "Why Is Cornell Notes Effective? Science & Study Guide",
+      "category": "Study Techniques"
     }
   ],
   "evidence": [
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W4327810158",
-      "title": "GPT-4 Technical Report",
-      "journal": "arXiv",
-      "pubdate": "2023",
-      "first_author": "OpenAI",
-      "url": "https://doi.org/10.48550/arxiv.2303.08774"
+      "id": "https://openalex.org/W4414114779",
+      "title": "Biodiesel: A comprehensive review of properties, catalyst types, and feedstock sources",
+      "journal": "Results in Chemistry",
+      "pubdate": "2025",
+      "first_author": "V.S. Shanthini",
+      "url": "https://doi.org/10.1016/j.rechem.2025.102678"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2164558494",
-      "title": "Telling more than we can know: Verbal reports on mental processes.",
-      "journal": "Psychological Review",
-      "pubdate": "1977",
-      "first_author": "Richard E. Nisbett",
-      "url": "https://doi.org/10.1037/0033-295x.84.3.231"
+      "id": "https://openalex.org/W4409375820",
+      "title": "Circularity within carbon capture networks: A review of capture and utilization technologies",
+      "journal": "Journal of CO2 Utilization",
+      "pubdate": "2025",
+      "first_author": "Ikhlas Ghiat",
+      "url": "https://doi.org/10.1016/j.jcou.2025.103075"
     },
     {
       "source": "OpenAlex",
-      "id": "https://openalex.org/W2914238034",
-      "title": "Implications for educational practice of the science of learning and development",
-      "journal": "Applied Developmental Science",
-      "pubdate": "2019",
-      "first_author": "Linda Darling\u2010Hammond",
-      "url": "https://doi.org/10.1080/10888691.2018.1537791"
+      "id": "https://openalex.org/W7127331648",
+      "title": "PersistBench: When Should Long-Term Memories Be Forgotten by LLMs?",
+      "journal": "International Conference on Machine Learning",
+      "pubdate": "2026",
+      "first_author": "Sidharth Pulipaka",
+      "url": "https://doi.org/10.48550/arxiv.2602.01146"
     }
   ]
 }
