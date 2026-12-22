@@ -1,64 +1,45 @@
 {
   "target_market": "United States (en-US)",
-  "cluster": "focus_habits",
-  "seed": "self explanation study method examples",
-  "keyword": "self explanation study method",
-  "slug": "self-explanation-study-method",
-  "route": "/blog/self-explanation-study-method",
-  "category": "Study Techniques",
+  "cluster": "note_workflows",
+  "seed": "turn lecture pdf into study guide free",
+  "keyword": "turn lecture pdf into study guide free",
+  "slug": "turn-lecture-pdf-into-study-guide-free",
+  "route": "/blog/turn-lecture-pdf-into-study-guide-free",
+  "category": "AI Study Workflows",
   "intent": "Informational",
-  "kd_proxy": "Medium (35-50% est.)",
-  "opportunity_score": 64,
+  "kd_proxy": "Low (<30% est.)",
+  "opportunity_score": 86,
   "related_blog_posts": [
+    {
+      "slug": "how-to-turn-notes-into-flashcards-quizlet",
+      "route": "/blog/how-to-turn-notes-into-flashcards-quizlet/",
+      "title": "How to Turn Notes into Flashcards on Quizlet (Fast Guide)",
+      "category": "AI Study Workflows"
+    },
+    {
+      "slug": "best-ai-study-tools-for-college-students",
+      "route": "/blog/best-ai-study-tools-for-college-students/",
+      "title": "Best AI Study Tools for College Students (2026 Guide)",
+      "category": "AI Study Workflows"
+    },
+    {
+      "slug": "concept-mapping-in-social-studies-pdf",
+      "route": "/blog/concept-mapping-in-social-studies-pdf/",
+      "title": "Concept Mapping in Social Studies PDF: 1-Page Study Guide",
+      "category": "AI Study Workflows"
+    },
+    {
+      "slug": "elaborative-interrogation-revision-technique",
+      "route": "/blog/elaborative-interrogation-revision-technique/",
+      "title": "Elaborative Interrogation Revision Technique: Study Guide",
+      "category": "Study Techniques"
+    },
     {
       "slug": "interleaved-practice-study-method",
       "route": "/blog/interleaved-practice-study-method/",
       "title": "Interleaved Practice Study Method: Guide for Hard Exams",
       "category": "Study Techniques"
-    },
-    {
-      "slug": "active-recall-and-spaced-repetition-study-method-pdf",
-      "route": "/blog/active-recall-and-spaced-repetition-study-method-pdf/",
-      "title": "Active Recall & Spaced Repetition Study Method for PDFs",
-      "category": "Memory Science"
-    },
-    {
-      "slug": "how-to-study-for-mcat-without-anki",
-      "route": "/blog/how-to-study-for-mcat-without-anki/",
-      "title": "How to Study for MCAT Without Anki (High-Score Plan)",
-      "category": "Study Techniques"
-    },
-    {
-      "slug": "how-to-summarize-a-research-paper",
-      "route": "/blog/how-to-summarize-a-research-paper/",
-      "title": "How to Summarize a Research Paper (3-Pass Method)",
-      "category": "Study Techniques"
-    },
-    {
-      "slug": "ai-study-faster",
-      "route": "/blog/ai-study-faster/",
-      "title": "How to Use AI to Study Faster (Without Cheating Yourself)",
-      "category": "Study Techniques"
     }
   ],
-  "evidence": [
-    {
-      "source": "PubMed",
-      "id": "32758215",
-      "title": "Refuting misconceptions in medical physiology",
-      "journal": "BMC medical education",
-      "pubdate": "2020 Aug 5",
-      "first_author": "Versteeg M",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/32758215/"
-    },
-    {
-      "source": "PubMed",
-      "id": "3963780",
-      "title": "Infancy",
-      "journal": "Annual review of psychology",
-      "pubdate": "1986",
-      "first_author": "Hay DF",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/3963780/"
-    }
-  ]
+  "evidence": []
 }
