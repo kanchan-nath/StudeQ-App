@@ -1,33 +1,15 @@
 {
   "target_market": "United States (en-US)",
-  "cluster": "us_exams",
-  "seed": "how to study for mcat without burning out",
-  "keyword": "how to study for mcat without anki",
-  "slug": "how-to-study-for-mcat-without-anki",
-  "route": "/blog/how-to-study-for-mcat-without-anki",
+  "cluster": "focus_habits",
+  "seed": "self explanation study method examples",
+  "keyword": "self explanation study method",
+  "slug": "self-explanation-study-method",
+  "route": "/blog/self-explanation-study-method",
   "category": "Study Techniques",
   "intent": "Informational",
-  "kd_proxy": "Low (<30% est.)",
-  "opportunity_score": 98,
+  "kd_proxy": "Medium (35-50% est.)",
+  "opportunity_score": 64,
   "related_blog_posts": [
-    {
-      "slug": "ai-study-faster",
-      "route": "/blog/ai-study-faster/",
-      "title": "How to Use AI to Study Faster (Without Cheating Yourself)",
-      "category": "Study Techniques"
-    },
-    {
-      "slug": "dual-code-theory-is-related-to",
-      "route": "/blog/dual-code-theory-is-related-to/",
-      "title": "What Dual Code Theory Is Related To: Memory & Study",
-      "category": "Study Techniques"
-    },
-    {
-      "slug": "elaborative-interrogation-revision-technique",
-      "route": "/blog/elaborative-interrogation-revision-technique/",
-      "title": "Elaborative Interrogation Revision Technique: Study Guide",
-      "category": "Study Techniques"
-    },
     {
       "slug": "interleaved-practice-study-method",
       "route": "/blog/interleaved-practice-study-method/",
@@ -35,39 +17,48 @@
       "category": "Study Techniques"
     },
     {
-      "slug": "why-is-cornell-notes-effective",
-      "route": "/blog/why-is-cornell-notes-effective/",
-      "title": "Why Is Cornell Notes Effective? Science & Study Guide",
+      "slug": "active-recall-and-spaced-repetition-study-method-pdf",
+      "route": "/blog/active-recall-and-spaced-repetition-study-method-pdf/",
+      "title": "Active Recall & Spaced Repetition Study Method for PDFs",
+      "category": "Memory Science"
+    },
+    {
+      "slug": "how-to-study-for-mcat-without-anki",
+      "route": "/blog/how-to-study-for-mcat-without-anki/",
+      "title": "How to Study for MCAT Without Anki (High-Score Plan)",
+      "category": "Study Techniques"
+    },
+    {
+      "slug": "how-to-summarize-a-research-paper",
+      "route": "/blog/how-to-summarize-a-research-paper/",
+      "title": "How to Summarize a Research Paper (3-Pass Method)",
+      "category": "Study Techniques"
+    },
+    {
+      "slug": "ai-study-faster",
+      "route": "/blog/ai-study-faster/",
+      "title": "How to Use AI to Study Faster (Without Cheating Yourself)",
       "category": "Study Techniques"
     }
   ],
   "evidence": [
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W4414114779",
-      "title": "Biodiesel: A comprehensive review of properties, catalyst types, and feedstock sources",
-      "journal": "Results in Chemistry",
-      "pubdate": "2025",
-      "first_author": "V.S. Shanthini",
-      "url": "https://doi.org/10.1016/j.rechem.2025.102678"
+      "source": "PubMed",
+      "id": "32758215",
+      "title": "Refuting misconceptions in medical physiology",
+      "journal": "BMC medical education",
+      "pubdate": "2020 Aug 5",
+      "first_author": "Versteeg M",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32758215/"
     },
     {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W4409375820",
-      "title": "Circularity within carbon capture networks: A review of capture and utilization technologies",
-      "journal": "Journal of CO2 Utilization",
-      "pubdate": "2025",
-      "first_author": "Ikhlas Ghiat",
-      "url": "https://doi.org/10.1016/j.jcou.2025.103075"
-    },
-    {
-      "source": "OpenAlex",
-      "id": "https://openalex.org/W7127331648",
-      "title": "PersistBench: When Should Long-Term Memories Be Forgotten by LLMs?",
-      "journal": "International Conference on Machine Learning",
-      "pubdate": "2026",
-      "first_author": "Sidharth Pulipaka",
-      "url": "https://doi.org/10.48550/arxiv.2602.01146"
+      "source": "PubMed",
+      "id": "3963780",
+      "title": "Infancy",
+      "journal": "Annual review of psychology",
+      "pubdate": "1986",
+      "first_author": "Hay DF",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/3963780/"
     }
   ]
 }
