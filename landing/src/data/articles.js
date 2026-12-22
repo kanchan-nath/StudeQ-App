@@ -1,5 +1,111 @@
 export const ARTICLES = [
   {
+    "slug": "self-explanation-study-method",
+    "route": "/blog/self-explanation-study-method",
+    "kind": "blog",
+    "category": "Study Techniques",
+    "readingTime": "7 min read",
+    "publishedAt": "2026-12-22",
+    "updatedAt": "2026-12-22",
+    "author": "Kanchan Nath",
+    "featured": false,
+    "title": "Self Explanation Study Method: How to Actually Use It",
+    "description": "Learn the self explanation study method with concrete college examples. See how explaining steps out loud beats rereading on hard midterms.",
+    "h1": "The Self Explanation Study Method: Stop Memorizing Steps You Do Not Understand",
+    "takeaway": "The self explanation study method works because it forces you to connect new facts to what you already know while you are still reading or solving problems. Instead of nodding along with worked examples, pausing to explain why each step works exposes hidden gaps before exam day.",
+    "sections": [
+      {
+        "id": "what-is-the-self-explanation-study-method",
+        "heading": "What the Self Explanation Study Method Actually Is",
+        "paragraphs": [
+          "Have you ever watched your professor solve a calculus or organic chemistry problem on the board, nodded along the whole time, and then completely froze when you tried problem number one on the homework?",
+          "That happens because watching someone else's clean logic feels effortless. Your brain mistakes following along for knowing how to generate the next step yourself. The self explanation study method breaks that trap by forcing you to talk through how new information connects to what you already know, right in the middle of reading a chapter or working through a problem set.",
+          "This is not just talking to yourself for the sake of hearing your own voice. In a major meta-analysis covering 64 research reports and 69 effect sizes, [Bisra et al., 2018](https://doi.org/10.1007/s10648-018-9434-x) found that prompting students to self-explain while reading or solving problems produced a consistent medium-to-large learning advantage (g = 0.55) across subjects and grade levels.",
+          "Unlike passive rereading or highlighting, self-explanation is a constructive habit. In classic cognitive science research on biology texts, [Chi et al., 1994](https://doi.org/10.1016/0364-0213(94)90016-7) showed that students who generated explanations as they read built far more accurate mental models of the human circulatory system than unprompted readers who simply read the same passage twice."
+        ]
+      },
+      {
+        "id": "why-it-beats-paraphrasing-and-rereading",
+        "heading": "Self-Explanation vs. Paraphrasing (Do Not Confuse the Two)",
+        "paragraphs": [
+          "Most students try self-explanation once, accidentally turn it into paraphrasing, and wonder why their midterm score did not budge. There is a sharp difference between repeating a sentence in different words and explaining why that sentence is true.",
+          "Paraphrasing sounds like this: 'The textbook says enzymes lower activation energy.' That barely moves the needle. Self-explanation sounds like this: 'Enzymes lower activation energy by stabilizing the transition state, which means more molecules have enough energy to react at body temperature, and that is why the reaction speeds up without changing the final free energy.'",
+          "Notice what happened in that second version. You tied the new sentence back to thermodynamics from two chapters ago. In a comprehensive review of ten study techniques, [Dunlosky et al., 2013](https://pubmed.ncbi.nlm.nih.gov/26173288/) highlighted that students who self-explained while solving concrete practice problems substantially outperformed control groups when faced with unfamiliar, abstract transfer questions later. That transfer skill is the exact thing professors test when they twist a homework problem on a college final."
+        ],
+        "items": [
+          "Paraphrasing stays trapped inside the current sentence and tests surface vocabulary.",
+          "Self-explanation asks why a step happened, what rule allowed it, and what would break if one variable changed.",
+          "When you hit a wall mid-sentence and cannot explain the link, you just caught a misconception before it cost you ten points on the exam."
+        ]
+      },
+      {
+        "id": "four-step-self-explanation-routine",
+        "heading": "How to Use the Self Explanation Study Method in 4 Steps",
+        "paragraphs": [
+          "You do not need a complicated system or extra study hours to make this work. Plug these four steps straight into the reading or problem sets you already have on Canvas this week.",
+          "Start small. Pick one tough section of a lecture slide deck, one worked example from your textbook, or one dense journal article. If you are tackling dense academic PDFs for a seminar or lab report, pairing this routine with our [3-pass research paper breakdown](/blog/how-to-summarize-a-research-paper/) keeps you from getting bogged down in jargon."
+        ],
+        "items": [
+          "Step 1 (Pause at every major step or paragraph): Do not wait until the end of a 25-page chapter. Stop after each worked-example line, diagram, or core mechanism.",
+          "Step 2 (Ask one of three sharp prompts): Ask yourself 'Why is this step valid here?', 'How does this connect to what I learned earlier?', or 'What assumption is hiding behind this claim?'",
+          "Step 3 (Answer out loud or in one messy margin line): Force yourself to give a real reason in plain English without staring straight at the answer key.",
+          "Step 4 (Check and repair misconceptions immediately): Compare your explanation against the textbook or lecture notes. Research in medical physiology ([Versteeg et al., 2020](https://pubmed.ncbi.nlm.nih.gov/32758215/)) shows that directly confronting and refuting wrong mental models is key to fixing stubborn science misconceptions."
+        ]
+      },
+      {
+        "id": "real-college-examples-by-subject",
+        "heading": "What Self-Explanation Looks Like in Real College Classes",
+        "paragraphs": [
+          "Self-explanation adapts cleanly across almost every major, as long as the subject has underlying logic rather than pure arbitrary trivia. Here is how it looks in practice during a normal week of classes.",
+          "In STEM problem sets (calculus, physics, general chemistry): Cover the bottom half of a worked example. Before uncovering line three, explain why the author factored out that term or chose conservation of energy instead of kinematics. Once you can explain the trigger that picks the right formula, mix multiple problem types together using the [Interleaved Practice Study Method](/blog/interleaved-practice-study-method/) so you can recognize them cold on exam day.",
+          "In biology, psychology, and pre-med courses: Treat every pathway or experiment as a cause-and-effect chain. Instead of chanting hormone names, ask 'What happens downstream if this receptor gets blocked?' A study of undergraduate biology students ([Biology Study Behaviors Study, PMC10756032](https://pmc.ncbi.nlm.nih.gov/articles/PMC10756032/)) categorized self-explanation as a core active-study behavior because it forces learners to reconstruct mechanisms from long-term memory rather than relying on short-term familiarity.",
+          "In history, economics, or law: Ask how one policy or event caused the next shift, and contrast it with a counterexample from another unit. If you cannot explain why a curve shifts left instead of moving along the curve, circle it and bring that exact question to your TA during office hours."
+        ]
+      },
+      {
+        "id": "turn-self-explanations-into-exam-recall",
+        "heading": "Turn Your Best Explanations Into Fast Exam Checks",
+        "paragraphs": [
+          "Self-explanation builds deep understanding on day one, yet understanding alone can still get rusty two weeks later during finals week. The smartest move is turning the exact 'why' questions you struggled with into quick retrieval checks.",
+          "After a reading session, keep a short list of the three or four concepts where your explanation felt shaky. If you are working off heavy Canvas slide decks or chapter PDFs, our walkthrough on the [Active Recall & Spaced Repetition Study Method for PDFs](/blog/active-recall-and-spaced-repetition-study-method-pdf/) shows how to schedule those checks over 1, 3, and 7 days without drowning in review.",
+          "When your schedule is packed and you do not have an hour to write practice questions from scratch, you can drop your lecture notes into StudeQ's [AI quiz generator](/features/quiz/) to turn those exact concepts into scenario-based checks that test your reasoning. Pairing your messy margin takeaways into clean [structured study notes](/features/note/) gives you a one-page map to explain from memory, and a small deck inside an [AI flashcard maker](/features/flashcard/) works well for the few definitions or formulas you have to recall on sight."
+        ]
+      },
+      {
+        "id": "common-mistakes-that-waste-time",
+        "heading": "Three Self-Explanation Mistakes to Avoid Before Finals",
+        "paragraphs": [
+          "Like any high-effort study technique, self-explanation can backfire if you use it in the wrong place. Keep these three guardrails in mind so you do not waste an entire evening.",
+          "First, do not self-explain pure rote facts that have no logical rule behind them, like an arbitrary historical date or a state capital. Use spaced flashcards for isolated trivia and save self-explanation for concepts, graphs, mechanisms, and multi-step math.",
+          "Second, do not guess wildly without checking your work. If you explain a physics law incorrectly and never verify it against your notes or textbook, you can lock in a wrong mental model. Always verify your reasoning within two minutes.",
+          "Third, keep explanations tight. You are not writing a five-page essay for every paragraph. Two clear spoken sentences that explain the 'why' behind a concept take 20 seconds and do more for your GPA than an hour of neat color-coded highlighting."
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "What is the difference between the self explanation study method and the Feynman technique?",
+        "a": "They are closely related, but the timing is different. The Feynman technique usually happens after you finish a topic by teaching the whole concept simply from scratch. The self explanation study method happens live while you are reading a paragraph or stepping through a worked example, connecting each new line to prior knowledge right away."
+      },
+      {
+        "q": "Should I say my self-explanations out loud or write them down?",
+        "a": "Speaking out loud is faster and keeps you from slipping into mindless copying, which makes it ideal in a dorm room or quiet study room. If you are in a silent library, jotting a one-line 'because...' note in the margin works just as well as long as you write it in your own words without copying the text."
+      },
+      {
+        "q": "Does self-explanation take too long during a busy finals week?",
+        "a": "It feels slower on page one, yet it saves hours over the week because you stop having to reread the same chapter three times. Focus your self-explanation prompts only on the high-weight mechanisms, worked examples, and concepts you keep missing on practice quizzes."
+      },
+      {
+        "q": "Which college subjects benefit most from the self explanation study method?",
+        "a": "Subjects built on cause-and-effect logic or multi-step problem solving see the biggest jump, including biology, physiology, chemistry, physics, calculus, statistics, computer science, psychology, and economics. Pure memorization lists with no logical pattern are better handled with quick spaced flashcards."
+      },
+      {
+        "q": "How do I know if my self-explanation is actually right?",
+        "a": "Check your spoken or written reason immediately against your textbook, lecture slides, or a practice question explanation. If your reasoning predicts the right answer on a fresh problem with different numbers or a new scenario, your mental model is solid; if not, mark it for office hours or TA review."
+      }
+    ]
+  },
+  {
     "slug": "how-to-study-for-mcat-without-anki",
     "route": "/blog/how-to-study-for-mcat-without-anki",
     "kind": "blog",
