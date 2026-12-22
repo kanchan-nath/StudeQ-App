@@ -1,12 +1,13 @@
 {
-  "last_cluster": "us_exams",
-  "last_slug": "how-to-study-for-mcat-without-anki",
+  "last_cluster": "focus_habits",
+  "last_slug": "self-explanation-study-method",
   "last_intent": "Informational",
   "recent_clusters": [
     "focus_habits",
     "us_exams",
     "focus_habits",
     "memory_science",
-    "us_exams"
+    "us_exams",
+    "focus_habits"
   ]
 }
