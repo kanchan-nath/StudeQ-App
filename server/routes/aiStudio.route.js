@@ -2,8 +2,11 @@ import { Router } from "express"
 import { verifyJWT } from "../middlewares/auth.middleware.js"
 import { asyncHandler, ApiResponse, ApiError } from "../utils/Async.js"
 import { UserAiPreferences } from "../models/userAiPreferences.model.js"
+import { UserFeedback } from "../models/feedback.model.js"
 import { TUTOR_PERSONAS, SUPPORTED_LANGUAGES } from "../utils/tutorPrompt.util.js"
 import { gradeEssayWithFallback } from "../utils/essayGrader.util.js"
+import { generateSlideDeckFromText, exportSlideDeckHtml } from "../utils/slideDeck.util.js"
+import { validateAndRedeemPromoCode } from "../utils/promoCode.util.js"
 import defaultLlmRouter from "../adapters/llm/llmRouter.js"
 
 const router = Router()
@@ -81,6 +84,69 @@ router.post(
             llm: defaultLlmRouter,
         })
         return res.status(200).json(new ApiResponse(200, result, "Essay graded"))
+    })
+)
+
+router.post(
+    "/ai/slide-deck",
+    verifyJWT,
+    asyncHandler(async (req, res) => {
+        const { title = "Study Presentation", sourceText = "", slideCount = 6, language = "en" } = req.body || {}
+        if (!String(title || "").trim() && !String(sourceText || "").trim()) {
+            throw new ApiError(400, "Provide a title or sourceText to generate slides.")
+        }
+        const deck = generateSlideDeckFromText({ title, sourceText, slideCount, language })
+        const html = exportSlideDeckHtml(deck)
+        return res.status(200).json(new ApiResponse(200, { deck, html }, "Slide deck generated"))
+    })
+)
+
+router.post(
+    "/users/redeem-code",
+    verifyJWT,
+    asyncHandler(async (req, res) => {
+        const userId = Number(req.user.id)
+        const { code = "" } = req.body || {}
+        const existing = await UserAiPreferences.findOne({ userId }).lean()
+        const result = validateAndRedeemPromoCode({
+            code,
+            redeemedCodes: existing?.redeemedPromoCodes || [],
+        })
+        if (!result.valid) {
+            throw new ApiError(400, result.error)
+        }
+        await UserAiPreferences.findOneAndUpdate(
+            { userId },
+            { $addToSet: { redeemedPromoCodes: result.code }, $setOnInsert: { userId } },
+            { upsert: true, new: true }
+        )
+        return res.status(200).json(new ApiResponse(200, result, result.message))
+    })
+)
+
+router.post(
+    "/users/feedback",
+    verifyJWT,
+    asyncHandler(async (req, res) => {
+        const userId = Number(req.user.id)
+        const { category = "feature", rating = 5, message = "", pageContext = "settings" } = req.body || {}
+        const cleanMsg = String(message || "").trim()
+        if (cleanMsg.length < 5) {
+            throw new ApiError(400, "Feedback message must be at least 5 characters.")
+        }
+        const allowed = ["bug", "feature", "content", "billing", "other"]
+        const safeCategory = allowed.includes(category) ? category : "other"
+        const safeRating = Math.max(1, Math.min(5, Number(rating) || 5))
+        const doc = await UserFeedback.create({
+            userId,
+            category: safeCategory,
+            rating: safeRating,
+            message: cleanMsg.slice(0, 2000),
+            pageContext: String(pageContext || "settings").slice(0, 200),
+        })
+        return res
+            .status(201)
+            .json(new ApiResponse(201, { id: doc._id, category: safeCategory, rating: safeRating }, "Feedback submitted"))
     })
 )
 
