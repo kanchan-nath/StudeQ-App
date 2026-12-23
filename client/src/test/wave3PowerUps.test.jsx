@@ -117,40 +117,43 @@ describe("Wave 3 Power-Ups: Tutor Personas, Voice, Essay Grader, AI Memory & Stu
       </div>
     );
 
-    fireEvent.click(screen.getByText("Guided Mode"));
+    fireEvent.click(screen.getByText(/Socratic Guided: OFF/i));
     expect(onToggleGuidedMode).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByText("/quiz"));
+    fireEvent.click(screen.getByText("Strict Professor"));
+    expect(onPersonaChange).toHaveBeenCalledWith("professor");
+
+    fireEvent.click(screen.getByText("Quick Quiz"));
     expect(onSelect).toHaveBeenCalledWith("/quiz ");
 
-    fireEvent.click(screen.getByText(/Voice Tutor/i));
-    expect(onToggleAutoSpeak).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: /Start voice dictation/i }));
+    expect(screen.getByText(/Web Speech API/i)).toBeInTheDocument();
   });
 
   it("grades essays in EssayGraderPanel using local heuristic fallback when offline", async () => {
     render(<EssayGraderPanel />);
-    const textarea = screen.getByPlaceholderText(/Paste your draft essay here/i);
+    const textarea = screen.getByPlaceholderText(/Paste your essay draft here/i);
     fireEvent.change(textarea, {
       target: {
         value:
           "Spaced repetition improves retention because active retrieval strengthens synaptic pathways. Furthermore, testing oneself on key concepts highlights weak areas before an exam. Therefore, students who combine flashcards with practice quizzes achieve higher long-term recall than passive rereaders.",
       },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Grade My Essay/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Grade Essay$/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/\/ 100/)).toBeInTheDocument();
+      expect(screen.getByText(/Overall Rubric Score/i)).toBeInTheDocument();
     });
   });
 
   it("manages AI memory items and custom rules in AiMemoryRulesCard", async () => {
     render(<AiMemoryRulesCard />);
-    const memInput = screen.getByPlaceholderText(/Add a persistent memory/i);
+    const memInput = screen.getByPlaceholderText(/Add a persistent fact/i);
     fireEvent.change(memInput, { target: { value: "Prefer concise bullet answers" } });
-    fireEvent.click(screen.getByRole("button", { name: /Add/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Add Memory/i }));
     expect(screen.getByText("Prefer concise bullet answers")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Save AI Memory & Rules/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Save AI Preferences/i }));
     await waitFor(() => {
       expect(screen.getByText(/Saved/i)).toBeInTheDocument();
     });
@@ -186,8 +189,8 @@ describe("Wave 3 Power-Ups: Tutor Personas, Voice, Essay Grader, AI Memory & Stu
     fireEvent.click(screen.getByRole("button", { name: /3-Min Knowledge Check/i }));
     expect(onOpenKnowledgeCheck).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: /Got it/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Finish Check/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Know It \(100%\)/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Calculate Mastery %/i }));
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onComplete.mock.calls[0][0].masteryPct).toBe(100);
   });
