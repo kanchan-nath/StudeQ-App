@@ -42,6 +42,8 @@ import AudioRecCaptureInput from "../../components/workspace/capture/AudioRecCap
 import PasteCaptureInput from "../../components/workspace/capture/PasteCaptureInput.jsx";
 import { validatePdfFile, stripPdfExtension } from "../../lib/pdfFileUtils.js";
 import { extractYouTubeId } from "../../lib/youtubeUrlUtils.js";
+import CardsBrowserTable from "../../components/flashcards/CardsBrowserTable.jsx";
+import ImportExportModal from "../../components/flashcards/ImportExportModal.jsx";
 
 const SOURCE_TABS = [
   { id: "Topic", label: "Topic", icon: Tag },
@@ -144,6 +146,8 @@ export default function FlashcardsStudioPage({ forceView = null }) {
     updateFlashcardInDeck,
     deleteFlashcardFromDeck,
     importFlashcardsCsv,
+    bulkUpdateFlashcards,
+    importFormattedFlashcards,
     addOcclusionMask,
     saveOcclusionDiagram,
     removeOcclusionMask,
@@ -169,6 +173,8 @@ export default function FlashcardsStudioPage({ forceView = null }) {
   const [deckSearch, setDeckSearch] = useState("");
   const [deckFilter, setDeckFilter] = useState("all");
   const [csvModalOpen, setCsvModalOpen] = useState(false);
+  const [importExportOpen, setImportExportOpen] = useState(false);
+  const [managerView, setManagerView] = useState("cards");
   const [csvTitle, setCsvTitle] = useState("");
   const [csvText, setCsvText] = useState("");
   const [csvError, setCsvError] = useState("");
@@ -1194,6 +1200,14 @@ export default function FlashcardsStudioPage({ forceView = null }) {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={() => setImportExportOpen(true)}
+            className="px-3.5 py-2 rounded-xl bg-white border border-[#e9e4d9] text-[#1c1926] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#7c3aed]"
+          >
+            <Upload className="w-3.5 h-3.5 text-[#7c3aed]" />
+            Anki / Quizlet
+          </button>
+          <button
+            type="button"
             onClick={() => setCsvModalOpen(true)}
             className="px-3.5 py-2 rounded-xl bg-white border border-[#e9e4d9] text-[#1c1926] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#7c3aed]"
           >
@@ -1600,16 +1614,42 @@ export default function FlashcardsStudioPage({ forceView = null }) {
                 {managingDeck.title} ({managingDeck.cards.length} cards)
               </h3>
             </div>
-            <button
-              type="button"
-              aria-label="Close card manager"
-              onClick={() => setManagingDeckId(null)}
-              className="p-1.5 rounded-lg text-[#686274] hover:bg-[#f3efe6]"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              <div className="inline-flex bg-[#f3efe6] p-1 rounded-xl gap-1">
+                <button
+                  type="button"
+                  onClick={() => setManagerView("cards")}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold ${managerView === "cards" ? "bg-white text-[#7c3aed]" : "text-[#3e3a47]"}`}
+                >
+                  Card Editor
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setManagerView("browser")}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold ${managerView === "browser" ? "bg-white text-[#7c3aed]" : "text-[#3e3a47]"}`}
+                >
+                  Cards Browser (Table)
+                </button>
+              </div>
+              <button
+                type="button"
+                aria-label="Close card manager"
+                onClick={() => setManagingDeckId(null)}
+                className="p-1.5 rounded-lg text-[#686274] hover:bg-[#f3efe6]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
+          {managerView === "browser" ? (
+            <CardsBrowserTable
+              deck={managingDeck}
+              onBulkAction={(deckId, payload) => bulkUpdateFlashcards(deckId, payload)}
+              onToggleStar={(deckId, cardId, starred) => updateFlashcardInDeck(deckId, cardId, { starred })}
+            />
+          ) : (
+          <>
           {/* Add Card Form */}
           <form
             onSubmit={async (e) => {
@@ -1807,8 +1847,18 @@ export default function FlashcardsStudioPage({ forceView = null }) {
               })
             )}
           </div>
+          </>
+          )}
         </div>
       )}
+
+      <ImportExportModal
+        open={importExportOpen}
+        onClose={() => setImportExportOpen(false)}
+        onImportDeck={importFormattedFlashcards}
+        activeDeck={managingDeck || activeDeck}
+        activeCourse={activeCourse}
+      />
 
       {/* CSV Import Modal */}
       {csvModalOpen && (
