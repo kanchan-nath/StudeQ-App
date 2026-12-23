@@ -17,6 +17,7 @@ import {
 import { buildAutoSchedulePlan } from "./timetableScheduler.js"
 import { buildTimetableIcs, parseTimetableIcs } from "./timetableIcs.js"
 import { timetableReminderService } from "./timetableReminder.js"
+import { evaluateStreakWithFreezes, buildStudyHeatmap } from "../utils/streakHeatmap.util.js"
 
 export const buildIcsContent = (events = []) => buildTimetableIcs(events)
 
@@ -580,10 +581,11 @@ export const createPlanningService = ({
         const cached = await cache.getJson(cacheKey)
         if (cached) return { ...cached, cached: true }
 
-        const [decks, quizzes, pinnedDois] = await Promise.all([
+        const [decks, quizzes, pinnedDois, timetableEvents] = await Promise.all([
             fcRepo.findDecksByUser({ userId: user.id }),
             quizRepo.findByUser({ userId: user.id }),
             planRepo.listDois(user.id),
+            planRepo.listEvents(user.id),
         ])
 
         const scoredQuizzes = quizzes.filter((q) => typeof q.lastScore === "number")
@@ -600,12 +602,37 @@ export const createPlanningService = ({
               ? 92
               : 0
 
+        const activityEntries = []
+        for (const ev of timetableEvents || []) {
+            if (ev.status === "completed") {
+                activityEntries.push({
+                    date: ev.completedAt || ev.startDate,
+                    minutes: Number(ev.actualDurationMin || ev.durationMin || 30),
+                })
+            }
+        }
+        for (const d of decks || []) {
+            for (const c of d.cards || []) {
+                if (c.lastReviewedAt) {
+                    activityEntries.push({ date: c.lastReviewedAt, minutes: 5 })
+                }
+            }
+        }
+        const activityDates = activityEntries.map((e) => e.date).filter(Boolean)
+        const streakFreeze = evaluateStreakWithFreezes(activityDates)
+        const heatmap = buildStudyHeatmap(activityEntries, {
+            weeks: 16,
+            freezeDates: streakFreeze.freezeDates,
+        })
+
         const summary = {
             meanRetention,
             meanQuizScore,
             cardsStabilized: totalCards,
             xp: Number(user.totalXp || 0),
-            streakDays: Number(user.streak || 0),
+            streakDays: Math.max(Number(user.streak || 0), streakFreeze.currentStreak),
+            streakFreeze,
+            heatmap,
             pinnedDois,
             cached: false,
         }
