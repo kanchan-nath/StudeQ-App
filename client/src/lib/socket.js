@@ -9,6 +9,7 @@ const connectSocket = () => {
 
   socket = io(BASE_URL, {
     withCredentials: true,
+    transports: ["websocket", "polling"],
     ...(token ? { auth: { token } } : {}),
   });
 
