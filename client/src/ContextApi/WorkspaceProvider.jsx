@@ -52,6 +52,7 @@ import {
   buildAutoScheduleClient,
   parseIcsClient,
 } from "../lib/timetableEngine.js";
+import { parseAnkiTsv, parseQuizletDeck } from "../lib/flashcardImportExport.js";
 
 const DEFAULT_FOCUS_SECONDS = 25 * 60;
 const ACTIVE_PDF_JOB_STORAGE_KEY = "studeq_active_pdf_job";
@@ -1929,6 +1930,107 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
 
       if (!res.ok) {
         setErrorState({ code: res.status || "ERROR", title: "CSV Import Failed", message: res.message });
+        return null;
+      }
+      const saved = res.fromServer ? normalizeDeck(res.data) : localDeck;
+      setStore((prev) => ({ ...prev, decks: [saved, ...prev.decks] }));
+      return saved;
+    },
+    [resolveCourse, store.isTrialMode, initialStore]
+  );
+
+  const bulkUpdateFlashcards = useCallback(
+    async (deckId, { cardIds = [], action, tag = "" }) => {
+      if (!deckId || !Array.isArray(cardIds) || cardIds.length === 0) return null;
+      const idSet = new Set(cardIds.map(String));
+      const applyLocal = (deck) => {
+        if (!deck || deck.id !== deckId) return deck;
+        let nextCards = deck.cards || [];
+        if (action === "delete") {
+          nextCards = nextCards.filter((c) => !idSet.has(String(c.id)));
+        } else {
+          nextCards = nextCards.map((c) => {
+            if (!idSet.has(String(c.id))) return c;
+            if (action === "disable") return { ...c, disabled: true };
+            if (action === "enable") return { ...c, disabled: false };
+            if (action === "set_edit_later" || action === "mark_edit_later") return { ...c, editLater: true };
+            if (action === "clear_edit_later") return { ...c, editLater: false };
+            if (action === "add_tag" || action === "tag_add") {
+              const clean = String(tag || "").trim();
+              if (!clean) return c;
+              const existing = Array.isArray(c.tags) ? c.tags : [];
+              return { ...c, tags: existing.includes(clean) ? existing : [...existing, clean] };
+            }
+            if (action === "reset_progress") {
+              return { ...c, intervalDays: 0, easeFactor: 2.5, reps: 0, lapses: 0, dueNow: true, lastRating: null };
+            }
+            return c;
+          });
+        }
+        const dueCount = nextCards.filter((c) => !c.disabled && c.dueNow !== false).length;
+        return { ...deck, cards: nextCards, dueCount };
+      };
+
+      const res = await syncWithServerOrLocal(
+        `/api/flashcards/${deckId}/cards/bulk`,
+        { method: "POST", body: JSON.stringify({ cardIds, action, tag }) },
+        () => null,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      if (res.fromServer && (res.data?.deck || res.data)) {
+        const updated = normalizeDeck(res.data.deck || res.data);
+        setStore((prev) => ({
+          ...prev,
+          decks: prev.decks.map((d) => (d.id === deckId ? updated : d)),
+        }));
+        return updated;
+      }
+      setStore((prev) => ({
+        ...prev,
+        decks: prev.decks.map(applyLocal),
+      }));
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const importFormattedFlashcards = useCallback(
+    async ({ title, course, format = "anki_tsv", content, termDelimiter = "\t", cardDelimiter = "\n" }) => {
+      const targetCourse = resolveCourse(course);
+      const parsed = format === "quizlet"
+        ? parseQuizletDeck(content, termDelimiter, cardDelimiter)
+        : parseAnkiTsv(content);
+      const localDeck = normalizeDeck({
+        id: `deck-${format}-${Date.now()}`,
+        title: title?.trim() || (format === "quizlet" ? "Imported Quizlet Deck" : "Imported Anki Deck"),
+        course: targetCourse,
+        sourceType: format === "quizlet" ? "Quizlet" : "Anki",
+        cards: parsed.map((c, idx) => ({
+          id: `fc-imp-${Date.now()}-${idx}`,
+          ...c,
+          dueNow: true,
+        })),
+      });
+
+      const res = await syncWithServerOrLocal(
+        "/api/flashcards/import",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            title: localDeck.title,
+            course: targetCourse,
+            format,
+            content,
+            termDelimiter,
+            cardDelimiter,
+          }),
+        },
+        () => localDeck,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) {
+        setErrorState({ code: res.status || "ERROR", title: "Import Failed", message: res.message });
         return null;
       }
       const saved = res.fromServer ? normalizeDeck(res.data) : localDeck;
@@ -4779,6 +4881,8 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     updateFlashcardInDeck,
     deleteFlashcardFromDeck,
     importFlashcardsCsv,
+    bulkUpdateFlashcards,
+    importFormattedFlashcards,
     addOcclusionMask,
     saveOcclusionDiagram,
     removeOcclusionMask,
