@@ -6,8 +6,14 @@ import {
     listNotes,
     getNote,
     createNote,
+    getOrCreateDailyNote,
     updateNote,
     togglePin,
+    moveNote,
+    renameNote,
+    shareNote,
+    getNoteVersions,
+    restoreNoteVersion,
     deleteNote,
     generateMindMap,
 } from "../controllers/notes.controller.js"
@@ -15,8 +21,14 @@ import {
 const router = Router()
 
 router.route("/notes").get(verifyJWT, listNotes).post(verifyJWT, createNote)
+router.route("/notes/daily").post(verifyJWT, getOrCreateDailyNote)
 router.route("/notes/:id").get(verifyJWT, getNote).patch(verifyJWT, updateNote).delete(verifyJWT, deleteNote)
 router.route("/notes/:id/pin").patch(verifyJWT, togglePin)
+router.route("/notes/:id/move").patch(verifyJWT, moveNote)
+router.route("/notes/:id/rename").patch(verifyJWT, renameNote)
+router.route("/notes/:id/share").post(verifyJWT, shareNote)
+router.route("/notes/:id/versions").get(verifyJWT, getNoteVersions)
+router.route("/notes/:id/versions/:versionId/restore").post(verifyJWT, restoreNoteVersion)
 router
     .route("/notes/:id/mindmap")
     .post(verifyJWT, requireCredits(CREDIT_COSTS.MINDMAP_GENERATE, "mindmap_generate"), generateMindMap)
