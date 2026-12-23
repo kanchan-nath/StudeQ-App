@@ -24,3 +24,4 @@ All skills below are self-contained inside `StudeQ-App/.gemini/skills/` so Gemin
 | **seo-geo** | `.gemini/skills/seo-geo/SKILL.md` | AI Overviews / ChatGPT / Perplexity citability |
 | **seo-schema** | `.gemini/skills/seo-schema/SKILL.md` | Schema.org JSON-LD validation & generation |
 | **li-human** | `.gemini/skills/li-human/SKILL.md` | Strip AI fingerprints, em-dashes, and slop words |
+| **google-flow-reel-architect** | `.gemini/skills/google-flow-reel-architect/SKILL.md` | Two-mode competitor Reel/Short frame-by-frame reverse-engineering into reusable 9:16 Google Flow Templates, plus humanized script + <=10s clip prompt generation |
