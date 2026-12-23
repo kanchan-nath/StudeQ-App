@@ -70,6 +70,11 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   });
   const [activeCourse, setActiveCourse] = useState("All Courses");
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [captureMode, setCaptureMode] = useState("capture");
+  const openCaptureModal = useCallback((mode = "capture") => {
+    setCaptureMode(mode);
+    setCaptureOpen(true);
+  }, []);
   const [paywallState, setPaywallState] = useState({ open: false, reason: "" });
   const [synthesisJob, setSynthesisJob] = useState(null);
   const [flashcardJob, setFlashcardJob] = useState(null);
@@ -188,6 +193,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     const onKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        setCaptureMode("search");
         setCaptureOpen((prev) => !prev);
       }
       if (e.key === "Escape") {
@@ -4829,6 +4835,9 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     totalDueCards,
     captureOpen,
     setCaptureOpen,
+    captureMode,
+    setCaptureMode,
+    openCaptureModal,
     paywallState,
     setPaywallState,
     synthesisJob,
