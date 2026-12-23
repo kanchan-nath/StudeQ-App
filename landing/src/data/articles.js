@@ -1,5 +1,109 @@
 export const ARTICLES = [
   {
+    "slug": "how-to-study-canvas-lecture-slides-fast",
+    "route": "/blog/how-to-study-canvas-lecture-slides-fast",
+    "kind": "blog",
+    "category": "AI Study Workflows",
+    "readingTime": "7 min read",
+    "publishedAt": "2026-12-23",
+    "updatedAt": "2026-12-23",
+    "author": "Kanchan Nath",
+    "featured": false,
+    "title": "How to Study Canvas Lecture Slides Fast (4-Pass System)",
+    "description": "Learn how to study Canvas lecture slides fast without mindless rereading. Use this 4-pass system to turn 80-slide decks into exam-ready recall.",
+    "h1": "How to Study Canvas Lecture Slides Fast Without Getting Buried in 300-Slide Decks",
+    "takeaway": "Clicking through 80 Canvas slides in presentation mode feels productive, yet almost none of it survives exam morning. To study Canvas lecture slides fast, export the deck as a clean PDF, tag the 20 percent of slides tied to learning objectives, turn every heading into a cold question, and run a timed post-test right after each unit.",
+    "sections": [
+      {
+        "id": "why-clicking-through-canvas-slides-wastes-hours",
+        "heading": "Why Reading Canvas Slides Straight Through Almost Never Works",
+        "paragraphs": [
+          "Open your Canvas Modules tab a week before midterms and the math gets ugly fast. Five lectures per unit times 65 slides each equals 325 slides, and that is just for one class. Most students respond by opening the Canvas PDF viewer, grabbing a highlighter, and reading from slide one to slide 325.",
+          "It feels safe because every bullet point looks familiar. That familiarity is a trap. In a study of university student study habits, [Liberal Arts College Study Strategies, PMC9731427](https://pmc.ncbi.nlm.nih.gov/articles/PMC9731427/) noted that highlighting and rereading consistently produce tiny or zero learning gains compared to retrieval practice and spaced review.",
+          "Slides are especially sneaky because they pack stripped-down bullet points without full context. Research on students who rely heavily on lecture decks ([PowerPoint Self-Study Reliance Study, PMC10403468](https://pmc.ncbi.nlm.nih.gov/articles/PMC10403468/)) found that while nearly 95 percent of students used PowerPoint slides as their main study resource, passive slide reading encourages shallow rote recall instead of real exam problem-solving.",
+          "If you want to know how to study Canvas lecture slides fast, stop trying to memorize slides in order. Use a tight 4-pass workflow that strips out filler and forces your brain to pull answers cold."
+        ]
+      },
+      {
+        "id": "pass-1-download-and-triage-in-five-minutes",
+        "heading": "Pass 1: Download Out of Canvas and Cut Half the Deck (5 Minutes)",
+        "paragraphs": [
+          "Never study inside the cramped Canvas browser preview window. It loads slowly, invites tab-switching to Grades or Assignments, and makes side-by-side note-taking painful. Download every slide deck for the unit into one local folder first, then close Canvas completely.",
+          "Next, do a ruthless 5-minute triage scan before you read a single paragraph in detail. Almost every college slide deck has 30 to 40 percent dead weight: housekeeping reminders, title banners, cartoon memes, and transition dividers. Skip them.",
+          "Look straight at three places: the Learning Objectives slide at the front, any slide with a comparison table or graph, and the final summary slide. Those are where professors pull 80 percent of multiple-choice distractors and short-answer prompts."
+        ],
+        "items": [
+          "Tag high-yield slides with a simple 1-2-3 label: (1) definitions/equations, (2) mechanisms/graphs, and (3) worked examples.",
+          "Put your phone in another room before starting Pass 2; college study-habit research ([College Study Habits & Exam Performance, PMC8108503](https://pmc.ncbi.nlm.nih.gov/articles/PMC8108503/)) found students lose about 20 percent of their study sessions to distractions, which directly drags down exam scores.",
+          "If your professor uploaded both a bare student deck and a Panopto or Zoom recording, only scrub the recording for slides that have a blank diagram or a single cryptic bullet point."
+        ]
+      },
+      {
+        "id": "pass-2-turn-slide-titles-into-active-questions",
+        "heading": "Pass 2: Turn Every Slide Title Into a Cold Question (15 Minutes)",
+        "paragraphs": [
+          "Here is the fastest mental switch you can make on any lecture deck. Instead of copying bullet points onto a Google Doc, turn each major slide heading into a question and hide the slide.",
+          "For example, if slide 18 says 'Sympathetic vs. Parasympathetic Responses,' write down 'How do sympathetic and parasympathetic signals differ on heart rate, pupils, and digestion?' If slide 31 shows a supply-and-demand shift, write 'What shifts the demand curve left vs. moving along the curve?'",
+          "Whenever you finish a 10-slide cluster, minimize the PDF and answer your own questions out loud in plain English. Anything you nail effortlessly gets crossed off. Anything where you stumble or hedge gets starred so you only spend extra time on the exact slides that could cost you points."
+        ]
+      },
+      {
+        "id": "pass-3-compress-bloated-decks-into-one-page-and-quizzes",
+        "heading": "Pass 3: Compress 80 Slides Into One Clean Sheet and a Practice Quiz",
+        "paragraphs": [
+          "When finals week hits and you have three exams in 48 hours, hand-typing outlines for ten slide decks is not realistic. Use fast workflows to handle the formatting so your energy stays locked on testing yourself.",
+          "If your professor posts raw slide PDFs, our step-by-step guide on how to [Turn Lecture PDF Into Study Guide Free](/blog/turn-lecture-pdf-into-study-guide-free/) walks through stripping filler slides and organizing concepts by syllabus objective. You can also drop a Canvas PDF straight into StudeQ to build scannable [structured study notes](/features/note/) in seconds instead of formatting bullet lists at midnight.",
+          "Once your one-page sheet is ready, immediately test yourself on it. Research comparing quiz timing ([Post-Testing vs. Pre-Testing Study, PMC6760123](https://pmc.ncbi.nlm.nih.gov/articles/PMC6760123/)) showed that post-testing right after studying new material strengthens long-term retention and even helps transfer knowledge to untested exam questions. You can generate targeted practice sets from your deck using StudeQ's [AI quiz generator](/features/quiz/), and our walkthrough on [AI Making Quiz From PDF](/blog/ai-making-quiz-from-pdf/) explains how to spot weak AI questions and fix them fast."
+        ]
+      },
+      {
+        "id": "pass-4-space-your-weak-slides-before-exam-day",
+        "heading": "Pass 4: Isolate Only the 15 Percent You Missed for Spaced Review",
+        "paragraphs": [
+          "The secret to studying Canvas slides fast is never reviewing what you already know twice. After your Pass 3 post-test, pull out strictly the missed concepts, confusing graphs, and formulas you hesitated on.",
+          "Drop those 15 to 20 stubborn facts into StudeQ's [AI flashcard maker](/features/flashcard/) for quick 5-minute phone reviews between classes, or follow our guide on [How to Turn Notes into Flashcards on Quizlet](/blog/how-to-turn-notes-into-flashcards-quizlet/) if your study group shares a class folder there.",
+          "Run two short check-ins before the test: one 10-minute recall pass 48 hours later, and one final 15-minute mixed mini-quiz the evening before exam day. Because you cut 70 percent of the deck early, you get full coverage in a fraction of the hours your classmates spend rereading."
+        ],
+        "items": [
+          "Same day as lecture (10 min): Download the Canvas PDF, tag high-yield slides, and jot 5 slide-title questions.",
+          "48 hours later (15 min): Answer your starred questions cold without peeking at the deck.",
+          "Night before midterm (20 min): Take one timed practice quiz covering only your missed items across all decks in the unit."
+        ]
+      },
+      {
+        "id": "handling-bad-professor-slides",
+        "heading": "What to Do When Your Professor Posts Terrible Canvas Slides",
+        "paragraphs": [
+          "Not every professor posts neat, textbook-ready decks. Sometimes you open Canvas and find 40 slides containing nothing but unlabeled photos, or giant walls of 9-point font pasted straight from a journal paper.",
+          "If the slides are photo-only with almost no text, open the lecture transcript or your rough class notes side by side and write one plain-English caption under every diagram. Your exam will almost certainly reuse those exact figures with the labels stripped off.",
+          "If the slides are overcrowded walls of text, resist the urge to read every word. Bold only the subject, mechanism, and outcome on each slide (max 15 words per slide), then test whether you can explain the diagram or example without looking back. Fast studying is never about reading faster; it is about testing yourself sooner."
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "How fast can you realistically study an 80-slide Canvas lecture deck?",
+        "a": "With the 4-pass method, you can triage an 80-slide deck in 5 minutes, turn key headings into questions in 15 minutes, and run a focused 15-minute post-test, covering the entire lecture actively in about 35 to 45 minutes instead of spending three hours passively rereading."
+      },
+      {
+        "q": "Should I print Canvas lecture slides or study them digitally?",
+        "a": "Digital PDFs are faster to search, trim, and turn into quizzes, especially when decks run 60+ slides. Printing only makes sense for the 3 to 5 slides per lecture that contain dense anatomical diagrams, reaction mechanisms, or graphs you want to label by hand."
+      },
+      {
+        "q": "Is it better to study Canvas lecture slides or the textbook?",
+        "a": "Start with the Canvas lecture slides because professors usually write 75 to 90 percent of exam questions directly from what they taught in class. Use the textbook strictly as a backup reference when a slide bullet point feels too vague to explain in your own words."
+      },
+      {
+        "q": "How do I study Canvas slides when my professor posts them right before the exam?",
+        "a": "Skip full note-taking completely. Do a 5-minute scan for Learning Objectives, tables, and worked examples, generate a quick active-recall quiz from the deck, and spend 80 percent of your remaining time reviewing the exact questions you miss."
+      },
+      {
+        "q": "How many times should I review a lecture slide deck before a midterm?",
+        "a": "Never reread the full deck three times. Go through the full deck once to filter and build questions, then do two short 10-to-15-minute active recall passes focused strictly on the starred concepts and missed quiz items."
+      }
+    ]
+  },
+  {
     "slug": "how-to-study-for-anatomy-and-physiology-lab",
     "route": "/blog/how-to-study-for-anatomy-and-physiology-lab",
     "kind": "blog",
