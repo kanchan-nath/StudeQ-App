@@ -23,6 +23,8 @@ import { transformToBionicReading } from "../../lib/workspaceEngine.js";
 import MathText from "../../components/ui/MathText.jsx";
 import FolderSidebarStrip from "../../components/workspace/FolderSidebarStrip.jsx";
 import NoteActionMenu from "../../components/workspace/NoteActionMenu.jsx";
+import CuratedCatalogPanel from "../../components/library/CuratedCatalogPanel.jsx";
+import SlideDeckStudioPanel from "../../components/studio/SlideDeckStudioPanel.jsx";
 
 function BionicParagraph({ text }) {
   const tokens = useMemo(() => transformToBionicReading(text), [text]);
@@ -64,6 +66,7 @@ export default function NotesStudioPage({ forceView = null }) {
     openDailyNote,
     fetchNoteVersions,
     restoreNoteVersion,
+    createDeck,
   } = useWorkspace();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -80,6 +83,8 @@ export default function NotesStudioPage({ forceView = null }) {
   const [versions, setVersions] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [shareToast, setShareToast] = useState("");
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [slidesOpen, setSlidesOpen] = useState(false);
 
   useEffect(() => {
     if (!focusedReading) return undefined;
@@ -606,6 +611,28 @@ export default function NotesStudioPage({ forceView = null }) {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() => setCatalogOpen((v) => !v)}
+            className={`px-3.5 py-2 rounded-xl border text-sm font-semibold inline-flex items-center gap-1.5 transition-colors ${
+              catalogOpen
+                ? "bg-[#7c3aed] text-white border-[#7c3aed]"
+                : "bg-white border-[#e9e4d9] text-[#1c1926] hover:border-[#7c3aed]"
+            }`}
+          >
+            {catalogOpen ? "Hide Catalog" : "Curated Library"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSlidesOpen((v) => !v)}
+            className={`px-3.5 py-2 rounded-xl border text-sm font-semibold inline-flex items-center gap-1.5 transition-colors ${
+              slidesOpen
+                ? "bg-[#7c3aed] text-white border-[#7c3aed]"
+                : "bg-[#efe9fd] border-[#d9ccf8] text-[#5b21b6] hover:border-[#7c3aed]"
+            }`}
+          >
+            {slidesOpen ? "Hide Slides" : "Slide Studio"}
+          </button>
+          <button
+            type="button"
             onClick={handleOpenDailyNote}
             className="px-3.5 py-2 rounded-xl bg-white border border-[#e9e4d9] text-sm font-semibold text-[#1c1926] inline-flex items-center gap-1.5 hover:border-[#7c3aed]"
           >
@@ -622,6 +649,22 @@ export default function NotesStudioPage({ forceView = null }) {
           </button>
         </div>
       </div>
+
+      {catalogOpen && (
+        <CuratedCatalogPanel
+          onClonePack={async (pack) => {
+            if (typeof createDeck === "function") {
+              await createDeck({
+                title: pack.title,
+                course: pack.subject,
+                cards: pack.cards || [],
+              });
+            }
+          }}
+        />
+      )}
+
+      {slidesOpen && <SlideDeckStudioPanel />}
 
       {shareToast && (
         <div className="px-4 py-2.5 rounded-xl bg-[#ecfdf5] border border-[#a7f3d0] text-xs font-semibold text-[#059669]">
