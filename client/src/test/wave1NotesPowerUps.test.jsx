@@ -5,7 +5,7 @@ import WorkspaceProvider from "../ContextApi/WorkspaceProvider.jsx";
 import UserContext from "../ContextApi/UserContext.js";
 import NotesStudioPage from "../pages/workspace/NotesStudioPage.jsx";
 import MathText from "../components/ui/MathText.jsx";
-import { parseMathSegments, formatLatexExpression } from "../lib/mathRenderer.js";
+import { tokenizeMathText, parseLatexExpression } from "../lib/mathRenderer.js";
 import {
   saveAudioDraft,
   listAudioDrafts,
@@ -31,11 +31,12 @@ function renderWithWorkspace(ui, { initialRoute = "/notes", storeOverride = null
 describe("Wave 1 — Safe Math / LaTeX Renderer", () => {
   it("parses inline $...$ and display $$...$$ segments safely without HTML injection", () => {
     const input = "Energy is $E = mc^2$ and quadratic is $$\\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$";
-    const segments = parseMathSegments(input);
-    expect(segments.some((s) => s.type === "inline" && s.content === "E = mc^2")).toBe(true);
-    expect(segments.some((s) => s.type === "display")).toBe(true);
-    expect(formatLatexExpression("\\alpha + \\beta \\leq \\infty")).toContain("α");
-    expect(formatLatexExpression("x^2 + H_2O")).toContain("²");
+    const tokens = tokenizeMathText(input);
+    expect(tokens.some((t) => t.type === "inline-math" && t.value === "E = mc^2")).toBe(true);
+    expect(tokens.some((t) => t.type === "block-math")).toBe(true);
+    const parsed = parseLatexExpression("\\alpha + \\beta \\leq \\infty");
+    expect(parsed.some((n) => n.value === "α")).toBe(true);
+    expect(parsed.some((n) => n.value === "∞")).toBe(true);
   });
 
   it("renders MathText cleanly and escapes script tags as plain text", () => {
@@ -81,9 +82,9 @@ describe("Wave 1 — Draft Audio Recording Recovery", () => {
       mimeType: "audio/webm",
     });
     const onSynthesize = vi.fn();
-    render(<AudioDraftRecoveryPanel onSynthesizeAudio={onSynthesize} />);
+    render(<AudioDraftRecoveryPanel onSynthesize={onSynthesize} />);
     expect(await screen.findByText(/Organic Chem Audio Draft/i)).toBeInTheDocument();
-    const synthBtn = screen.getByRole("button", { name: /Synthesize/i });
+    const synthBtn = screen.getByRole("button", { name: /Resume and synthesize/i });
     fireEvent.click(synthBtn);
     await waitFor(() => expect(onSynthesize).toHaveBeenCalledTimes(1));
   });
@@ -95,8 +96,8 @@ describe("Wave 1 — Folders, Sorting, 3-Dot Actions, Daily Note, Focused Readin
     const onSelect = vi.fn();
     render(
       <FolderSidebarStrip
-        folders={[{ id: "f1", name: "Physics", color: "#7c3aed" }]}
-        notes={[{ id: "n1", folderId: "f1" }]}
+        folders={[{ id: "f1", name: "Physics", color: "#7c3aed", noteCount: 1 }]}
+        counts={{ all: 1, unfiled: 0 }}
         selectedFolderId="all"
         onSelectFolder={onSelect}
         onCreateFolder={onCreate}
@@ -105,7 +106,7 @@ describe("Wave 1 — Folders, Sorting, 3-Dot Actions, Daily Note, Focused Readin
       />
     );
     expect(screen.getByText("Physics")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /\+ Folder/i }));
+    fireEvent.click(screen.getByRole("button", { name: /\+ New Folder/i }));
     const input = screen.getByPlaceholderText(/Folder name/i);
     fireEvent.change(input, { target: { value: "Algorithms" } });
     fireEvent.submit(input.closest("form"));
@@ -127,7 +128,7 @@ describe("Wave 1 — Folders, Sorting, 3-Dot Actions, Daily Note, Focused Readin
       />
     );
     fireEvent.click(screen.getByRole("button", { name: /Note actions/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Pin/i }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Pin/i }));
     expect(onTogglePin).toHaveBeenCalledWith("n1");
   });
 
