@@ -52,7 +52,7 @@ import {
   buildAutoScheduleClient,
   parseIcsClient,
 } from "../lib/timetableEngine.js";
-import { parseAnkiTsv, parseQuizletDeck } from "../lib/flashcardImportExport.js";
+import { parseAnkiTsv, parseQuizletText } from "../lib/flashcardImportExport.js";
 
 const DEFAULT_FOCUS_SECONDS = 25 * 60;
 const ACTIVE_PDF_JOB_STORAGE_KEY = "studeq_active_pdf_job";
@@ -1999,7 +1999,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     async ({ title, course, format = "anki_tsv", content, termDelimiter = "\t", cardDelimiter = "\n" }) => {
       const targetCourse = resolveCourse(course);
       const parsed = format === "quizlet"
-        ? parseQuizletDeck(content, termDelimiter, cardDelimiter)
+        ? parseQuizletText(content, { termDelimiter, cardDelimiter })
         : parseAnkiTsv(content);
       const localDeck = normalizeDeck({
         id: `deck-${format}-${Date.now()}`,
