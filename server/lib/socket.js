@@ -17,6 +17,8 @@ const initSocket = (httpServer)=>{
             origin: allowedOrigins,
             credentials:true
         },
+        transports: ["websocket", "polling"],
+        allowUpgrades: true,
         pingTimeout: 60_000,
         pingInterval: 25_000,
     })
