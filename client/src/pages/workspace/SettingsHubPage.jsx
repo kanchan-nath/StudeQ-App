@@ -23,6 +23,7 @@ import {
   PreferencesSection,
   PrivacySection,
 } from "../../components/settings/ProfileAccountSection.jsx";
+import AiMemoryRulesCard from "../../components/settings/AiMemoryRulesCard.jsx";
 
 const SECTIONS = [
   { id: "profile", label: "Profile", icon: User },
@@ -202,13 +203,16 @@ export default function SettingsHubPage({ defaultSection = "profile" }) {
           )}
 
           {activeSection === "preferences" && (
-            <PreferencesSection
-              profileForm={hub.profileForm}
-              setProfileForm={hub.setProfileForm}
-              setCurrency={hub.setCurrency}
-              savingProfile={hub.savingProfile}
-              onSaveProfile={hub.handleSaveProfile}
-            />
+            <div className="space-y-6">
+              <PreferencesSection
+                profileForm={hub.profileForm}
+                setProfileForm={hub.setProfileForm}
+                setCurrency={hub.setCurrency}
+                savingProfile={hub.savingProfile}
+                onSaveProfile={hub.handleSaveProfile}
+              />
+              <AiMemoryRulesCard />
+            </div>
           )}
 
           {activeSection === "privacy" && (
