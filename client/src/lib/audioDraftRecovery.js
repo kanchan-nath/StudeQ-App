@@ -157,7 +157,7 @@ export async function saveAudioDraft(input = {}) {
 export async function getAudioDraft(id) {
   if (!id || typeof id !== "string") return null;
   const db = await openDb();
-  let rec = null;
+  let rec;
   if (db) {
     rec = await new Promise((resolve) => {
       const tx = db.transaction(STORE_NAME, "readonly");
@@ -176,7 +176,7 @@ export async function getAudioDraft(id) {
 
 export async function listAudioDrafts(options = {}) {
   const db = await openDb();
-  let records = [];
+  let records;
   if (db) {
     records = await new Promise((resolve) => {
       const tx = db.transaction(STORE_NAME, "readonly");
