@@ -253,7 +253,7 @@ export function BillingPlansPanel({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-[#686274]">Billing Cycle:</span>
           <div className="inline-flex rounded-xl bg-[#fbfaf6] border border-[#e9e4d9] p-1">
             {[
@@ -264,7 +264,7 @@ export function BillingPlansPanel({
                 key={cyc.id}
                 type="button"
                 onClick={() => setBillingCycle(cyc.id)}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                   billingCycle === cyc.id ? "bg-[#7c3aed] text-white" : "text-[#3e3a47]"
                 }`}
               >
@@ -306,7 +306,7 @@ export function BillingPlansPanel({
           <Sparkles className="w-4 h-4 text-[#7c3aed]" />
           <span>Student Promo Code:</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
             placeholder="Try SCHOLAR20"
@@ -314,9 +314,11 @@ export function BillingPlansPanel({
             onChange={(e) => setCouponCode(e.target.value)}
             className="px-3 py-1.5 rounded-lg border border-[#e9e4d9] bg-[#fbfaf6] text-xs font-code-mono"
           />
-          {couponValid && (
+          {couponValid ? (
             <span className="text-xs font-semibold text-[#059669]">20% OFF Applied</span>
-          )}
+          ) : couponCode.trim() ? (
+            <span className="text-xs text-[#686274]">Auto-applies valid codes (e.g. SCHOLAR20)</span>
+          ) : null}
         </div>
       </div>
 
