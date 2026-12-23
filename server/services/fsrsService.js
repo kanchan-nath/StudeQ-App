@@ -106,6 +106,7 @@ export const scheduleFsrsCard = (card, rating, now = new Date()) => {
         lapses: nextLapses,
         retrievability,
         lastRating: rating,
+        lastReviewedAt: base,
         dueAt: new Date(dueMs),
         dueNow: rating === "again",
     }
@@ -200,7 +201,67 @@ export const parseDeckCsv = (csvText = "") => {
     return cards
 }
 
+export const parseAnkiTsv = (tsvText = "") => {
+    const lines = String(tsvText || "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n")
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => l && !l.startsWith("#"))
+    const cards = []
+    for (const line of lines) {
+        const parts = line.split("\t").map((v) => v.trim())
+        if (parts.length < 2) continue
+        const front = parts[0]
+        const back = parts[1]
+        if (!front || !back) continue
+        if (cards.length === 0 && /^(front|question)$/i.test(front) && /^(back|answer)$/i.test(back)) continue
+        const rawTags = parts[2] ? parts[2].split(/[,\s]+/).map((t) => t.trim()).filter(Boolean) : []
+        cards.push({
+            front,
+            back,
+            topic: rawTags[0] || "Anki Import",
+            tags: rawTags,
+            cardType: /\[\[.+?\]\]/.test(front) ? "cloze" : "standard",
+            clozeTemplate: /\[\[.+?\]\]/.test(front) ? front : "",
+            hint: parts[3] || "",
+        })
+    }
+    return cards
+}
+
+export const parseQuizletDeck = (rawText = "", termDelimiter = "\t", cardDelimiter = "\n") => {
+    const tDelim = termDelimiter === "\\t" ? "\t" : termDelimiter || "\t"
+    const cDelim = cardDelimiter === "\\n" ? "\n" : cardDelimiter || "\n"
+    const entries = String(rawText || "")
+        .replace(/\r\n/g, "\n")
+        .split(cDelim)
+        .map((e) => e.trim())
+        .filter(Boolean)
+    const cards = []
+    for (const entry of entries) {
+        const idx = entry.indexOf(tDelim)
+        if (idx === -1) continue
+        const front = entry.slice(0, idx).trim()
+        const back = entry.slice(idx + tDelim.length).trim()
+        if (!front || !back) continue
+        cards.push({
+            front,
+            back,
+            topic: "Quizlet Import",
+            tags: ["quizlet"],
+            cardType: "standard",
+            clozeTemplate: "",
+            hint: "",
+        })
+    }
+    return cards
+}
+
 const normalizeSingleCard = (c) => {
+    const cleanTags = Array.isArray(c.tags)
+        ? c.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 12)
+        : []
     const rawCloze = String(c.clozeTemplate || "").trim()
     if (rawCloze || (c.cardType === "cloze" && /\[\[.+?\]\]/.test(String(c.front || "")))) {
         const template = rawCloze || String(c.front || "")
@@ -215,6 +276,9 @@ const normalizeSingleCard = (c) => {
             topic: String(c.topic || "Cloze Recall").slice(0, 100),
             citation: String(c.citation || "").trim().slice(0, 160),
             starred: Boolean(c.starred),
+            disabled: Boolean(c.disabled),
+            editLater: Boolean(c.editLater),
+            tags: cleanTags,
             intervalDays: Number(c.intervalDays || 0),
             easeFactor: Number(c.easeFactor || 2.5),
             stability: Number(c.stability || 1.0),
@@ -222,6 +286,8 @@ const normalizeSingleCard = (c) => {
             lapses: Number(c.lapses || 0),
             retrievability: Number(c.retrievability || 0.9),
             lastRating: c.lastRating || null,
+            lastReviewedAt: c.lastReviewedAt ? new Date(c.lastReviewedAt) : null,
+            createdAt: c.createdAt ? new Date(c.createdAt) : new Date(),
             dueAt: c.dueAt ? new Date(c.dueAt) : new Date(),
             dueNow: c.dueNow !== false,
         }
@@ -237,6 +303,9 @@ const normalizeSingleCard = (c) => {
         topic: String(c.topic || "General").slice(0, 100),
         citation: String(c.citation || "").trim().slice(0, 160),
         starred: Boolean(c.starred),
+        disabled: Boolean(c.disabled),
+        editLater: Boolean(c.editLater),
+        tags: cleanTags,
         intervalDays: Number(c.intervalDays || 0),
         easeFactor: Number(c.easeFactor || 2.5),
         stability: Number(c.stability || 1.0),
@@ -244,6 +313,8 @@ const normalizeSingleCard = (c) => {
         lapses: Number(c.lapses || 0),
         retrievability: Number(c.retrievability || 0.9),
         lastRating: c.lastRating || null,
+        lastReviewedAt: c.lastReviewedAt ? new Date(c.lastReviewedAt) : null,
+        createdAt: c.createdAt ? new Date(c.createdAt) : new Date(),
         dueAt: c.dueAt ? new Date(c.dueAt) : new Date(),
         dueNow: c.dueNow !== false,
     }
@@ -674,6 +745,112 @@ Return ONLY valid JSON:
         })
     }
 
+    const importFormattedDeck = async ({
+        userId,
+        title,
+        course = "General",
+        format = "anki_tsv",
+        content,
+        termDelimiter = "\t",
+        cardDelimiter = "\n",
+    }) => {
+        let cards = []
+        let sourceType = "CSV"
+        let sourceLabel = "CSV Import"
+        if (format === "anki_tsv") {
+            cards = parseAnkiTsv(content)
+            sourceType = "Anki"
+            sourceLabel = "Anki TSV Import"
+        } else if (format === "quizlet") {
+            cards = parseQuizletDeck(content, termDelimiter, cardDelimiter)
+            sourceType = "Quizlet"
+            sourceLabel = "Quizlet Import"
+        } else {
+            cards = parseDeckCsv(content)
+        }
+        if (!cards.length) {
+            throw new ApiError(400, `No valid flashcards found in ${format} input.`)
+        }
+        return createManualDeck({
+            userId,
+            title,
+            course,
+            sourceType,
+            sourceLabel,
+            cardStyle: "mixed",
+            cards: cards.slice(0, 300),
+        })
+    }
+
+    const bulkUpdateCards = async ({ deckId, userId, cardIds = [], action, tag = "" }) => {
+        const deck = await getDeck({ id: deckId, userId })
+        const idSet = new Set(cardIds.map(String))
+        if (!idSet.size) throw new ApiError(400, "Select at least one flashcard.")
+
+        let affectedCount = 0
+        let nextCards
+        if (action === "delete") {
+            nextCards = (deck.cards || []).filter((c) => {
+                const hit = idSet.has(String(c.id))
+                if (hit) affectedCount += 1
+                return !hit
+            })
+        } else {
+            nextCards = (deck.cards || []).map((c) => {
+                if (!idSet.has(String(c.id))) return c
+                affectedCount += 1
+                switch (action) {
+                    case "disable":
+                        return { ...c, disabled: true }
+                    case "enable":
+                        return { ...c, disabled: false }
+                    case "set_edit_later":
+                    case "mark_edit_later":
+                        return { ...c, editLater: true }
+                    case "clear_edit_later":
+                        return { ...c, editLater: false }
+                    case "tag_add":
+                    case "add_tag": {
+                        const cleanTag = String(tag || "").trim()
+                        if (!cleanTag) return c
+                        const existing = Array.isArray(c.tags) ? c.tags : []
+                        return {
+                            ...c,
+                            tags: existing.includes(cleanTag) ? existing : [...existing, cleanTag].slice(0, 12),
+                        }
+                    }
+                    case "reset_progress":
+                        return {
+                            ...c,
+                            intervalDays: 0,
+                            easeFactor: 2.5,
+                            stability: 1.0,
+                            reps: 0,
+                            lapses: 0,
+                            retrievability: 0.9,
+                            lastRating: null,
+                            lastReviewedAt: null,
+                            dueAt: new Date(),
+                            dueNow: true,
+                        }
+                    default:
+                        throw new ApiError(400, `Unsupported bulk action: ${String(action)}`)
+                }
+            })
+        }
+
+        const dueCount = nextCards.filter((c) => !c.disabled && c.dueNow !== false).length
+        const saved = await repo.saveDeckCards({
+            id: deckId,
+            userId,
+            cards: nextCards,
+            dueCount,
+            retention: deck.retention ?? 92,
+        })
+        await cache.delByPrefix(`dash:${userId}:`)
+        return { deck: saved, affectedCount }
+    }
+
     const deleteDeck = async ({ id, userId }) => {
         const deleted = await repo.deleteDeckOwned({ id, userId })
         if (!deleted) throw new ApiError(404, "Flashcard deck not found")
@@ -728,6 +905,8 @@ Return ONLY valid JSON:
         updateCard,
         deleteCard,
         importCsvDeck,
+        importFormattedDeck,
+        bulkUpdateCards,
         deleteDeck,
         listOcclusion,
         saveOcclusionDiagram,
