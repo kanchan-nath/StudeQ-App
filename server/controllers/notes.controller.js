@@ -3,7 +3,16 @@ import { asyncHandler } from "../utils/asyncHandler.js"
 import { ApiError, ApiResponse } from "../utils/Async.js"
 import defaultNoteService from "../services/noteService.js"
 import defaultCreditService from "../services/creditService.js"
-import { createManualNoteSchema, updateNoteSchema, togglePinSchema } from "../validators/batch2.validator.js"
+import {
+    createManualNoteSchema,
+    updateNoteSchema,
+    togglePinSchema,
+    listNotesQuerySchema,
+    moveNoteSchema,
+    renameNoteSchema,
+    dailyNoteBodySchema,
+    restoreVersionParamSchema,
+} from "../validators/batch2.validator.js"
 
 const assertObjectId = (id, label = "note") => {
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -16,9 +25,18 @@ export const createNotesController = ({
     creditSvc = defaultCreditService,
 } = {}) => {
     const listNotes = asyncHandler(async (req, res) => {
-        const course = String(req.query?.course || "All Courses")
-        const q = String(req.query?.q || "")
-        const notes = await noteSvc.listNotes({ userId: req.user.id, course, q })
+        const parsed = listNotesQuerySchema.safeParse(req.query ?? {})
+        if (!parsed.success) {
+            throw new ApiError(400, parsed.error.issues.map((e) => e.message).join(", "))
+        }
+        const notes = await noteSvc.listNotes({
+            userId: req.user.id,
+            course: parsed.data.course,
+            q: parsed.data.q,
+            folderId: parsed.data.folderId,
+            sortBy: parsed.data.sortBy,
+            sortDir: parsed.data.sortDir,
+        })
         return res.status(200).json(new ApiResponse(200, notes, "Notes fetched"))
     })
 
@@ -35,6 +53,22 @@ export const createNotesController = ({
         }
         const created = await noteSvc.createManualNote({ userId: req.user.id, payload: data })
         return res.status(201).json(new ApiResponse(201, created, "Note created"))
+    })
+
+    const getOrCreateDailyNote = asyncHandler(async (req, res) => {
+        const parsed = dailyNoteBodySchema.safeParse(req.body ?? {})
+        if (!parsed.success) {
+            throw new ApiError(400, parsed.error.issues.map((e) => e.message).join(", "))
+        }
+        const { note, created } = await noteSvc.getOrCreateDailyNote({
+            userId: req.user.id,
+            date: parsed.data.date,
+            course: parsed.data.course,
+        })
+        const statusCode = created ? 201 : 200
+        return res
+            .status(statusCode)
+            .json(new ApiResponse(statusCode, note, created ? "Daily note created" : "Daily note fetched"))
     })
 
     const updateNote = asyncHandler(async (req, res) => {
@@ -57,6 +91,62 @@ export const createNotesController = ({
         return res.status(200).json(new ApiResponse(200, updated, "Note pin updated"))
     })
 
+    const moveNote = asyncHandler(async (req, res) => {
+        assertObjectId(req.params.id, "note")
+        const parsed = moveNoteSchema.safeParse(req.body ?? {})
+        if (!parsed.success) {
+            throw new ApiError(400, parsed.error.issues.map((e) => e.message).join(", "))
+        }
+        const updated = await noteSvc.moveNote({
+            id: req.params.id,
+            userId: req.user.id,
+            folderId: parsed.data.folderId,
+        })
+        return res.status(200).json(new ApiResponse(200, updated, "Note moved"))
+    })
+
+    const renameNote = asyncHandler(async (req, res) => {
+        assertObjectId(req.params.id, "note")
+        const parsed = renameNoteSchema.safeParse(req.body ?? {})
+        if (!parsed.success) {
+            throw new ApiError(400, parsed.error.issues.map((e) => e.message).join(", "))
+        }
+        const updated = await noteSvc.renameNote({
+            id: req.params.id,
+            userId: req.user.id,
+            title: parsed.data.title,
+        })
+        return res.status(200).json(new ApiResponse(200, updated, "Note renamed"))
+    })
+
+    const shareNote = asyncHandler(async (req, res) => {
+        assertObjectId(req.params.id, "note")
+        const shareData = await noteSvc.shareNote({ id: req.params.id, userId: req.user.id })
+        return res.status(200).json(new ApiResponse(200, shareData, "Share link ready"))
+    })
+
+    const getNoteVersions = asyncHandler(async (req, res) => {
+        assertObjectId(req.params.id, "note")
+        const versions = await noteSvc.getNoteVersions({ id: req.params.id, userId: req.user.id })
+        return res
+            .status(200)
+            .json(new ApiResponse(200, { versions, total: versions.length }, "Note versions fetched"))
+    })
+
+    const restoreNoteVersion = asyncHandler(async (req, res) => {
+        assertObjectId(req.params.id, "note")
+        const parsed = restoreVersionParamSchema.safeParse(req.params)
+        if (!parsed.success) {
+            throw new ApiError(400, parsed.error.issues.map((e) => e.message).join(", "))
+        }
+        const updated = await noteSvc.restoreNoteVersion({
+            id: parsed.data.id,
+            userId: req.user.id,
+            versionId: parsed.data.versionId,
+        })
+        return res.status(200).json(new ApiResponse(200, updated, "Note version restored"))
+    })
+
     const deleteNote = asyncHandler(async (req, res) => {
         assertObjectId(req.params.id, "note")
         await noteSvc.deleteNote({ id: req.params.id, userId: req.user.id })
@@ -76,8 +166,36 @@ export const createNotesController = ({
         }
     })
 
-    return { listNotes, getNote, createNote, updateNote, togglePin, deleteNote, generateMindMap }
+    return {
+        listNotes,
+        getNote,
+        createNote,
+        getOrCreateDailyNote,
+        updateNote,
+        togglePin,
+        moveNote,
+        renameNote,
+        shareNote,
+        getNoteVersions,
+        restoreNoteVersion,
+        deleteNote,
+        generateMindMap,
+    }
 }
 
 const defaultCtrl = createNotesController()
-export const { listNotes, getNote, createNote, updateNote, togglePin, deleteNote, generateMindMap } = defaultCtrl
+export const {
+    listNotes,
+    getNote,
+    createNote,
+    getOrCreateDailyNote,
+    updateNote,
+    togglePin,
+    moveNote,
+    renameNote,
+    shareNote,
+    getNoteVersions,
+    restoreNoteVersion,
+    deleteNote,
+    generateMindMap,
+} = defaultCtrl
