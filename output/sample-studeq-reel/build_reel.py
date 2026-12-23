@@ -3,6 +3,7 @@ import os
 import struct
 import subprocess
 import wave
+from PIL import Image, ImageDraw, ImageFont
 
 OUT_DIR = "/Users/kanchannath/Coding/StudeQ-App/output/sample-studeq-reel"
 FINAL_MP4 = os.path.join(OUT_DIR, "studeq_lecture_reel_9x16.mp4")
@@ -18,41 +19,37 @@ CLIPS = [
         "file": os.path.join(OUT_DIR, "clip_yt.mp4"),
         "dur": 3.5,
         "crop": "1980:1120:30:140",
-        "caption_line1": "How I study a 1 hr lecture",
-        "caption_line2": "in 3 minutes",
-        "pill_bg": "0x000000@0.78",
-        "pill_fg": "white",
+        "lines": ["How I study a 1 hr lecture", "in 3 minutes"],
+        "pill_bg": (15, 15, 22, 235),
+        "pill_fg": (255, 255, 255, 255),
     },
     {
         "name": "paste",
         "file": os.path.join(OUT_DIR, "clip_paste.mp4"),
         "dur": 3.5,
         "crop": "1560:980:490:110",
-        "caption_line1": "Just copy + paste",
-        "caption_line2": "the link into StudeQ",
-        "pill_bg": "0x7c3aed@0.92",
-        "pill_fg": "white",
+        "lines": ["Just copy + paste", "the link into StudeQ"],
+        "pill_bg": (124, 58, 237, 245),
+        "pill_fg": (255, 255, 255, 255),
     },
     {
         "name": "notes",
         "file": os.path.join(OUT_DIR, "clip_notes.mp4"),
         "dur": 4.0,
         "crop": "1820:1140:1040:110",
-        "caption_line1": "Detailed Cornell notes",
-        "caption_line2": "in seconds",
-        "pill_bg": "0xffffff@0.95",
-        "pill_fg": "0x161024",
+        "lines": ["Detailed Cornell notes", "in seconds"],
+        "pill_bg": (255, 255, 255, 248),
+        "pill_fg": (22, 16, 36, 255),
     },
     {
         "name": "quiz",
         "file": os.path.join(OUT_DIR, "clip_quiz.mp4"),
         "dur": 4.0,
         "crop": "1580:1180:500:180",
-        "caption_line1": "Auto practice quizzes",
-        "caption_line2": "+ grounded rationales",
-        "pill_bg": "0x7c3aed@0.92",
-        "pill_fg": "white",
-        "cta": "app-studeq.onrender.com",
+        "lines": ["Auto practice quizzes", "+ grounded rationales"],
+        "pill_bg": (124, 58, 237, 245),
+        "pill_fg": (255, 255, 255, 255),
+        "cta": "the site is app-studeq.onrender.com",
     },
 ]
 
@@ -83,13 +80,16 @@ def generate_beat_sfx(total_sec: float, cut_points: list[float], out_wav: str) -
 
     for i in range(n_samples):
         t = i / sr
-        # Subtle warm sub pulse on every beat
         b_pos = t % beat_len
-        kick = math.exp(-b_pos * 18.0) * math.sin(2.0 * math.pi * (95.0 - 45.0 * min(1.0, b_pos * 10.0)) * b_pos)
-        # Soft hi-hat tick on off-beats
+        kick = math.exp(-b_pos * 18.0) * math.sin(
+            2.0 * math.pi * (95.0 - 45.0 * min(1.0, b_pos * 10.0)) * b_pos
+        )
         half_pos = (t + beat_len * 0.5) % beat_len
-        hat = math.exp(-half_pos * 45.0) * (0.15 if int(t * 2) % 2 == 0 else 0.08) * math.sin(2.0 * math.pi * 5200.0 * half_pos)
-        # Warm pad chord undertone
+        hat = (
+            math.exp(-half_pos * 45.0)
+            * (0.15 if int(t * 2) % 2 == 0 else 0.08)
+            * math.sin(2.0 * math.pi * 5200.0 * half_pos)
+        )
         pad = 0.06 * (
             math.sin(2.0 * math.pi * 130.81 * t)
             + 0.6 * math.sin(2.0 * math.pi * 196.00 * t)
@@ -97,11 +97,12 @@ def generate_beat_sfx(total_sec: float, cut_points: list[float], out_wav: str) -
         )
         val = 0.28 * kick + hat + pad
 
-        # Crisp transition pop at each cut point
         for cp in cut_points:
             dt = t - cp
             if 0.0 <= dt < 0.09:
-                pop = math.exp(-dt * 42.0) * math.sin(2.0 * math.pi * (720.0 - 3000.0 * dt) * dt)
+                pop = math.exp(-dt * 42.0) * math.sin(
+                    2.0 * math.pi * (720.0 - 3000.0 * dt) * dt
+                )
                 val += 0.38 * pop
 
         buf[i] = max(-0.85, min(0.85, val))
@@ -114,8 +115,80 @@ def generate_beat_sfx(total_sec: float, cut_points: list[float], out_wav: str) -
         wf.writeframes(frames)
 
 
-def escape_drawtext(s: str) -> str:
-    return s.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
+def draw_pill(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont,
+    center_x: int,
+    top_y: int,
+    bg_rgba: tuple[int, int, int, int],
+    fg_rgba: tuple[int, int, int, int],
+    pad_x: int = 34,
+    pad_y: int = 18,
+    radius: int = 24,
+) -> int:
+    bbox = draw.textbbox((0, 0), text, font=font)
+    tw = bbox[2] - bbox[0]
+    th = bbox[3] - bbox[1]
+    x0 = center_x - tw // 2 - pad_x
+    x1 = center_x + tw // 2 + pad_x
+    y0 = top_y
+    y1 = top_y + th + pad_y * 2
+    draw.rounded_rectangle([x0, y0, x1, y1], radius=radius, fill=bg_rgba)
+    draw.text((center_x - tw // 2, y0 + pad_y - bbox[1]), text, font=font, fill=fg_rgba)
+    return y1
+
+
+def make_overlay_png(idx: int, spec: dict) -> str:
+    img = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    font_main = ImageFont.truetype(FONT_PATH, 52)
+    font_cta = ImageFont.truetype(FONT_PATH, 42)
+    font_tag = ImageFont.truetype(FONT_PATH, 28)
+
+    # Subtle top studio tag inside safe zone
+    draw_pill(
+        draw,
+        "STUDEQ WORKFLOW",
+        font_tag,
+        540,
+        165,
+        (239, 233, 253, 235),
+        (124, 58, 237, 255),
+        pad_x=22,
+        pad_y=10,
+        radius=16,
+    )
+
+    y = 250
+    for line in spec["lines"]:
+        y = draw_pill(
+            draw,
+            line,
+            font_main,
+            540,
+            y,
+            spec["pill_bg"],
+            spec["pill_fg"],
+        ) + 14
+
+    if "cta" in spec:
+        draw_pill(
+            draw,
+            spec["cta"],
+            font_cta,
+            540,
+            1410,
+            (255, 244, 203, 248),
+            (22, 16, 36, 255),
+            pad_x=32,
+            pad_y=20,
+            radius=24,
+        )
+
+    out_png = os.path.join(OUT_DIR, f"overlay_{idx}_{spec['name']}.png")
+    img.save(out_png)
+    return out_png
 
 
 def render_segment(idx: int, spec: dict) -> str:
@@ -123,27 +196,14 @@ def render_segment(idx: int, spec: dict) -> str:
     src_dur = probe_duration(src)
     seg_dur = spec["dur"]
     start_t = max(0.0, src_dur - seg_dur - 0.3)
+    overlay_png = make_overlay_png(idx, spec)
     seg_out = os.path.join(OUT_DIR, f"seg_{idx}_{spec['name']}.mp4")
 
-    c1 = escape_drawtext(spec["caption_line1"])
-    c2 = escape_drawtext(spec["caption_line2"])
-
-    # Crop hero UI, scale cleanly to 1020px wide inside 1080x1920 Academic Violet Studio canvas
-    vf_parts = [
-        f"fps=30",
-        f"crop={spec['crop']}",
-        f"scale=1020:-2:flags=lanczos",
-        f"pad=1080:1920:(ow-iw)/2:560:color=0x161024",
-        f"drawtext=fontfile='{FONT_PATH}':text='{c1}':fontsize=54:fontcolor={spec['pill_fg']}:box=1:boxcolor={spec['pill_bg']}:boxborderw=18:x=(w-text_w)/2:y=245",
-        f"drawtext=fontfile='{FONT_PATH}':text='{c2}':fontsize=54:fontcolor={spec['pill_fg']}:box=1:boxcolor={spec['pill_bg']}:boxborderw=18:x=(w-text_w)/2:y=335",
-    ]
-    if "cta" in spec:
-        cta = escape_drawtext(spec["cta"])
-        vf_parts.append(
-            f"drawtext=fontfile='{FONT_PATH}':text='{cta}':fontsize=44:fontcolor=0x161024:box=1:boxcolor=0xfff4cb@0.98:boxborderw=20:x=(w-text_w)/2:y=1460"
-        )
-
-    vf = ",".join(vf_parts)
+    fc = (
+        f"[0:v]fps=30,crop={spec['crop']},scale=1020:-2:flags=lanczos,"
+        f"pad=1080:1920:(ow-iw)/2:560:color=0x161024[bg];"
+        f"[bg][1:v]overlay=0:0[out]"
+    )
     cmd = [
         "ffmpeg",
         "-y",
@@ -153,8 +213,12 @@ def render_segment(idx: int, spec: dict) -> str:
         f"{seg_dur:.2f}",
         "-i",
         src,
-        "-vf",
-        vf,
+        "-i",
+        overlay_png,
+        "-filter_complex",
+        fc,
+        "-map",
+        "[out]",
         "-c:v",
         "libx264",
         "-pix_fmt",
