@@ -411,7 +411,7 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
                 placeholder="Add milestone task..."
                 className="flex-1 px-3.5 py-2 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm"
               />
-              <button type="submit" className="px-4 py-2 rounded-xl bg-[#f3efe6] text-xs font-semibold text-[#1c1926]">
+              <button type="submit" className="px-4 py-2 rounded-xl bg-[#f3efe6] text-xs font-semibold text-[#1c1926] whitespace-nowrap shrink-0">
                 + Add Task
               </button>
             </form>
