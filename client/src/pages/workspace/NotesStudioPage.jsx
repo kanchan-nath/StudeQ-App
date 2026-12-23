@@ -630,12 +630,18 @@ export default function NotesStudioPage({ forceView = null }) {
       )}
 
       <FolderSidebarStrip
-        folders={store.folders || []}
-        notes={store.notes || []}
+        folders={(store.folders || []).map((f) => ({
+          ...f,
+          noteCount: (store.notes || []).filter((n) => String(n.folderId || "") === String(f.id)).length,
+        }))}
+        counts={{
+          all: (store.notes || []).length,
+          unfiled: (store.notes || []).filter((n) => !n.folderId).length,
+        }}
         selectedFolderId={selectedFolderId}
         onSelectFolder={setSelectedFolderId}
         onCreateFolder={createFolder}
-        onRenameFolder={renameFolder}
+        onRenameFolder={(folderId, name) => renameFolder(folderId, { name })}
         onDeleteFolder={deleteFolder}
       />
 
