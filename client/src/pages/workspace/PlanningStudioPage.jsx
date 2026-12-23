@@ -42,6 +42,9 @@ import {
 } from "../../lib/timetableEngine.js";
 import StreakFreezeBadge from "../../components/analytics/StreakFreezeBadge.jsx";
 import StudyHeatmapCard from "../../components/analytics/StudyHeatmapCard.jsx";
+import StudyPlanModeSelector from "../../components/planning/StudyPlanModeSelector.jsx";
+import KnowledgeCheckModal from "../../components/planning/KnowledgeCheckModal.jsx";
+import { buildModeSchedule } from "../../lib/studyPlanModes.js";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const DURATION_PRESETS = [25, 45, 60, 90];
@@ -141,6 +144,10 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [planTopicsInput, setPlanTopicsInput] = useState("");
   const [doiQuery, setDoiQuery] = useState("");
+  const [planMode, setPlanMode] = useState("standard");
+  const [topicMastery, setTopicMastery] = useState({});
+  const [knowledgeCheckOpen, setKnowledgeCheckOpen] = useState(false);
+  const [modeSchedulePreview, setModeSchedulePreview] = useState(null);
 
   useEffect(() => {
     if (activeSection !== "timetable") return;
@@ -320,6 +327,30 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
           />
         </div>
 
+        <StudyPlanModeSelector
+          mode={planMode}
+          onSelectMode={(nextMode) => {
+            setPlanMode(nextMode);
+            const parsedTopics = planTopicsInput
+              .split(",")
+              .map((t) => t.trim())
+              .filter(Boolean);
+            const topics = parsedTopics.length
+              ? parsedTopics
+              : examTasks.map((t) => t.title).slice(0, 6);
+            setModeSchedulePreview(
+              buildModeSchedule({
+                topics,
+                daysRemaining: store.examPlan?.daysRemaining || 7,
+                mode: nextMode,
+              })
+            );
+          }}
+          topicMastery={topicMastery}
+          tasks={examTasks}
+          onOpenKnowledgeCheck={() => setKnowledgeCheckOpen(true)}
+        />
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <section className="lg:col-span-7 card-paper p-5 space-y-4">
             <div className="flex items-center justify-between">
@@ -390,13 +421,13 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
             <h2 className="font-display-serif text-lg font-semibold text-[#1c1926]">
               Day-by-Day Roadmap
             </h2>
-            {generatedDays.length === 0 ? (
+            {(modeSchedulePreview || generatedDays).length === 0 ? (
               <p className="text-xs text-[#686274]">
-                Click &ldquo;Generate AI Study Plan&rdquo; to allocate remaining syllabus modules cleanly before your exam.
+                Click &ldquo;Generate AI Study Plan&rdquo; or pick a study mode above to allocate remaining syllabus modules cleanly before your exam.
               </p>
             ) : (
               <div className="space-y-2.5">
-                {generatedDays.map((d) => (
+                {(modeSchedulePreview || generatedDays).map((d) => (
                   <div key={d.day} className="p-3 rounded-xl bg-[#efe9fd]/45 border border-[#d9ccf8] text-xs space-y-1">
                     <div className="flex justify-between font-semibold text-[#1c1926]">
                       <span>Day {d.day} · {d.focusMode}</span>
@@ -409,6 +440,19 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
             )}
           </aside>
         </div>
+
+        <KnowledgeCheckModal
+          open={knowledgeCheckOpen}
+          onClose={() => setKnowledgeCheckOpen(false)}
+          tasks={examTasks}
+          decks={store.decks || []}
+          onComplete={(res) => {
+            setTopicMastery((prev) => ({ ...prev, ...(res.topicMasteryPatch || {}) }));
+            if (res.recommendedMode) {
+              setPlanMode(res.recommendedMode);
+            }
+          }}
+        />
       </div>
     );
   }
