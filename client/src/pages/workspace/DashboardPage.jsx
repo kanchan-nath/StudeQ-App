@@ -25,6 +25,7 @@ import AudioRecCaptureInput from "../../components/workspace/capture/AudioRecCap
 import PasteCaptureInput from "../../components/workspace/capture/PasteCaptureInput.jsx";
 import TopicCaptureInput from "../../components/workspace/capture/TopicCaptureInput.jsx";
 import { stripPdfExtension, validatePdfFile } from "../../lib/pdfFileUtils.js";
+import StudyForestCard from "../../components/workspace/StudyForestCard.jsx";
 
 const CAPTURE_SOURCES = [
   { id: "PDF", label: "PDF", icon: FileText },
@@ -512,6 +513,13 @@ export default function DashboardPage() {
             })}
           </div>
         </div>
+
+        <StudyForestCard
+          tasks={store.examPlan?.tasks || []}
+          timetableEvents={store.timetableEvents || []}
+          notes={store.notes || []}
+          decks={store.decks || []}
+        />
       </aside>
     </div>
   );
