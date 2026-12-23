@@ -31,6 +31,12 @@ If the user's input is ambiguous (for example, they attach a video and also give
    - Specify each clip's **Start State** and **End State** so adjacent clips cut cleanly on motion or matching framing.
 5. **No Garbled AI Text Inside Flow Video:**
    - Instruct Google Flow **NOT** to render random floating text, fake subtitles, or unreadable UI gibberish unless a specific short visual prop (e.g., a crisp notebook word or clean screen glow) is explicitly needed. Add text overlays and captions in post-production.
+6. **Hybrid Product-Swap Rule (Never Hallucinate StudeQ UI):**
+   - Text-to-video cannot draw real software UI accurately. Never ask Google Flow to invent StudeQ dashboards from scratch.
+   - Replace competitor software moments using one of 3 exact methods:
+     - **`FLOW_IMG2VID`**: User attaches a crisp StudeQ screenshot as Google Flow's start frame/reference image, and Flow animates camera motion or hand interaction around it.
+     - **`STUDEQ_SCREEN`**: Cut away from `<=10s` Flow clips to a real `2–4s` StudeQ screen recording in the video editor.
+     - **`EDITOR_OVERLAY`**: Flow generates clean hands/desk/blank-screen or dark backdrop (`<=10s`), and user overlays real StudeQ UI cards/recordings in CapCut/Premiere.
 
 ---
 
@@ -46,6 +52,7 @@ Log every distinct cut/beat in a **Frame-by-Frame Breakdown Table**:
 - `Camera Motion` (snap push-in, whip pan, handheld micro-shake, locked tripod, slow dolly)
 - `Lighting & Color Palette` (key light direction, warm/cool contrast, dominant hex/moods)
 - `On-Screen Text & Graphics` (exact text placement, font vibe, highlight style, stickers/arrows)
+- `Product Beat Tag` (`NONE` or `[PRODUCT_SWAP_BEAT]` whenever competitor software/app/UI appears)
 - `Transition & Audio/SFX Cue` (hard cut, match cut, zoom transition, whoosh, pop, music drop, spoken hook)
 
 ### Step 1.2: Extract the Viral Blueprint
@@ -60,10 +67,11 @@ Summarize the underlying mechanics in 5 crisp bullets:
 Generate a **self-contained, copy-ready Markdown template** wrapped in a ````markdown```` code block (or downloadable structure) that the user can save as `<template-name>.md` and attach in Mode 2.
 
 The Template MUST contain:
-- **Template Metadata:** `template_name`, `source_style`, `aspect_ratio: 9:16`, `recommended_total_duration`, `total_10s_clips_needed`, `audio_mode` (`VO + Foley SFX` vs `Native Flow Audio`).
+- **Template Metadata:** `template_name`, `source_style`, `aspect_ratio: 9:16`, `recommended_total_duration`, `total_10s_clips_needed`, `product_swap_beats_count`, `audio_mode` (`VO + Foley SFX` vs `Native Flow Audio`).
 - **Global Visual & Continuity DNA:** Exact camera/lens spec, lighting rules, color palette tokens, and `[CHARACTER / SETTING CONTINUITY PLACEHOLDER]` slots.
 - **10-Second Clip Slot Blueprint:** For each `<=10s` slot (`Clip 1 [0:00–0:10]`, `Clip 2 [0:10–0:20]`, ...):
   - Sub-beat breakdown inside that 10s window (`0–3s`, `3–7s`, `7–10s`) so the generated 10s Flow clip has the exact same fast visual rhythm as the competitor!
+  - Mark any `[PRODUCT_SWAP_BEAT]` inside that clip (`[STUDEQ_FEATURE_SLOT]`, recommended swap method: `FLOW_IMG2VID` / `STUDEQ_SCREEN` / `EDITOR_OVERLAY`).
   - Exact camera motion, subject action template, safe-zone text slot, and stitch/cut handoff rule into the next clip.
 - **Script Slot Structure:** Exact beat-by-beat spoken structure (`Hook [0–3s]`, `Tension/Problem [3–10s]`, `Mechanism/Shift [10–20s]`, `Payoff/CTA [20–30s]`) with target word counts per slot.
 - **Post-Production Overlay & Edit Map:** Text styling, cut points, SFX triggers, and how to clip the 10s renders side-by-side.
@@ -74,6 +82,15 @@ End Mode 1 with:
 ---
 
 ## MODE 2: Template + Topic (or Script) -> Humanized Script + 10s Google Flow Prompts
+
+### Step 2.0: Interactive Product-Swap Gate (Discuss Before Generating If Needed)
+If the attached Template contains `[PRODUCT_SWAP_BEAT]` / `[STUDEQ_FEATURE_SLOT]` placeholders and the user has NOT already specified how to replace them:
+**Stop briefly and ask at most 3 crisp questions** before writing the final prompts:
+1. **Feature Mapping:** Which exact **StudeQ feature/page** replaces each `[PRODUCT_SWAP_BEAT]` (e.g., PDF-to-Flashcards, Active Recall Quiz, Study Rooms, Notes)?
+2. **Swap Method per Beat:** For each UI beat, prefer **`FLOW_IMG2VID`** (attach StudeQ screenshot in Flow), **`STUDEQ_SCREEN`** (cut to real 2–4s screen recording), or **`EDITOR_OVERLAY`** (overlay StudeQ UI card over clean Flow footage)?
+3. **Asset Checklist:** Do you want a quick StudeQ Capture Checklist listing exact screenshots/recordings to grab?
+
+*(Skip Step 2.0 and run straight through Steps 2.1–2.4 if the user already specified all StudeQ replacements or says "use recommended defaults".)*
 
 ### Step 2.1: Detect Inputs & Resolve Script
 Check what the user provided alongside the Template:
@@ -117,8 +134,8 @@ Always present Mode 2 in this exact 5-section order:
 1. **Humanized Spoken Script (Teleprompter-Ready)** — 1 sentence per line, blank line between lines, total word count, and estimated runtime (`Xs`).
 2. **10-Second Side-by-Side Clip Map** — Table: `Clip # | Duration (<=10s) | Spoken Lines Covered | Visual Beat | Cut / Stitch Handoff`.
 3. **Master Continuity Anchor** — The locked character/environment/lighting/lens spec shared across all clips.
-4. **Copy-Paste Google Flow Prompts (`9:16`, `<=10s` each)** — One clean code block per clip (`Clip 1`, `Clip 2`, ..., `Clip N`) ready to copy straight into Google Flow.
-5. **Post-Production & Side-by-Side Stitching Guide** — Exact on-screen text per timestamp (safe-zone placed), cut/speed-ramp notes, transition SFX, and BGM mood so the user clips the `10s` Flow videos side-by-side into a finished viral Reel/Short.
+4. **Copy-Paste Google Flow Prompts (`9:16`, `<=10s` each)** — One clean code block per clip (`Clip 1`, `Clip 2`, ..., `Clip N`) ready to copy straight into Google Flow (plus `FLOW_IMG2VID` image attachment note wherever applicable).
+5. **StudeQ Product-Swap Capture Checklist & Side-by-Side Stitching Guide** — Exact StudeQ screenshots/recordings to grab (`STUDEQ_SCREEN` / `FLOW_IMG2VID` / `EDITOR_OVERLAY`), exact on-screen text per timestamp (safe-zone placed), cut/speed-ramp notes, transition SFX, and BGM mood so the user clips the `10s` Flow videos side-by-side into a finished viral Reel/Short.
 
 ---
 
