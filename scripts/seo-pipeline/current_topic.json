@@ -1,43 +1,43 @@
 {
   "target_market": "United States (en-US)",
-  "cluster": "note_workflows",
-  "seed": "turn lecture pdf into study guide free",
-  "keyword": "turn lecture pdf into study guide free",
-  "slug": "turn-lecture-pdf-into-study-guide-free",
-  "route": "/blog/turn-lecture-pdf-into-study-guide-free",
-  "category": "AI Study Workflows",
+  "cluster": "us_exams",
+  "seed": "how to study for anatomy and physiology lab",
+  "keyword": "how to study for anatomy and physiology lab",
+  "slug": "how-to-study-for-anatomy-and-physiology-lab",
+  "route": "/blog/how-to-study-for-anatomy-and-physiology-lab",
+  "category": "Study Techniques",
   "intent": "Informational",
   "kd_proxy": "Low (<30% est.)",
   "opportunity_score": 86,
   "related_blog_posts": [
     {
-      "slug": "how-to-turn-notes-into-flashcards-quizlet",
-      "route": "/blog/how-to-turn-notes-into-flashcards-quizlet/",
-      "title": "How to Turn Notes into Flashcards on Quizlet (Fast Guide)",
-      "category": "AI Study Workflows"
+      "slug": "self-explanation-study-method",
+      "route": "/blog/self-explanation-study-method/",
+      "title": "Self Explanation Study Method: How to Actually Use It",
+      "category": "Study Techniques"
     },
     {
-      "slug": "best-ai-study-tools-for-college-students",
-      "route": "/blog/best-ai-study-tools-for-college-students/",
-      "title": "Best AI Study Tools for College Students (2026 Guide)",
-      "category": "AI Study Workflows"
+      "slug": "how-to-study-for-mcat-without-anki",
+      "route": "/blog/how-to-study-for-mcat-without-anki/",
+      "title": "How to Study for MCAT Without Anki (High-Score Plan)",
+      "category": "Study Techniques"
     },
     {
-      "slug": "concept-mapping-in-social-studies-pdf",
-      "route": "/blog/concept-mapping-in-social-studies-pdf/",
-      "title": "Concept Mapping in Social Studies PDF: 1-Page Study Guide",
-      "category": "AI Study Workflows"
+      "slug": "ai-study-faster",
+      "route": "/blog/ai-study-faster/",
+      "title": "How to Use AI to Study Faster (Without Cheating Yourself)",
+      "category": "Study Techniques"
+    },
+    {
+      "slug": "dual-code-theory-is-related-to",
+      "route": "/blog/dual-code-theory-is-related-to/",
+      "title": "What Dual Code Theory Is Related To: Memory & Study",
+      "category": "Study Techniques"
     },
     {
       "slug": "elaborative-interrogation-revision-technique",
       "route": "/blog/elaborative-interrogation-revision-technique/",
       "title": "Elaborative Interrogation Revision Technique: Study Guide",
-      "category": "Study Techniques"
-    },
-    {
-      "slug": "interleaved-practice-study-method",
-      "route": "/blog/interleaved-practice-study-method/",
-      "title": "Interleaved Practice Study Method: Guide for Hard Exams",
       "category": "Study Techniques"
     }
   ],
