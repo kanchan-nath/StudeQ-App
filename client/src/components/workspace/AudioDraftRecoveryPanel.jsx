@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { AlertTriangle, Mic, Sparkles, Trash2 } from "lucide-react";
 import {
   listAudioDrafts,
@@ -34,8 +34,6 @@ export default function AudioDraftRecoveryPanel({
   const [loading, setLoading] = useState(controlledDrafts === null);
   const [activeDraftId, setActiveDraftId] = useState(null);
   const [statusAnnouncement, setStatusAnnouncement] = useState("");
-  const [previewUrls, setPreviewUrls] = useState({});
-  const urlsRef = useRef({});
 
   const items = controlledDrafts !== null ? controlledDrafts : internalItems;
 
@@ -60,38 +58,27 @@ export default function AudioDraftRecoveryPanel({
     };
   }, [controlledDrafts, onCountChange]);
 
-  useEffect(() => {
-    const nextUrls = {};
-    const prevUrls = urlsRef.current;
-
+  const previewUrls = useMemo(() => {
+    const urls = {};
     if (typeof URL?.createObjectURL === "function") {
       for (const item of items) {
         if (item.blob instanceof Blob) {
-          nextUrls[item.id] = prevUrls[item.id] || URL.createObjectURL(item.blob);
+          urls[item.id] = URL.createObjectURL(item.blob);
         }
       }
     }
-
-    for (const [id, url] of Object.entries(prevUrls)) {
-      if (!nextUrls[id] && typeof URL?.revokeObjectURL === "function") {
-        URL.revokeObjectURL(url);
-      }
-    }
-
-    urlsRef.current = nextUrls;
-    setPreviewUrls(nextUrls);
+    return urls;
   }, [items]);
 
   useEffect(() => {
     return () => {
       if (typeof URL?.revokeObjectURL === "function") {
-        for (const url of Object.values(urlsRef.current)) {
+        for (const url of Object.values(previewUrls)) {
           URL.revokeObjectURL(url);
         }
       }
-      urlsRef.current = {};
     };
-  }, []);
+  }, [previewUrls]);
 
   if (loading || items.length === 0) return null;
 
