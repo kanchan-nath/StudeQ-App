@@ -37,6 +37,7 @@ import {
 } from "../workspace/StateOverlays.jsx";
 import NotificationCenter, { NotificationPermissionPrompt } from "../workspace/NotificationCenter.jsx";
 import UnifiedBrandLogo from "../BrandLogo.jsx";
+import { APP_VERSION_TAG } from "../../lib/appVersion.js";
 
 export function BrandLogo({ compact = false, size = "md", theme = "light" }) {
   return (
@@ -492,9 +493,16 @@ export default function AppShell() {
           <Outlet />
 
           <footer className="mt-10 pt-5 border-t border-[#e9e4d9] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#686274]">
-            <div className="inline-flex items-center gap-2">
+            <div className="inline-flex flex-wrap items-center justify-center sm:justify-start gap-2">
               <UnifiedBrandLogo to="/dashboard" variant="mark" size="xs" testId="footer-brand-mark" />
               <span>StudeQ Workspace · © 2026 StudeQ Inc.</span>
+              <span
+                data-testid="app-version-tag"
+                title={`StudeQ Workspace ${APP_VERSION_TAG}`}
+                className="font-code-mono text-[10px] leading-none tracking-tight text-[#686274]/75 bg-[#f3efe6]/80 border border-[#e9e4d9] rounded px-1.5 py-0.5 select-all"
+              >
+                {APP_VERSION_TAG}
+              </span>
             </div>
             <div className="flex flex-wrap items-center gap-4">
               <Link to="/error-studio" className="hover:text-[#1c1926]">
