@@ -1,6 +1,7 @@
 import { Router } from "express"
 import { verifyJWT } from "../middlewares/auth.middleware.js"
-import { asyncHandler, ApiResponse, ApiError } from "../utils/Async.js"
+import { asyncHandler } from "../utils/asyncHandler.js"
+import { ApiResponse, ApiError } from "../utils/Async.js"
 import { UserAiPreferences } from "../models/userAiPreferences.model.js"
 import { UserFeedback } from "../models/feedback.model.js"
 import { TUTOR_PERSONAS, SUPPORTED_LANGUAGES } from "../utils/tutorPrompt.util.js"
