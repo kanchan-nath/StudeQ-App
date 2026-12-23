@@ -17,7 +17,9 @@ import {
     aiGenerateDeckSchema,
     cardPayloadSchema,
     updateCardSchema,
+    bulkCardsActionSchema,
     importCsvDeckSchema,
+    importFormattedDeckSchema,
     reviewCardSchema,
     addOcclusionMaskSchema,
     saveOcclusionDiagramSchema,
@@ -355,6 +357,29 @@ export const createFlashcardsController = ({
         return res.status(201).json(new ApiResponse(201, deck, "CSV deck imported"))
     })
 
+    const importFormattedDeck = asyncHandler(async (req, res) => {
+        const { data, error } = importFormattedDeckSchema.safeParse(req.body)
+        if (error) {
+            throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
+        }
+        const deck = await fsrsSvc.importFormattedDeck({ userId: req.user.id, ...data })
+        return res.status(201).json(new ApiResponse(201, deck, "Deck imported"))
+    })
+
+    const bulkUpdateCards = asyncHandler(async (req, res) => {
+        assertObjectId(req.params.id)
+        const { data, error } = bulkCardsActionSchema.safeParse(req.body)
+        if (error) {
+            throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
+        }
+        const out = await fsrsSvc.bulkUpdateCards({
+            deckId: req.params.id,
+            userId: req.user.id,
+            ...data,
+        })
+        return res.status(200).json(new ApiResponse(200, out, "Bulk card action applied"))
+    })
+
     const addCard = asyncHandler(async (req, res) => {
         assertObjectId(req.params.id)
         const { data, error } = cardPayloadSchema.safeParse(req.body)
@@ -485,6 +510,8 @@ export const createFlashcardsController = ({
         createManualDeck,
         generateAiDeck,
         importCsvDeck,
+        importFormattedDeck,
+        bulkUpdateCards,
         addCard,
         updateCard,
         deleteCard,
@@ -506,6 +533,8 @@ export const {
     createManualDeck,
     generateAiDeck,
     importCsvDeck,
+    importFormattedDeck,
+    bulkUpdateCards,
     addCard,
     updateCard,
     deleteCard,
