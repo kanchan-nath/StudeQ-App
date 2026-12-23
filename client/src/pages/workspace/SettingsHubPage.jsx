@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   User,
@@ -36,15 +36,30 @@ const SECTIONS = [
   { id: "privacy", label: "Data & Privacy", icon: Download },
 ];
 
+const SECTION_ALIASES = {
+  security: "account",
+  notifications: "preferences",
+};
+
 export default function SettingsHubPage({ defaultSection = "profile" }) {
   const { section: routeSection } = useParams();
   const navigate = useNavigate();
   const hub = useSettingsHub();
+  const tabRefs = useRef({});
 
   const activeSection = useMemo(() => {
-    const candidate = routeSection || defaultSection || "profile";
+    const raw = routeSection || defaultSection || "profile";
+    const candidate = SECTION_ALIASES[raw] || raw;
     return SECTIONS.some((s) => s.id === candidate) ? candidate : "profile";
   }, [routeSection, defaultSection]);
+
+  useEffect(() => {
+    tabRefs.current[activeSection]?.scrollIntoView?.({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  }, [activeSection]);
 
   const setSection = (id) => navigate(`/settings/${id}`);
 
@@ -106,6 +121,9 @@ export default function SettingsHubPage({ defaultSection = "profile" }) {
             return (
               <button
                 key={id}
+                ref={(el) => {
+                  tabRefs.current[id] = el;
+                }}
                 type="button"
                 role="tab"
                 aria-selected={active}
