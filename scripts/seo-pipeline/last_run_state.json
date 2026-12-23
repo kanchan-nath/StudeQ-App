@@ -1,13 +1,13 @@
 {
-  "last_cluster": "us_exams",
-  "last_slug": "how-to-study-for-anatomy-and-physiology-lab",
+  "last_cluster": "note_workflows",
+  "last_slug": "how-to-study-canvas-lecture-slides-fast",
   "last_intent": "Informational",
   "recent_clusters": [
-    "focus_habits",
     "memory_science",
     "us_exams",
     "focus_habits",
     "note_workflows",
-    "us_exams"
+    "us_exams",
+    "note_workflows"
   ]
 }
