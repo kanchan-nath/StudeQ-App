@@ -9,6 +9,7 @@ import healthRouter from "./routes/health.route.js"
 import webhookRouter from "./routes/webhook.route.js"
 import authRouter from "./routes/auth.route.js"
 import workspaceCoreRouter from "./routes/workspaceCore.route.js"
+import folderRouter from "./routes/folder.route.js"
 import notesRouter from "./routes/notes.route.js"
 import ragRouter from "./routes/rag.route.js"
 import podcastsRouter from "./routes/podcasts.route.js"
@@ -66,6 +67,7 @@ export const createApp = ({
         app.use("/api/auth", authRouter)
         app.use("/api/user", authRouter)
         app.use("/api", workspaceCoreRouter)
+        app.use("/api/folders", folderRouter)
         app.use("/api", notesRouter)
         app.use("/api/rag", ragRouter)
         app.use("/api/documents", ragRouter)
