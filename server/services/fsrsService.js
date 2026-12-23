@@ -240,10 +240,21 @@ export const parseQuizletDeck = (rawText = "", termDelimiter = "\t", cardDelimit
         .filter(Boolean)
     const cards = []
     for (const entry of entries) {
-        const idx = entry.indexOf(tDelim)
+        let usedDelim = tDelim
+        let idx = entry.indexOf(usedDelim)
+        if (idx === -1 && tDelim === "\t") {
+            for (const fallback of [" - ", " — ", ","]) {
+                const fIdx = entry.indexOf(fallback)
+                if (fIdx !== -1) {
+                    usedDelim = fallback
+                    idx = fIdx
+                    break
+                }
+            }
+        }
         if (idx === -1) continue
         const front = entry.slice(0, idx).trim()
-        const back = entry.slice(idx + tDelim.length).trim()
+        const back = entry.slice(idx + usedDelim.length).trim()
         if (!front || !back) continue
         cards.push({
             front,
@@ -848,7 +859,7 @@ Return ONLY valid JSON:
             retention: deck.retention ?? 92,
         })
         await cache.delByPrefix(`dash:${userId}:`)
-        return { deck: saved, affectedCount }
+        return { deck: saved, affected: affectedCount, affectedCount }
     }
 
     const deleteDeck = async ({ id, userId }) => {
