@@ -56,7 +56,7 @@ export default function AppShell() {
     activeCourse,
     setActiveCourse,
     totalDueCards,
-    setCaptureOpen,
+    openCaptureModal,
     setPaywallState,
     timerSeconds,
     timerRunning,
@@ -168,7 +168,7 @@ export default function AppShell() {
           <div className="p-3 space-y-3">
             <button
               type="button"
-              onClick={() => setCaptureOpen(true)}
+              onClick={() => openCaptureModal("capture")}
               className="btn-violet w-full py-2 px-3 text-sm inline-flex items-center justify-center gap-2"
             >
               <Plus className="w-4 h-4 shrink-0" />
@@ -195,7 +195,7 @@ export default function AppShell() {
             )}
           </div>
 
-          <nav aria-label="Primary Workspace Navigation" className="flex-1 px-2.5 space-y-1 overflow-y-auto">
+          <nav aria-label="Primary Workspace Navigation" className="flex-1 px-2.5 pb-3 space-y-1 overflow-y-auto">
             {coreNav.map(({ to, label, icon: Icon, badge }) => (
               <NavLink
                 key={to}
@@ -221,7 +221,7 @@ export default function AppShell() {
             ))}
 
             {!sidebarCollapsed && (
-              <p className="px-3 pt-4 pb-1 text-[11px] font-code-mono uppercase tracking-wider text-[#686274]">
+              <p className="px-3 pt-2.5 pb-1 text-[11px] font-code-mono uppercase tracking-wider text-[#686274]">
                 Planning
               </p>
             )}
@@ -244,9 +244,9 @@ export default function AppShell() {
           </nav>
 
           {/* Bottom AI Credits Card + Profile */}
-          <div className="p-3 border-t border-[#e9e4d9] space-y-3">
+          <div className="p-2.5 border-t border-[#e9e4d9] space-y-2">
             {!sidebarCollapsed && (
-              <div className="p-3 rounded-xl bg-[#fbfaf6] border border-[#e9e4d9] space-y-2">
+              <div className="p-2.5 rounded-xl bg-[#fbfaf6] border border-[#e9e4d9] space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <Link to="/settings/credits" className="font-semibold text-[#1c1926] hover:text-[#7c3aed]">
                     {store.quota.planId === "free" ? "Free Scholar" : `${store.quota.planId.toUpperCase()} Plan`}
@@ -316,19 +316,19 @@ export default function AppShell() {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Desktop Utility Top Bar */}
-        <header className="hidden md:flex sticky top-0 z-30 h-14 px-6 items-center justify-between bg-[#fbfaf6]/90 backdrop-blur-md border-b border-[#e9e4d9]">
-          <div className="flex items-center gap-2 text-sm">
+        <header className="hidden md:flex sticky top-0 z-30 h-14 md:px-4 lg:px-6 gap-2 items-center justify-between bg-[#fbfaf6]/90 backdrop-blur-md border-b border-[#e9e4d9]">
+          <div className="flex items-center gap-2 text-sm min-w-0">
             {isBattleArena && <BrandLogo />}
-            <span className="text-[#686274]">StudeQ</span>
-            <span className="text-[#686274]">/</span>
-            <span className="font-semibold text-[#1c1926]">{pageTitle}</span>
+            <span className="text-[#686274] shrink-0">StudeQ</span>
+            <span className="text-[#686274] shrink-0">/</span>
+            <span className="font-semibold text-[#1c1926] truncate">{pageTitle}</span>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 lg:gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={() => setCaptureOpen(true)}
-              className="px-3 py-1.5 rounded-xl bg-white border border-[#e9e4d9] text-xs font-medium text-[#3e3a47] inline-flex items-center gap-2 hover:border-[#d9ccf8]"
+              onClick={() => openCaptureModal("search")}
+              className="px-3 py-1.5 rounded-xl bg-white border border-[#e9e4d9] text-xs font-medium text-[#3e3a47] inline-flex items-center gap-2 hover:border-[#d9ccf8] whitespace-nowrap shrink-0"
             >
               <Search className="w-3.5 h-3.5 text-[#686274]" />
               <span>⌘K Search</span>
@@ -338,17 +338,17 @@ export default function AppShell() {
               type="button"
               onClick={toggleTimer}
               aria-label="Toggle Focus Timer"
-              className={`px-3 py-1.5 rounded-xl border text-xs font-code-mono font-medium inline-flex items-center gap-1.5 transition-colors ${
+              className={`px-3 py-1.5 rounded-xl border text-xs font-code-mono font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                 timerRunning
                   ? "bg-[#fff4cb] border-[#f59e0b] text-[#1c1926]"
                   : "bg-white border-[#e9e4d9] text-[#3e3a47]"
               }`}
             >
               <Timer className="w-3.5 h-3.5 text-[#d97706]" />
-              <span>{formatTimerSeconds(timerSeconds)} Focus</span>
+              <span>{formatTimerSeconds(timerSeconds)}<span className="hidden lg:inline"> Focus</span></span>
             </button>
 
-            <span className="px-3 py-1.5 rounded-xl bg-[#ecfdf5] border border-emerald-200 text-xs font-semibold text-[#059669] inline-flex items-center gap-1.5">
+            <span className="px-3 py-1.5 rounded-xl bg-[#ecfdf5] border border-emerald-200 text-xs font-semibold text-[#059669] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
               <Flame className="w-3.5 h-3.5" />
               <span>{store.streakDays}d Streak</span>
             </span>
@@ -358,7 +358,7 @@ export default function AppShell() {
             <Link
               to="/settings/credits"
               aria-label="AI Credits Balance"
-              className="px-2.5 py-1.5 rounded-xl bg-[#efe9fd] border border-[#d9ccf8] text-xs font-code-mono font-semibold text-[#5b21b6] hover:bg-[#e4d7fb]"
+              className="px-2.5 py-1.5 rounded-xl bg-[#efe9fd] border border-[#d9ccf8] text-xs font-code-mono font-semibold text-[#5b21b6] hover:bg-[#e4d7fb] whitespace-nowrap shrink-0"
             >
               {totalCredits} cr
             </Link>
@@ -366,7 +366,7 @@ export default function AppShell() {
             <Link
               to="/settings/profile"
               aria-label="User Profile"
-              className="w-8 h-8 rounded-full bg-[#1c1926] text-white text-xs font-semibold inline-flex items-center justify-center"
+              className="w-8 h-8 rounded-full bg-[#1c1926] text-white text-xs font-semibold inline-flex items-center justify-center shrink-0"
             >
               {initials}
             </Link>
@@ -392,14 +392,14 @@ export default function AppShell() {
               type="button"
               onClick={toggleTimer}
               aria-label="Mobile Focus Timer"
-              className="px-2.5 py-1 rounded-lg bg-white border border-[#e9e4d9] text-xs font-code-mono font-semibold text-[#1c1926]"
+              className="px-2.5 py-1.5 min-h-[32px] rounded-lg bg-white border border-[#e9e4d9] text-xs font-code-mono font-semibold text-[#1c1926]"
             >
               {timerRunning ? formatTimerSeconds(timerSeconds) : "25m"}
             </button>
             <button
               type="button"
               aria-label="Open Command Search"
-              onClick={() => setCaptureOpen(true)}
+              onClick={() => openCaptureModal("search")}
               className="p-2 rounded-lg bg-white border border-[#e9e4d9] text-[#3e3a47]"
             >
               <Search className="w-4 h-4" />
@@ -408,7 +408,7 @@ export default function AppShell() {
             <button
               type="button"
               aria-label="Quick Capture Session"
-              onClick={() => setCaptureOpen(true)}
+              onClick={() => openCaptureModal("capture")}
               className="w-8 h-8 rounded-lg bg-[#7c3aed] text-white inline-flex items-center justify-center shadow-[0_2px_0_#5b21b6]"
             >
               <Plus className="w-4 h-4" />
@@ -514,7 +514,7 @@ export default function AppShell() {
         {!isBattleArena && (
           <nav
             aria-label="Mobile Bottom Navigation"
-            className="md:hidden fixed bottom-0 inset-x-0 z-30 h-[60px] bg-white/95 backdrop-blur-md border-t border-[#e9e4d9] grid grid-cols-5 items-center px-2"
+            className="md:hidden fixed bottom-0 inset-x-0 z-30 min-h-[60px] h-auto py-1.5 pb-[env(safe-area-inset-bottom)] bg-white/95 backdrop-blur-md border-t border-[#e9e4d9] grid grid-cols-5 items-center px-2"
           >
             {mobileTabs.map(({ to, label, icon: Icon }) => (
               <NavLink
