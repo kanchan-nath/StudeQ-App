@@ -47,6 +47,7 @@ export function createEmptyWorkspaceStore(user = null) {
       meanQuizScore: 0,
       cardsStabilized: 0,
     },
+    folders: [],
     notes: [],
     decks: [],
     occlusionDecks: [],
@@ -111,6 +112,10 @@ export function createInitialWorkspaceStore() {
       meanQuizScore: 85,
       cardsStabilized: 148,
     },
+    folders: [
+      { id: "folder-orgo", name: "Organic Chemistry", color: "#7c3aed", parentId: null },
+      { id: "folder-bio", name: "Biology & Exams", color: "#059669", parentId: null }
+    ],
     notes: [
       {
         id: "note-chem-sn2",
@@ -486,12 +491,32 @@ const formatRelativeDate = (iso) => {
   return `${Math.round(diffHr / 24)}d ago`;
 };
 
+export function normalizeFolder(f) {
+  if (!f) return null;
+  return {
+    id: String(f._id || f.id),
+    name: f.name || "Untitled Folder",
+    color: f.color || "#7c3aed",
+    parentId: f.parentId ? String(f.parentId) : null,
+    createdAt: f.createdAt || null,
+    updatedAt: f.updatedAt || null,
+  };
+}
+
 export function normalizeNote(n) {
   if (!n) return null;
   return {
     id: String(n._id || n.id),
     title: n.title || "Untitled Note",
     course: n.course || "General",
+    sourceType: n.sourceType || "Manual",
+    folderId: n.folderId ? String(n.folderId) : null,
+    shareToken: n.shareToken || null,
+    isDailyNote: Boolean(n.isDailyNote),
+    dailyDate: n.dailyDate || null,
+    lastAccessedAt: n.lastAccessedAt || n.updatedAt || n.createdAt || null,
+    updatedAtIso: n.updatedAt || n.createdAt || null,
+    createdAt: n.createdAt || null,
     updatedAt: formatRelativeDate(n.updatedAt || n.createdAt),
     retentionScore: Number(n.retentionScore ?? 90),
     isPinned: Boolean(n.isPinned),
@@ -500,6 +525,7 @@ export function normalizeNote(n) {
     sections: Array.isArray(n.sections) ? n.sections : [],
     keyTakeaway: n.keyTakeaway || "",
     mindMap: n.mindMap || { center: n.title || "Concept Map", nodes: [] },
+    versions: Array.isArray(n.versions) ? n.versions : [],
   };
 }
 
@@ -914,6 +940,7 @@ export async function hydrateWorkspaceFromServer(user) {
   const base = createEmptyWorkspaceStore(user);
   const [
     dashboard,
+    foldersRaw,
     notesRaw,
     decksRaw,
     occlusionRaw,
@@ -927,6 +954,7 @@ export async function hydrateWorkspaceFromServer(user) {
     creditsRaw,
   ] = await Promise.all([
     fetchJsonSafe("/api/dashboard"),
+    fetchJsonSafe("/api/folders"),
     fetchJsonSafe("/api/notes"),
     fetchJsonSafe("/api/flashcards"),
     fetchJsonSafe("/api/flashcards/occlusion"),
@@ -986,6 +1014,7 @@ export async function hydrateWorkspaceFromServer(user) {
       meanQuizScore: Number(analyticsRaw?.meanQuizScore ?? 0),
       cardsStabilized: Number(analyticsRaw?.cardsStabilized ?? 0),
     },
+    folders: Array.isArray(foldersRaw) ? foldersRaw.map(normalizeFolder).filter(Boolean) : [],
     notes: Array.isArray(notesRaw) ? notesRaw.map(normalizeNote).filter(Boolean) : [],
     decks: decksList.map(normalizeDeck).filter(Boolean),
     occlusionDecks: Array.isArray(occlusionRaw) ? occlusionRaw.map(normalizeOcclusion).filter(Boolean) : [],
