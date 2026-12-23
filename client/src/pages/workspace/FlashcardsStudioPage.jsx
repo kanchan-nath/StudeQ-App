@@ -43,6 +43,7 @@ import { validatePdfFile, stripPdfExtension } from "../../lib/pdfFileUtils.js";
 import { extractYouTubeId } from "../../lib/youtubeUrlUtils.js";
 import CardsBrowserTable from "../../components/flashcards/CardsBrowserTable.jsx";
 import ImportExportModal from "../../components/flashcards/ImportExportModal.jsx";
+import StudyArcadeHub from "../../components/arcade/StudyArcadeHub.jsx";
 
 const SOURCE_TABS = [
   { id: "Topic", label: "Topic", icon: Tag },
@@ -173,6 +174,7 @@ export default function FlashcardsStudioPage({ forceView = null }) {
   const [deckFilter, setDeckFilter] = useState("all");
   const [csvModalOpen, setCsvModalOpen] = useState(false);
   const [importExportOpen, setImportExportOpen] = useState(false);
+  const [arcadeOpen, setArcadeOpen] = useState(false);
   const [managerView, setManagerView] = useState("cards");
   const [csvTitle, setCsvTitle] = useState("");
   const [csvText, setCsvText] = useState("");
@@ -1201,6 +1203,18 @@ export default function FlashcardsStudioPage({ forceView = null }) {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={() => setArcadeOpen((v) => !v)}
+            className={`px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+              arcadeOpen
+                ? "bg-[#7c3aed] text-white border-[#7c3aed]"
+                : "bg-[#efe9fd] text-[#5b21b6] border-[#d9ccf8] hover:border-[#7c3aed]"
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            {arcadeOpen ? "Hide Study Arcade" : "Study Arcade"}
+          </button>
+          <button
+            type="button"
             onClick={() => setImportExportOpen(true)}
             className="px-3.5 py-2 rounded-xl bg-white border border-[#e9e4d9] text-[#1c1926] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#7c3aed]"
           >
@@ -1233,6 +1247,8 @@ export default function FlashcardsStudioPage({ forceView = null }) {
           </button>
         </div>
       </div>
+
+      {arcadeOpen && <StudyArcadeHub decks={store.decks || []} />}
 
       {/* Active Background Job Progress Banner */}
       {flashcardJob && (
