@@ -27,7 +27,6 @@ import {
   Download,
   Pencil,
   Trash2,
-  Shuffle,
   Keyboard,
   X,
   BellRing,
@@ -222,12 +221,14 @@ export default function FlashcardsStudioPage({ forceView = null }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
-    if (activeOcclusion) {
+    if (!activeOcclusion) return;
+    const raf = requestAnimationFrame(() => {
       setMasks(activeOcclusion.masks || []);
       setOccTitle(activeOcclusion.title || "Study Diagram");
       setOccImageUrl(activeOcclusion.imageUrl || "");
-    }
-  }, [activeOcclusion?.id, activeOcclusion?.masks?.length, activeOcclusion?.imageUrl]);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [activeOcclusion]);
 
   const filteredDecks = useMemo(() => {
     const q = deckSearch.trim().toLowerCase();
