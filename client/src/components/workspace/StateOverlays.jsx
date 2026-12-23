@@ -46,6 +46,7 @@ export function CaptureCommandModal() {
   const {
     captureOpen,
     setCaptureOpen,
+    captureMode,
     store,
     activeCourse,
     synthesizeMaterial,
@@ -65,6 +66,12 @@ export function CaptureCommandModal() {
   const [topicFocus, setTopicFocus] = useState("");
   const [captureError, setCaptureError] = useState("");
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    if (captureOpen) {
+      setMode(captureMode || "capture");
+    }
+  }, [captureOpen, captureMode]);
 
   const searchResults = useMemo(
     () => filterUnifiedSearch(query, store, activeCourse),
