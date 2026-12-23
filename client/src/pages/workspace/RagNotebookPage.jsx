@@ -45,6 +45,12 @@ import AudioRecCaptureInput from "../../components/workspace/capture/AudioRecCap
 import PasteCaptureInput from "../../components/workspace/capture/PasteCaptureInput.jsx";
 import { validatePdfFile, stripPdfExtension } from "../../lib/pdfFileUtils.js";
 import { extractYouTubeId } from "../../lib/youtubeUrlUtils.js";
+import TutorControlsBar from "../../components/rag/TutorControlsBar.jsx";
+import SlashAtAutocomplete from "../../components/rag/SlashAtAutocomplete.jsx";
+import VoiceTutorControls from "../../components/rag/VoiceTutorControls.jsx";
+import EssayGraderPanel from "../../components/studio/EssayGraderPanel.jsx";
+import { applyTutorCommandPrefix } from "../../lib/tutorCommands.js";
+import { speakText } from "../../lib/voiceTutor.js";
 
 const RAG_SOURCE_TABS = [
   { id: "PDF", label: "PDF", icon: FileText },
@@ -120,6 +126,10 @@ export default function RagNotebookPage({ forceMode = null }) {
   const [asking, setAsking] = useState(false);
   const [chatNotice, setChatNotice] = useState("");
   const [copiedMsgId, setCopiedMsgId] = useState(null);
+  const [tutorPersona, setTutorPersona] = useState("mentor");
+  const [guidedMode, setGuidedMode] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [essayGraderOpen, setEssayGraderOpen] = useState(false);
 
   // Hub 6-source creator state
   const [hubSourceType, setHubSourceType] = useState("Paste");
@@ -447,11 +457,17 @@ export default function RagNotebookPage({ forceMode = null }) {
       setAsking(true);
       const targetDocId = currentDoc.id;
       try {
-        const res = await sendRagPrompt(targetDocId, qText, {
+        const preparedQuery = applyTutorCommandPrefix({
+          query: qText,
+          persona: tutorPersona,
+          guidedMode,
+        });
+        const res = await sendRagPrompt(targetDocId, preparedQuery, {
           selectedSourceIds: activeSourceIds,
         });
         if (activeDocIdRef.current !== targetDocId) return;
         if (res?.error) setChatNotice(res.error);
+        else if (autoSpeak && res?.message?.text) speakText(res.message.text);
       } finally {
         askInFlightRef.current = false;
         setAsking(false);
@@ -1096,6 +1112,28 @@ export default function RagNotebookPage({ forceMode = null }) {
               {chatNotice && (
                 <p className="text-xs text-rose-600 font-medium">{chatNotice}</p>
               )}
+              <TutorControlsBar
+                persona={tutorPersona}
+                onPersonaChange={setTutorPersona}
+                guidedMode={guidedMode}
+                onToggleGuidedMode={() => setGuidedMode((v) => !v)}
+                onInsertSlashCommand={(cmd) =>
+                  setQuestion((prev) => (prev.trim() ? `${cmd} ${prev.trim()}` : `${cmd} `))
+                }
+              />
+              <VoiceTutorControls
+                onTranscript={(text) =>
+                  setQuestion((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text))
+                }
+                autoSpeak={autoSpeak}
+                onToggleAutoSpeak={() => setAutoSpeak((v) => !v)}
+                disabled={asking || activeSourceIds.length === 0}
+              />
+              <SlashAtAutocomplete
+                value={question}
+                docs={store.ragDocs || []}
+                onSelect={setQuestion}
+              />
               <form onSubmit={handleAsk} className="flex gap-2">
                 <input
                   type="text"
@@ -1442,11 +1480,26 @@ export default function RagNotebookPage({ forceMode = null }) {
             Combine PDFs, YouTube lectures, audio, photos, and notes for strictly grounded Q&amp;A and Studio synthesis.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#efe9fd] border border-[#d9ccf8] text-xs font-semibold text-[#5b21b6]">
-          <ShieldCheck className="w-4 h-4" />
-          Strict Grounded-Only Mode
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setEssayGraderOpen((v) => !v)}
+            className={`px-3.5 py-1.5 rounded-full border text-xs font-semibold transition-colors ${
+              essayGraderOpen
+                ? "bg-[#7c3aed] text-white border-[#7c3aed]"
+                : "bg-white text-[#5b21b6] border-[#d9ccf8] hover:bg-[#efe9fd]"
+            }`}
+          >
+            {essayGraderOpen ? "Hide Essay Grader" : "AI Essay Grader"}
+          </button>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#efe9fd] border border-[#d9ccf8] text-xs font-semibold text-[#5b21b6]">
+            <ShieldCheck className="w-4 h-4" />
+            Strict Grounded-Only Mode
+          </span>
+        </div>
       </div>
+
+      {essayGraderOpen && <EssayGraderPanel />}
 
       {/* Active Background Indexing Banner */}
       {ragJob && (
