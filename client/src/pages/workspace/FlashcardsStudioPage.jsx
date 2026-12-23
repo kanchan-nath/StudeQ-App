@@ -1197,7 +1197,7 @@ export default function FlashcardsStudioPage({ forceView = null }) {
             FSRS Spaced <span className="italic text-[#7c3aed]">Flashcards Hub</span>
           </h1>
           <p className="text-sm text-[#686274]">
-            {totalDueCards} total due cards prioritized for peak long-term retention.
+            {totalDueCards} total due {totalDueCards === 1 ? "card" : "cards"} prioritized for peak long-term retention.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -1579,7 +1579,7 @@ export default function FlashcardsStudioPage({ forceView = null }) {
                     {deck.title}
                   </h2>
                   <p className="text-xs text-[#686274]">
-                    {deck.cards.length} cards in deck
+                    {deck.cards.length} {deck.cards.length === 1 ? "card" : "cards"} in deck
                     {starredCount > 0 ? ` · ${starredCount} starred` : ""}
                   </p>
                 </div>
@@ -1588,7 +1588,7 @@ export default function FlashcardsStudioPage({ forceView = null }) {
                   <button
                     type="button"
                     onClick={() => navigate(`/flashcards/${deck.id}/study`)}
-                    className="btn-violet flex-1 py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5"
+                    className="btn-violet flex-1 py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                   >
                     <Layers className="w-3.5 h-3.5" />
                     Study Due Queue →
@@ -1628,7 +1628,7 @@ export default function FlashcardsStudioPage({ forceView = null }) {
                 DECK CARD MANAGER
               </span>
               <h3 className="font-display-serif text-xl font-semibold text-[#1c1926]">
-                {managingDeck.title} ({managingDeck.cards.length} cards)
+                {managingDeck.title} ({managingDeck.cards.length} {managingDeck.cards.length === 1 ? "card" : "cards"})
               </h3>
             </div>
             <div className="flex items-center gap-2">

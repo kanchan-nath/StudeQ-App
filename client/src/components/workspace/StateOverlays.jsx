@@ -47,13 +47,16 @@ export function CaptureCommandModal() {
     captureOpen,
     setCaptureOpen,
     captureMode,
+    setCaptureMode,
     store,
     activeCourse,
     synthesizeMaterial,
   } = useWorkspace();
   const navigate = useNavigate();
 
-  const [mode, setMode] = useState("capture");
+  const [localMode, setLocalMode] = useState("capture");
+  const mode = setCaptureMode ? (captureMode || "capture") : localMode;
+  const setMode = setCaptureMode || setLocalMode;
   const [sourceType, setSourceType] = useState("PDF");
   const [title, setTitle] = useState("");
   const [rawText, setRawText] = useState("");
@@ -66,12 +69,6 @@ export function CaptureCommandModal() {
   const [topicFocus, setTopicFocus] = useState("");
   const [captureError, setCaptureError] = useState("");
   const [query, setQuery] = useState("");
-
-  useEffect(() => {
-    if (captureOpen) {
-      setMode(captureMode || "capture");
-    }
-  }, [captureOpen, captureMode]);
 
   const searchResults = useMemo(
     () => filterUnifiedSearch(query, store, activeCourse),
