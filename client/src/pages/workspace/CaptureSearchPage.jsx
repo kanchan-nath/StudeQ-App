@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Search, Sparkles, ArrowRight } from "lucide-react";
 import useWorkspace from "../../ContextApi/useWorkspace.js";
 import { filterUnifiedSearch } from "../../lib/workspaceEngine.js";
+import AudioDraftRecoveryPanel from "../../components/workspace/AudioDraftRecoveryPanel.jsx";
 
 /**
  * 1C Dedicated Route Page (/capture & /search) mirroring Universal Capture & ⌘K Command Palette.
@@ -31,6 +32,16 @@ export default function CaptureSearchPage() {
     if (out?.id) navigate(`/notes/${out.id}`);
   };
 
+  const handleSynthesizeAudioDraft = async (file, title) => {
+    const out = await synthesizeMaterial({
+      sourceType: "Audio Rec",
+      title: title || "Recovered Lecture Audio",
+      file,
+      course: activeCourse,
+    });
+    if (out?.id) navigate(`/notes/${out.id}`);
+  };
+
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
@@ -53,6 +64,8 @@ export default function CaptureSearchPage() {
           Synthesize Now
         </button>
       </form>
+
+      <AudioDraftRecoveryPanel onSynthesizeAudio={handleSynthesizeAudioDraft} />
 
       <section className="card-paper p-5 space-y-4">
         <div className="relative">
