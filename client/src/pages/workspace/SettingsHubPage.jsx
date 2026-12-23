@@ -24,6 +24,7 @@ import {
   PrivacySection,
 } from "../../components/settings/ProfileAccountSection.jsx";
 import AiMemoryRulesCard from "../../components/settings/AiMemoryRulesCard.jsx";
+import LanguagePromoFeedbackCard from "../../components/settings/LanguagePromoFeedbackCard.jsx";
 
 const SECTIONS = [
   { id: "profile", label: "Profile", icon: User },
@@ -212,6 +213,7 @@ export default function SettingsHubPage({ defaultSection = "profile" }) {
                 onSaveProfile={hub.handleSaveProfile}
               />
               <AiMemoryRulesCard />
+              <LanguagePromoFeedbackCard />
             </div>
           )}
 
