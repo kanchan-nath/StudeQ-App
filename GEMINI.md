@@ -40,6 +40,16 @@ Read `.gemini/skills/INDEX.md` first, then load the relevant `SKILL.md`:
 
 ---
 
+## Private App Versioning Rule (Mandatory)
+
+- **Always bump `client/package.json` `"version"` on every change** (bug fixes, UI tweaks, refactors, or new features):
+  - `PATCH` (`1.0.x`) for bug fixes, copy/style tweaks, or refactors.
+  - `MINOR` (`1.x.0`) for new user-facing features.
+  - `MAJOR` (`x.0.0`) for breaking architecture or major releases.
+- `client/src/lib/appVersion.js` reads `"version"` directly from `client/package.json` and renders the subtle `vX.Y.Z` tag (`data-testid="app-version-tag"`) in the bottom footer of `AppShell.jsx` across all private workspace pages.
+
+---
+
 ## Git Branch, Atomic Commit & Pull Request Protocol
 
 1. **Never commit or push directly to `main`.** Always create a separate feature/task branch from `main` for each distinct task or topic (e.g., `feat/blog-<slug>`, `fix/<issue>`, `chore/<task>`).
