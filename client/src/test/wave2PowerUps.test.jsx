@@ -55,8 +55,8 @@ describe("Wave 2 Power-Ups — Engines & UI", () => {
     expect(res.freezeDates).toContain("2026-12-16");
 
     const grid = buildStudyHeatmap([{ date: "2026-12-17", count: 5 }], { weeks: 12, todayYmd: "2026-12-17" });
-    expect(grid.length).toBe(84);
-    expect(grid[grid.length - 1].level).toBeGreaterThan(0);
+    expect(grid.days.length).toBe(84);
+    expect(grid.days[grid.days.length - 1].level).toBeGreaterThan(0);
   });
 
   it("builds a Study Forest from completed tasks, timetable blocks, notes, and decks", () => {
@@ -66,8 +66,8 @@ describe("Wave 2 Power-Ups — Engines & UI", () => {
       notes: [{ id: "n1", title: "Lecture 1" }],
       decks: [{ id: "d1", title: "Deck 1", cards: [{ id: "c1", reps: 3 }] }],
     });
-    expect(forest.totalCompleted).toBeGreaterThan(0);
-    expect(forest.trees.length).toBeGreaterThan(0);
+    expect(forest.totalCompletions).toBeGreaterThan(0);
+    expect(forest.treesPlanted).toBeGreaterThan(0);
   });
 
   it("renders CardsBrowserTable and dispatches bulk actions", () => {
@@ -83,7 +83,7 @@ describe("Wave 2 Power-Ups — Engines & UI", () => {
     render(<CardsBrowserTable deck={deck} onBulkAction={onBulkAction} onToggleStar={vi.fn()} />);
     expect(screen.getByText("Cell")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Select card Cell" }));
-    fireEvent.click(screen.getByRole("button", { name: /Disable/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Disable$/i }));
     expect(onBulkAction).toHaveBeenCalledWith("deck-1", expect.objectContaining({ action: "disable", cardIds: ["c1"] }));
   });
 
@@ -95,7 +95,7 @@ describe("Wave 2 Power-Ups — Engines & UI", () => {
         <StudyForestCard tasks={[{ id: "t1", done: true }]} timetableEvents={[]} notes={[{ id: "n1" }]} decks={[]} />
       </div>
     );
-    expect(screen.getByText(/Streak/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Streak/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Heatmap/i)).toBeInTheDocument();
     expect(screen.getByText(/Study Forest/i)).toBeInTheDocument();
   });
