@@ -10,6 +10,8 @@ import {
     createManualDeck,
     generateAiDeck,
     importCsvDeck,
+    importFormattedDeck,
+    bulkUpdateCards,
     addCard,
     updateCard,
     deleteCard,
@@ -35,12 +37,14 @@ router
     )
 router.route("/jobs/:jobId").get(verifyJWT, getJobStatus)
 router.route("/import-csv").post(verifyJWT, importCsvDeck)
+router.route("/import").post(verifyJWT, importFormattedDeck)
 router.route("/occlusion").get(verifyJWT, listOcclusion).post(verifyJWT, addOcclusionMask)
 router.route("/occlusion/diagram").post(verifyJWT, saveOcclusionDiagram)
 router.route("/occlusion/:occId/masks").post(verifyJWT, addOcclusionMask)
 router.route("/occlusion/:occId/masks/:maskId").delete(verifyJWT, removeOcclusionMask)
 router.route("/:id").get(verifyJWT, getDeck).delete(verifyJWT, deleteDeck)
 router.route("/:id/cards").post(verifyJWT, addCard)
+router.route("/:id/cards/bulk").post(verifyJWT, bulkUpdateCards)
 router.route("/:id/cards/:cardId").patch(verifyJWT, updateCard).delete(verifyJWT, deleteCard)
 router.route("/:id/cards/:cardId/review").post(verifyJWT, reviewCard)
 router.route("/:id/export.csv").get(verifyJWT, exportCsv)
