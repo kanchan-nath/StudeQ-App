@@ -229,10 +229,13 @@ export default function RagNotebookPage({ forceMode = null }) {
 
   useEffect(() => {
     activeDocIdRef.current = currentDoc?.id || null;
-    setInspectedCitation(null);
-    setChatNotice("");
-    setStudioError("");
-    setEditingTitle(false);
+    const raf = requestAnimationFrame(() => {
+      setInspectedCitation(null);
+      setChatNotice("");
+      setStudioError("");
+      setEditingTitle(false);
+    });
+    return () => cancelAnimationFrame(raf);
   }, [currentDoc?.id]);
 
   const isPodcastView = forceMode === "podcast";
