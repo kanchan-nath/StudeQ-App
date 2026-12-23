@@ -96,9 +96,9 @@ export default function DashboardPage() {
         title: d.title,
         course: d.course,
         time: "Active",
-        summary: `${d.cards.length} cards synchronized with FSRS spacing.`,
+        summary: `${d.cards.length} ${d.cards.length === 1 ? "card" : "cards"} synchronized with FSRS spacing.`,
         metricLabel: "Deck Status",
-        metricValue: `${d.dueCount} cards due`,
+        metricValue: `${d.dueCount} ${d.dueCount === 1 ? "card" : "cards"} due`,
         to: `/flashcards/${d.id}/study`,
         badgeClass: "bg-[#efe9fd] text-[#7c3aed]",
       })),
@@ -455,7 +455,7 @@ export default function DashboardPage() {
               {store.examPlan?.examName || "No Exam Plan Yet"}
             </span>
             <span className="px-2 py-0.5 rounded-full bg-white text-[#1c1926] text-xs font-code-mono font-semibold">
-              {hasExamPlan ? `${store.examPlan?.daysRemaining} Days` : "Setup"}
+              {hasExamPlan ? `${store.examPlan?.daysRemaining} ${store.examPlan?.daysRemaining === 1 ? "Day" : "Days"}` : "Setup"}
             </span>
           </div>
           <div className="bg-white/80 rounded-xl p-3 space-y-1.5">
@@ -493,7 +493,7 @@ export default function DashboardPage() {
           </div>
           <div className="flex items-center justify-between text-xs text-[#686274]">
             <span>7-Day Activity Heatmap</span>
-            <span>Streak: {store.streakDays} days</span>
+            <span>Streak: {store.streakDays} {store.streakDays === 1 ? "day" : "days"}</span>
           </div>
           <div className="grid grid-cols-7 gap-1.5">
             {["M", "T", "W", "T", "F", "S", "S"].map((dayLabel, i) => {
