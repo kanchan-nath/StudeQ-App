@@ -1,0 +1,55 @@
+# Changelog
+
+All notable changes to **StudeQ** are documented in this file.
+Versioning follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`), synchronized across `package.json`, `client/package.json`, `server/package.json`, and displayed subtly in the private workspace footer (`vX.Y.Z`).
+
+## [2.6.1] - 2026-12-23
+### Added
+- Subtle footer version tag (`v2.6.1`) across all StudeQ private workspace pages (`AppShell.jsx` + `client/src/lib/appVersion.js`).
+- `CHANGELOG.md` and synchronized SemVer versioning rule across root, client, and server packages.
+
+### Fixed
+- Active `NavLink` white-text contrast in Tailwind v4 (`client/src/pages/styles/global.css`).
+- Separate Command Search (`⌘K`) vs. Quick Capture modal modes (`WorkspaceProvider.jsx`, `StateOverlays.jsx`, `AppShell.jsx`).
+- Responsive header, sidebar, mobile safe-area bottom nav, Billing Cycle / promo code feedback, Quiz marking scheme wrapping, `+ Add Task`, and `Back to Dashboard` layouts.
+- Non-blocking registration OTP request (`Register.jsx`).
+- Settings route aliases (`security`, `notifications`) and active tab auto-scroll (`SettingsHubPage.jsx`).
+- Singular/plural grammar across Dashboard and Flashcards (`1 card`, `1 day`).
+- Explicit Socket.IO `websocket` + `polling` transports on client and server.
+- Landing hero pill wrap and free-tier credit copy alignment (`15 daily free AI credits + 50 welcome bonus`).
+
+## [2.6.0] - 2026-12-20
+### Added
+- US-targeted organic SEO pipeline v2, Google Search site name signals, and Quick AI Study bar across blog guides (PRs #301–#302).
+
+## [2.5.0] - 2026-12-16
+### Added
+- Dual-gateway billing system: Razorpay INR (+18% GST) with receipts and PayPal USD flow (PR #300).
+
+## [2.4.0] - 2026-12-14
+### Added
+- Unified Brand Logo system, Settings Hub, Timetable Studio, AI Credits ledger, and two-sided Referrals (PR #299).
+
+## [2.3.0] - 2026-12-12
+### Added
+- FSRS Flashcards Studio, Source-Cited RAG Notebooks, Audio Podcasts, Collaborative Study Rooms, and Live Quiz Battle (PR #298).
+
+## [2.2.0] - 2026-12-10
+### Added
+- Real-time Notification Center and Adaptive Quizzes Studio with timed simulator & remediation (PR #297).
+
+## [2.1.0] - 2026-12-08
+### Added
+- Dedicated PDF drag-and-drop synthesis pipeline and all 6 capture sources: PDF, Photo OCR, YouTube, Audio Rec, Paste, and Topic (PRs #292, #295).
+
+## [2.0.0] - 2026-12-01
+### Changed
+- Full Academic Violet Studio workspace redesign (Batches 1–8, credit-based AI architecture).
+
+## [1.0.0] - 2026-10-01
+### Added
+- Initial production release of StudeQ full-stack AI study platform.
+
+## [0.1.0] - 2026-08-01
+### Added
+- Early prototype (`v0.1`).

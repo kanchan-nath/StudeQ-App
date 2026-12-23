@@ -55,7 +55,7 @@ export default function HomePage() {
           <div className={styles.heroInner}>
             <span className="pill-badge">
               <Sparkles size={14} aria-hidden="true" />
-              <span>Academic Violet Studio · Built for Active Recall</span>
+              <span>Academic Violet Studio · Active Recall</span>
             </span>
 
             <h1 className="hero-h1" style={{ marginTop: "20px" }}>
@@ -91,7 +91,7 @@ export default function HomePage() {
             <div className={styles.heroFacts}>
               <span className={styles.heroFactItem}>
                 <CheckCircle2 size={15} color="#059669" aria-hidden="true" />
-                Free tier with 5 AI quizzes/month
+                15 daily free AI credits + 50 welcome bonus
               </span>
               <span className={styles.heroFactItem}>
                 <CheckCircle2 size={15} color="#059669" aria-hidden="true" />

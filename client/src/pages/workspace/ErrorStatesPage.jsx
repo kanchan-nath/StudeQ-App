@@ -15,7 +15,7 @@ export default function ErrorStatesPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="text-xs font-code-mono text-[#d97706]">RESILIENCE &amp; STATE STUDIO</span>
           <h1 className="font-display-serif text-2xl md:text-3xl font-semibold text-[#1c1926]">
@@ -25,7 +25,7 @@ export default function ErrorStatesPage() {
         <button
           type="button"
           onClick={() => navigate("/dashboard")}
-          className="px-3.5 py-2 rounded-xl bg-white border border-[#e9e4d9] text-xs font-semibold inline-flex items-center gap-1.5"
+          className="px-3.5 py-2 rounded-xl bg-white border border-[#e9e4d9] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Dashboard

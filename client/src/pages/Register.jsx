@@ -128,7 +128,7 @@ export default function Register() {
         return setError(data.message || "Registration failed");
       }
       clearStoredRef();
-      await apiFetch("/api/auth/request-otp", {
+      apiFetch("/api/auth/request-otp", {
         method: "POST",
         body: JSON.stringify({ email: formData.email, purpose: "verify_email" }),
       }).catch(() => null);
