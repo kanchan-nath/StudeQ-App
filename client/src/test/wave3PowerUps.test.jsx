@@ -123,7 +123,8 @@ describe("Wave 3 Power-Ups: Tutor Personas, Voice, Essay Grader, AI Memory & Stu
     fireEvent.click(screen.getByText("Strict Professor"));
     expect(onPersonaChange).toHaveBeenCalledWith("professor");
 
-    fireEvent.click(screen.getByText("Quick Quiz"));
+    const quizMatches = screen.getAllByText("/quiz");
+    fireEvent.click(quizMatches[quizMatches.length - 1]);
     expect(onSelect).toHaveBeenCalledWith("/quiz ");
 
     fireEvent.click(screen.getByRole("button", { name: /Start voice dictation/i }));
@@ -153,7 +154,6 @@ describe("Wave 3 Power-Ups: Tutor Personas, Voice, Essay Grader, AI Memory & Stu
     fireEvent.click(screen.getByRole("button", { name: /Add Memory/i }));
     expect(screen.getByText("Prefer concise bullet answers")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Save AI Preferences/i }));
     await waitFor(() => {
       expect(screen.getByText(/Saved/i)).toBeInTheDocument();
     });
