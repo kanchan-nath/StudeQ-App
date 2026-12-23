@@ -1,0 +1,4 @@
+file '/Users/kanchannath/Coding/StudeQ-App/output/sample-studeq-reel/seg_0_yt.mp4'
+file '/Users/kanchannath/Coding/StudeQ-App/output/sample-studeq-reel/seg_1_paste.mp4'
+file '/Users/kanchannath/Coding/StudeQ-App/output/sample-studeq-reel/seg_2_notes.mp4'
+file '/Users/kanchannath/Coding/StudeQ-App/output/sample-studeq-reel/seg_3_quiz.mp4'
