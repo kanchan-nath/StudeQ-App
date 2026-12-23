@@ -1359,7 +1359,7 @@ export default function QuizzesStudioPage({ forceView = null }) {
         </div>
 
         {/* Exam Format: Questions, Bloom, Timer, Marking Scheme */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-[#e9e4d9]">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-3 border-t border-[#e9e4d9]">
           {/* Question Count & Bloom */}
           <div className="space-y-2.5">
             <label className="text-xs font-code-mono font-semibold text-[#686274] uppercase block">
@@ -1504,7 +1504,7 @@ export default function QuizzesStudioPage({ forceView = null }) {
               ))}
             </div>
 
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               <label className="flex items-center gap-1 text-[#059669] font-code-mono">
                 +
                 <input
