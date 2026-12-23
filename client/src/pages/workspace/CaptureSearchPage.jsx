@@ -65,7 +65,7 @@ export default function CaptureSearchPage() {
         </button>
       </form>
 
-      <AudioDraftRecoveryPanel onSynthesizeAudio={handleSynthesizeAudioDraft} />
+      <AudioDraftRecoveryPanel onSynthesize={handleSynthesizeAudioDraft} />
 
       <section className="card-paper p-5 space-y-4">
         <div className="relative">
