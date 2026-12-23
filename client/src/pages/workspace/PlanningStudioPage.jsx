@@ -40,6 +40,8 @@ import {
   expandTimetableClient,
   buildGoogleCalendarUrl,
 } from "../../lib/timetableEngine.js";
+import StreakFreezeBadge from "../../components/analytics/StreakFreezeBadge.jsx";
+import StudyHeatmapCard from "../../components/analytics/StudyHeatmapCard.jsx";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const DURATION_PRESETS = [25, 45, 60, 90];
@@ -454,6 +456,9 @@ export default function PlanningStudioPage({ activeSection = "timetable" }) {
             </div>
           ))}
         </div>
+
+        <StreakFreezeBadge streakFreeze={store.analytics?.streakFreeze} fallbackStreak={store.streakDays} />
+        <StudyHeatmapCard entries={store.analytics?.heatmap || []} freezeDates={store.analytics?.streakFreeze?.freezeDates || []} />
 
         <section className="card-paper p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
