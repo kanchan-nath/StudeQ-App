@@ -19,6 +19,9 @@ export const cardPayloadSchema = z.object({
     topic: z.string().trim().max(100).optional().default("General"),
     citation: z.string().trim().max(160).optional().default(""),
     starred: coerceBoolean.optional().default(false),
+    disabled: coerceBoolean.optional().default(false),
+    editLater: coerceBoolean.optional().default(false),
+    tags: z.array(z.string().trim().min(1).max(40)).max(20).optional().default([]),
 })
 
 export const updateCardSchema = z.object({
@@ -30,6 +33,32 @@ export const updateCardSchema = z.object({
     topic: z.string().trim().max(100).optional(),
     citation: z.string().trim().max(160).optional(),
     starred: coerceBoolean.optional(),
+    disabled: coerceBoolean.optional(),
+    editLater: coerceBoolean.optional(),
+    tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
+})
+
+export const bulkCardsActionSchema = z.object({
+    cardIds: z.array(z.string().trim().min(1)).min(1, "Select at least one card").max(200),
+    action: z.enum([
+        "delete",
+        "disable",
+        "enable",
+        "set_edit_later",
+        "clear_edit_later",
+        "tag_add",
+        "tag_remove",
+    ]),
+    tag: z.string().trim().min(1).max(40).optional(),
+})
+
+export const importFormattedDeckSchema = z.object({
+    title: z.string().trim().min(1, "Deck title is required").max(160),
+    course: z.string().trim().max(80).optional().default("General"),
+    format: z.enum(["csv", "anki_tsv", "quizlet"]).optional().default("anki_tsv"),
+    content: z.string().trim().min(3, "Import content is required").max(250_000),
+    termDelimiter: z.string().max(10).optional().default("\t"),
+    cardDelimiter: z.string().max(10).optional().default("\n"),
 })
 
 export const createDeckSchema = z.object({
@@ -46,6 +75,8 @@ export const createDeckSchema = z.object({
             "Paste",
             "Note",
             "CSV",
+            "Anki",
+            "Quizlet",
             "Quiz Remediation",
         ])
         .optional()
