@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import AppShell from "../components/layouts/AppShell.jsx";
+import { APP_VERSION_TAG } from "../lib/appVersion.js";
 import UserContext from "../ContextApi/UserContext.js";
 import WorkspaceProvider from "../ContextApi/WorkspaceProvider.jsx";
 
@@ -57,6 +58,7 @@ describe("Component & Synchronization Suite: AppShell (Desktop & Mobile)", () =>
     }
 
     expect(screen.getByText(/StudeQ Workspace · © 2026 StudeQ Inc\./i)).toBeInTheDocument();
+    expect(screen.getByTestId("app-version-tag")).toHaveTextContent(APP_VERSION_TAG);
     expect(screen.getByRole("link", { name: /Upgrade Plan/i })).toBeInTheDocument();
   });
 
