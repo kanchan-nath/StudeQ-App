@@ -9,6 +9,7 @@ import {
   hydrateWorkspaceFromServer,
   syncWithServerOrLocal,
   applyCardGradeToStore,
+  normalizeFolder,
   normalizeNote,
   normalizeDeck,
   normalizeOcclusion,
@@ -1336,6 +1337,205 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       return null;
     },
     [store.isTrialMode, initialStore]
+  );
+
+  const createFolder = useCallback(
+    async ({ name, color = "#7c3aed", parentId = null }) => {
+      const clean = String(name || "").trim();
+      if (!clean) return null;
+      const localFolder = { id: `folder-${Date.now()}`, name: clean, color, parentId };
+      const res = await syncWithServerOrLocal(
+        "/api/folders",
+        { method: "POST", body: JSON.stringify({ name: clean, color, parentId }) },
+        () => localFolder,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      const saved = res.fromServer ? normalizeFolder(res.data) : localFolder;
+      setStore((prev) => ({ ...prev, folders: [...(prev.folders || []), saved] }));
+      return saved;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const renameFolder = useCallback(
+    async (folderId, { name, color } = {}) => {
+      const res = await syncWithServerOrLocal(
+        `/api/folders/${folderId}`,
+        { method: "PATCH", body: JSON.stringify({ name, color }) },
+        () => ({ id: folderId, name, color }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      setStore((prev) => ({
+        ...prev,
+        folders: (prev.folders || []).map((f) =>
+          f.id === folderId ? { ...f, ...(name ? { name } : {}), ...(color ? { color } : {}) } : f
+        ),
+      }));
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const deleteFolder = useCallback(
+    async (folderId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/folders/${folderId}`,
+        { method: "DELETE" },
+        () => ({ deleted: true }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return false;
+      setStore((prev) => ({
+        ...prev,
+        folders: (prev.folders || []).filter((f) => f.id !== folderId),
+        notes: (prev.notes || []).map((n) => (n.folderId === folderId ? { ...n, folderId: null } : n)),
+      }));
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const moveNoteToFolder = useCallback(
+    async (noteId, folderId) => {
+      const res = await syncWithServerOrLocal(
+        `/api/notes/${noteId}/move`,
+        { method: "PATCH", body: JSON.stringify({ folderId: folderId || null }) },
+        () => ({ id: noteId, folderId: folderId || null }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      setStore((prev) => ({
+        ...prev,
+        notes: (prev.notes || []).map((n) =>
+          n.id === noteId ? { ...n, folderId: folderId || null } : n
+        ),
+      }));
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const renameNote = useCallback(
+    async (noteId, title) => {
+      const clean = String(title || "").trim();
+      if (!clean) return null;
+      const res = await syncWithServerOrLocal(
+        `/api/notes/${noteId}/rename`,
+        { method: "PATCH", body: JSON.stringify({ title: clean }) },
+        () => ({ id: noteId, title: clean }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      setStore((prev) => ({
+        ...prev,
+        notes: (prev.notes || []).map((n) => (n.id === noteId ? { ...n, title: clean } : n)),
+      }));
+      return true;
+    },
+    [store.isTrialMode, initialStore]
+  );
+
+  const shareNoteLink = useCallback(
+    async (noteId) => {
+      const existing = (store.notes || []).find((n) => n.id === noteId);
+      const fallbackToken = existing?.shareToken || `sh-${Date.now().toString(36)}`;
+      const res = await syncWithServerOrLocal(
+        `/api/notes/${noteId}/share`,
+        { method: "POST" },
+        () => ({ shareToken: fallbackToken }),
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      const shareToken = res.data?.shareToken || fallbackToken;
+      setStore((prev) => ({
+        ...prev,
+        notes: (prev.notes || []).map((n) => (n.id === noteId ? { ...n, shareToken } : n)),
+      }));
+      return { shareToken };
+    },
+    [store.notes, store.isTrialMode, initialStore]
+  );
+
+  const openDailyNote = useCallback(
+    async (dateStr = null) => {
+      const today = dateStr || new Date().toISOString().slice(0, 10);
+      const existing = (store.notes || []).find((n) => n.isDailyNote && n.dailyDate === today);
+      if (existing) return existing;
+      const localDaily = normalizeNote({
+        id: `daily-${today}`,
+        title: `Daily Study Note — ${today}`,
+        course: activeCourse === "All Courses" ? "Daily Journal" : activeCourse,
+        sourceType: "Daily Note",
+        isDailyNote: true,
+        dailyDate: today,
+        summary: "Today's focus goals, lecture highlights, and key recall questions.",
+        cues: ["What is the #1 concept to master today?"],
+        sections: [{ heading: "Today's Study Log", body: "Capture formulas, questions, and takeaways here.", highlight: "Daily review" }],
+        keyTakeaway: "Review today's notes before sleep for stronger consolidation.",
+      });
+      const res = await syncWithServerOrLocal(
+        "/api/notes/daily",
+        { method: "POST", body: JSON.stringify({ date: today }) },
+        () => localDaily,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      const saved = res.fromServer ? normalizeNote(res.data) : localDaily;
+      setStore((prev) => ({
+        ...prev,
+        notes: [saved, ...(prev.notes || []).filter((n) => n.id !== saved.id)],
+      }));
+      return saved;
+    },
+    [store.notes, activeCourse, store.isTrialMode, initialStore]
+  );
+
+  const fetchNoteVersions = useCallback(
+    async (noteId) => {
+      const existing = (store.notes || []).find((n) => n.id === noteId);
+      const res = await syncWithServerOrLocal(
+        `/api/notes/${noteId}/versions`,
+        { method: "GET" },
+        () => existing?.versions || [],
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return existing?.versions || [];
+      return Array.isArray(res.data) ? res.data : res.data?.versions || existing?.versions || [];
+    },
+    [store.notes, store.isTrialMode, initialStore]
+  );
+
+  const restoreNoteVersion = useCallback(
+    async (noteId, versionIndex) => {
+      const existing = (store.notes || []).find((n) => n.id === noteId);
+      const target = existing?.versions?.[versionIndex];
+      const res = await syncWithServerOrLocal(
+        `/api/notes/${noteId}/versions/${versionIndex}/restore`,
+        { method: "POST" },
+        () =>
+          target
+            ? {
+                ...existing,
+                title: target.title || existing.title,
+                summary: target.summary ?? existing.summary,
+                sections: target.sections || existing.sections,
+              }
+            : existing,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+      if (!res.ok) return null;
+      const updated = res.fromServer ? normalizeNote(res.data) : res.data;
+      if (updated) {
+        setStore((prev) => ({
+          ...prev,
+          notes: (prev.notes || []).map((n) => (n.id === noteId ? updated : n)),
+        }));
+      }
+      return updated;
+    },
+    [store.notes, store.isTrialMode, initialStore]
   );
 
   // --- Section 4: Flashcards & Image Occlusion ---
@@ -4562,6 +4762,15 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     togglePinNote,
     deleteNote,
     generateNoteMindMap,
+    createFolder,
+    renameFolder,
+    deleteFolder,
+    moveNoteToFolder,
+    renameNote,
+    shareNoteLink,
+    openDailyNote,
+    fetchNoteVersions,
+    restoreNoteVersion,
     gradeFlashcard,
     createDeck,
     deleteDeck,
