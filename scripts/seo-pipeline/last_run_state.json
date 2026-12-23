@@ -1,13 +1,13 @@
 {
-  "last_cluster": "note_workflows",
-  "last_slug": "turn-lecture-pdf-into-study-guide-free",
+  "last_cluster": "us_exams",
+  "last_slug": "how-to-study-for-anatomy-and-physiology-lab",
   "last_intent": "Informational",
   "recent_clusters": [
-    "us_exams",
     "focus_habits",
     "memory_science",
     "us_exams",
     "focus_habits",
-    "note_workflows"
+    "note_workflows",
+    "us_exams"
   ]
 }
