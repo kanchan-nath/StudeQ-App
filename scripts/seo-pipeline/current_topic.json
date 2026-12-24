@@ -1,44 +1,44 @@
 {
   "target_market": "United States (en-US)",
-  "cluster": "note_workflows",
-  "seed": "how to study canvas lecture slides fast",
-  "keyword": "how to study canvas lecture slides fast",
-  "slug": "how-to-study-canvas-lecture-slides-fast",
-  "route": "/blog/how-to-study-canvas-lecture-slides-fast",
+  "cluster": "flashcard_systems",
+  "seed": "spaced repetition schedule for 2 weeks before exam",
+  "keyword": "spaced repetition schedule for 2 weeks before exam",
+  "slug": "spaced-repetition-schedule-for-2-weeks-before-exam",
+  "route": "/blog/spaced-repetition-schedule-for-2-weeks-before-exam",
   "category": "AI Study Workflows",
   "intent": "Informational",
   "kd_proxy": "Low (<30% est.)",
-  "opportunity_score": 92,
+  "opportunity_score": 86,
   "related_blog_posts": [
     {
-      "slug": "turn-lecture-pdf-into-study-guide-free",
-      "route": "/blog/turn-lecture-pdf-into-study-guide-free/",
-      "title": "Turn Lecture PDF Into Study Guide Free: 5-Step Workflow",
-      "category": "AI Study Workflows"
+      "slug": "best-spaced-repetition-schedule-app",
+      "route": "/blog/best-spaced-repetition-schedule-app/",
+      "title": "Best Spaced Repetition Schedule App: How to Pick in 2026",
+      "category": "Memory Science"
     },
     {
-      "slug": "ai-making-quiz-from-pdf",
-      "route": "/blog/ai-making-quiz-from-pdf/",
-      "title": "AI Making Quiz From PDF: A Science-Backed Study Workflow",
-      "category": "AI Study Workflows"
+      "slug": "active-recall-and-spaced-repetition-study-method-pdf",
+      "route": "/blog/active-recall-and-spaced-repetition-study-method-pdf/",
+      "title": "Active Recall & Spaced Repetition Study Method for PDFs",
+      "category": "Memory Science"
     },
     {
-      "slug": "how-to-turn-notes-into-flashcards-quizlet",
-      "route": "/blog/how-to-turn-notes-into-flashcards-quizlet/",
-      "title": "How to Turn Notes into Flashcards on Quizlet (Fast Guide)",
-      "category": "AI Study Workflows"
+      "slug": "how-often-should-you-do-spaced-repetition",
+      "route": "/blog/how-often-should-you-do-spaced-repetition/",
+      "title": "How Often Should You Do Spaced Repetition? (Science Guide)",
+      "category": "Memory Science"
     },
     {
-      "slug": "best-ai-study-tools-for-college-students",
-      "route": "/blog/best-ai-study-tools-for-college-students/",
-      "title": "Best AI Study Tools for College Students (2026 Guide)",
-      "category": "AI Study Workflows"
+      "slug": "forgetting-curve-study-schedule-pdf",
+      "route": "/blog/forgetting-curve-study-schedule-pdf/",
+      "title": "Forgetting Curve Study Schedule PDF: Exam Review Plan",
+      "category": "Memory Science"
     },
     {
-      "slug": "concept-mapping-in-social-studies-pdf",
-      "route": "/blog/concept-mapping-in-social-studies-pdf/",
-      "title": "Concept Mapping in Social Studies PDF: 1-Page Study Guide",
-      "category": "AI Study Workflows"
+      "slug": "cramming-vs-spaced-repetition",
+      "route": "/blog/cramming-vs-spaced-repetition/",
+      "title": "Cramming vs Spaced Repetition: What Memory Science Shows",
+      "category": "Memory Science"
     }
   ],
   "evidence": []
