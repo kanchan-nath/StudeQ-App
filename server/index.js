@@ -20,6 +20,7 @@ import { shutdownRedis } from "./lib/redisClient.js"
 import { closeAIResponseQueue } from "./services/queue.js"
 import { closePdfSynthesisQueue } from "./queue/pdfSynthesis.queue.js"
 import { disconnectPrisma } from "./lib/prisma.js"
+import { shutdownPostHog } from "./adapters/analytics/posthogAdapter.js"
 import cookie from "cookie"
 
 const isProd = process.env.NODE_ENV || "production"
@@ -136,6 +137,7 @@ const shutdown = async (signal) => {
     await shutdownRedis()
     await closeAIResponseQueue()
     await closePdfSynthesisQueue()
+    await shutdownPostHog()
     await disconnectPrisma()
     httpServer?.close(() => {
         logger.info("HTTP server closed")
