@@ -1,13 +1,13 @@
 {
-  "last_cluster": "flashcard_systems",
-  "last_slug": "spaced-repetition-schedule-for-2-weeks-before-exam",
+  "last_cluster": "memory_science",
+  "last_slug": "working-memory-overload-when-studying",
   "last_intent": "Informational",
   "recent_clusters": [
-    "us_exams",
     "focus_habits",
     "note_workflows",
     "us_exams",
     "note_workflows",
-    "flashcard_systems"
+    "flashcard_systems",
+    "memory_science"
   ]
 }
