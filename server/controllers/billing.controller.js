@@ -16,6 +16,7 @@ import defaultPayPalGateway from "../adapters/billing/paypalGateway.js"
 import defaultPaymentService, { createPaymentService } from "../services/paymentService.js"
 import defaultCreditService from "../services/creditService.js"
 import defaultRedisAdapter from "../adapters/cache/redisAdapter.js"
+import defaultPostHogAdapter from "../adapters/analytics/posthogAdapter.js"
 import { batch5Repository } from "../repositories/batch5.repository.js"
 import { userRepository } from "../repositories/batch1.repository.js"
 import {
@@ -33,6 +34,7 @@ export const createBillingController = ({
     creditSvc = defaultCreditService,
     cache = defaultRedisAdapter,
     paymentSvc = null,
+    analytics = defaultPostHogAdapter,
 } = {}) => {
     const resolvedPaymentSvc =
         paymentSvc ||
@@ -108,6 +110,17 @@ export const createBillingController = ({
             idempotencyKey,
         })
 
+        analytics.captureEvent({
+            distinctId: req.user.id,
+            event: "checkout_order_created",
+            properties: {
+                provider: orderPayload.provider || "razorpay",
+                item_type: data.itemType || "plan",
+                plan_id: data.planId || data.packId || null,
+                currency: orderPayload.currency || "INR",
+            },
+        })
+
         return res.status(201).json(
             new ApiResponse(
                 201,
@@ -129,6 +142,18 @@ export const createBillingController = ({
             user: req.user,
             ...data,
         })
+
+        if (!result.alreadyFulfilled) {
+            analytics.captureEvent({
+                distinctId: req.user.id,
+                event: "payment_succeeded",
+                properties: {
+                    provider: "razorpay",
+                    item_type: result.order?.itemType || "plan",
+                    currency: result.order?.currency || "INR",
+                },
+            })
+        }
 
         return res.status(200).json(
             new ApiResponse(
@@ -153,6 +178,18 @@ export const createBillingController = ({
             user: req.user,
             paypalOrderId: data.paypalOrderId,
         })
+
+        if (!result.alreadyFulfilled) {
+            analytics.captureEvent({
+                distinctId: req.user.id,
+                event: "payment_succeeded",
+                properties: {
+                    provider: "paypal",
+                    item_type: result.order?.itemType || "plan",
+                    currency: "USD",
+                },
+            })
+        }
 
         return res.status(200).json(new ApiResponse(200, result, "PayPal payment captured"))
     })
