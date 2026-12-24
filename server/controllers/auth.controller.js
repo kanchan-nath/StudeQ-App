@@ -159,7 +159,6 @@ export const createAuthController = ({
             }).catch((err) => logger.error("Referral joined email failed:", err.message))
         }
 
-<<<<<<< HEAD
         analytics.identifyUser({
             distinctId: created.id,
             properties: { plan_id: created.planId || "free", country: created.country || "IN" },
@@ -169,14 +168,13 @@ export const createAuthController = ({
             event: "user_registered",
             properties: { method: "password", country: created.country || "IN", has_referral: Boolean(referrer?.id) },
         })
-=======
+
         // Send Welcome + Sign-up Offer email (non-fatal)
         emailSvc?.sendTemplateEmail?.({
             user: created,
             templateKey: "welcome_offer",
             data: { welcomeCredits: 50, referralCode: ownReferralCode },
         }).catch((err) => logger.error("Welcome email failed:", err.message))
->>>>>>> feat/devices-broadcasts-sessions
 
         return res
             .status(201)
