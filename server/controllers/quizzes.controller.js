@@ -4,6 +4,7 @@ import { asyncHandler } from "../utils/asyncHandler.js"
 import { ApiError, ApiResponse } from "../utils/Async.js"
 import defaultQuizService from "../services/quizService.js"
 import defaultCreditService from "../services/creditService.js"
+import defaultPostHogAdapter from "../adapters/analytics/posthogAdapter.js"
 import { grantXP } from "../services/xpService.js"
 import logger from "../logger/index.js"
 import { generateQuizSchema, submitQuizSchema } from "../validators/batch3.validator.js"
@@ -26,6 +27,7 @@ const safeUnlink = async (filePath) => {
 export const createQuizzesController = ({
     quizSvc = defaultQuizService,
     creditSvc = defaultCreditService,
+    analytics = defaultPostHogAdapter,
 } = {}) => {
     const listQuizzes = asyncHandler(async (req, res) => {
         const course = String(req.query?.course || "All Courses")
@@ -58,6 +60,15 @@ export const createQuizzesController = ({
                 userId: req.user.id,
                 ...data,
                 file: uploadedFile,
+            })
+            analytics.captureEvent({
+                distinctId: req.user.id,
+                event: "quiz_generated",
+                properties: {
+                    has_file: Boolean(uploadedFile),
+                    question_count: Array.isArray(quiz?.questions) ? quiz.questions.length : data.numQuestions || null,
+                    difficulty: data.difficulty || null,
+                },
             })
             return res.status(201).json(new ApiResponse(201, quiz, "Adaptive quiz generated"))
         } catch (err) {
@@ -94,6 +105,17 @@ export const createQuizzesController = ({
         } catch (err) {
             logger.error("Quiz XP failed:", err.message)
         }
+
+        analytics.captureEvent({
+            distinctId: req.user.id,
+            event: "quiz_completed",
+            properties: {
+                mode: data.mode || "standard",
+                timed_out: Boolean(data.timedOut),
+                time_spent_sec: Number(data.timeSpentSec || 0),
+                score: result?.score ?? result?.percentage ?? null,
+            },
+        })
 
         return res.status(200).json(new ApiResponse(200, result, "Quiz scored with AI diagnostics"))
     })
