@@ -93,3 +93,47 @@ export async function exportUserDataApi() {
   const res = await apiFetch("/api/auth/export-data", { method: "GET" });
   return parseResponse(res);
 }
+
+export async function fetchActiveSessionsApi() {
+  const res = await apiFetch("/api/auth/sessions", { method: "GET" });
+  return parseResponse(res);
+}
+
+export async function revokeSessionApi(sessionId) {
+  const res = await apiFetch(`/api/auth/sessions/${encodeURIComponent(sessionId)}`, {
+    method: "DELETE",
+  });
+  return parseResponse(res);
+}
+
+export async function revokeAllSessionsApi(includeCurrent = false) {
+  const res = await apiFetch("/api/auth/sessions/revoke-all", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ includeCurrent }),
+  });
+  return parseResponse(res);
+}
+
+export async function fetchNotificationCatalogApi() {
+  const res = await apiFetch("/api/notifications/catalog", { method: "GET" });
+  return parseResponse(res);
+}
+
+export async function sendBlogBroadcastApi(payload) {
+  const res = await apiFetch("/api/notifications/broadcast/blog", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function sendFeatureBroadcastApi(payload) {
+  const res = await apiFetch("/api/notifications/broadcast/feature", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}

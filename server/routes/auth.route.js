@@ -8,6 +8,9 @@ import {
     resetPassword,
     refreshSession,
     logout,
+    listSessions,
+    revokeDeviceSession,
+    revokeAllDeviceSessions,
     getMe,
     updateProfile,
     changePassword,
@@ -27,6 +30,9 @@ router.route("/forgot-password").post(authLimiter, requestOtp)
 router.route("/reset-password").post(authLimiter, resetPassword)
 router.route("/refresh-token").post(refreshSession)
 router.route("/logout").post(authLimiter, verifyJWT, logout)
+router.route("/sessions").get(verifyJWT, listSessions)
+router.route("/sessions/revoke-all").post(verifyJWT, revokeAllDeviceSessions)
+router.route("/sessions/:sessionId").delete(verifyJWT, revokeDeviceSession)
 router.route("/me").get(verifyJWT, getMe)
 router.route("/userinfo").get(verifyJWT, getMe)
 router.route("/profile").patch(verifyJWT, updateProfile)

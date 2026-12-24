@@ -3,10 +3,12 @@ import { useParams, useNavigate } from "react-router-dom";
 import {
   User,
   Shield,
+  MonitorSmartphone,
   Coins,
   Gift,
   CreditCard,
   Sliders,
+  Megaphone,
   Download,
   AlertCircle,
   CheckCircle2,
@@ -23,12 +25,20 @@ import {
   PreferencesSection,
   PrivacySection,
 } from "../../components/settings/ProfileAccountSection.jsx";
+<<<<<<< HEAD
 import AiMemoryRulesCard from "../../components/settings/AiMemoryRulesCard.jsx";
 import LanguagePromoFeedbackCard from "../../components/settings/LanguagePromoFeedbackCard.jsx";
+=======
+import {
+  ActiveDevicesSection,
+  AdminBroadcastSection,
+} from "../../components/settings/DevicesAndBroadcastsSection.jsx";
+>>>>>>> feat/devices-broadcasts-sessions
 
-const SECTIONS = [
+const BASE_SECTIONS = [
   { id: "profile", label: "Profile", icon: User },
   { id: "account", label: "Account & Security", icon: Shield },
+  { id: "devices", label: "Active Devices", icon: MonitorSmartphone },
   { id: "credits", label: "AI Credits & Ledger", icon: Coins },
   { id: "referrals", label: "Referrals & Rewards", icon: Gift },
   { id: "billing", label: "Billing & Credit Chart", icon: CreditCard },
@@ -47,11 +57,28 @@ export default function SettingsHubPage({ defaultSection = "profile" }) {
   const hub = useSettingsHub();
   const tabRefs = useRef({});
 
+  const sections = useMemo(() => {
+    if (hub.user?.isAdmin) {
+      return [
+        ...BASE_SECTIONS.slice(0, 7),
+        { id: "broadcasts", label: "Email Broadcasts", icon: Megaphone },
+        BASE_SECTIONS[7],
+      ];
+    }
+    return BASE_SECTIONS;
+  }, [hub.user?.isAdmin]);
+
   const activeSection = useMemo(() => {
+<<<<<<< HEAD
     const raw = routeSection || defaultSection || "profile";
     const candidate = SECTION_ALIASES[raw] || raw;
     return SECTIONS.some((s) => s.id === candidate) ? candidate : "profile";
   }, [routeSection, defaultSection]);
+=======
+    const candidate = routeSection || defaultSection || "profile";
+    return sections.some((s) => s.id === candidate) ? candidate : "profile";
+  }, [routeSection, defaultSection, sections]);
+>>>>>>> feat/devices-broadcasts-sessions
 
   useEffect(() => {
     tabRefs.current[activeSection]?.scrollIntoView?.({
@@ -116,7 +143,7 @@ export default function SettingsHubPage({ defaultSection = "profile" }) {
           aria-label="Settings Sections"
           className="bg-white border border-[#e9e4d9] rounded-2xl p-2 flex lg:flex-col gap-1 overflow-x-auto"
         >
-          {SECTIONS.map(({ id, label, icon: Icon }) => {
+          {sections.map(({ id, label, icon: Icon }) => {
             const active = activeSection === id;
             return (
               <button
@@ -162,6 +189,18 @@ export default function SettingsHubPage({ defaultSection = "profile" }) {
               setPasswordForm={hub.setPasswordForm}
               savingPassword={hub.savingPassword}
               onChangePassword={hub.handleChangePassword}
+            />
+          )}
+
+          {activeSection === "devices" && (
+            <ActiveDevicesSection
+              sessions={hub.sessions}
+              loadingSessions={hub.loadingSessions}
+              revokingSessionId={hub.revokingSessionId}
+              revokingAll={hub.revokingAll}
+              onRefreshSessions={hub.handleRefreshSessions}
+              onRevokeSession={hub.handleRevokeSession}
+              onRevokeAllSessions={hub.handleRevokeAllSessions}
             />
           )}
 
@@ -233,6 +272,14 @@ export default function SettingsHubPage({ defaultSection = "profile" }) {
               <AiMemoryRulesCard />
               <LanguagePromoFeedbackCard />
             </div>
+          )}
+
+          {activeSection === "broadcasts" && hub.user?.isAdmin && (
+            <AdminBroadcastSection
+              sendingBroadcast={hub.sendingBroadcast}
+              onSendBlogBroadcast={hub.handleSendBlogBroadcast}
+              onSendFeatureBroadcast={hub.handleSendFeatureBroadcast}
+            />
           )}
 
           {activeSection === "privacy" && (

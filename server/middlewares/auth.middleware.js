@@ -3,6 +3,7 @@ import { asyncHandler } from "../utils/asyncHandler.js"
 import { ApiError } from "../utils/Async.js"
 import prisma from "../lib/prisma.js"
 import defaultRedisAdapter from "../adapters/cache/redisAdapter.js"
+import defaultSessionService from "../services/sessionService.js"
 import { getEnvConfig } from "../configs/env.js"
 import logger from "../logger/index.js"
 
@@ -29,6 +30,17 @@ const verifyJWT = asyncHandler(async (req, res, next) => {
 
     if (decodedToken.type && decodedToken.type !== "access") {
         throw new ApiError(401, "Invalid token type")
+    }
+
+    // Immediately reject tokens whose device session has been revoked
+    if (decodedToken.sid) {
+        const revoked = await defaultSessionService.isSessionRevoked(decodedToken.sid)
+        if (revoked) {
+            throw new ApiError(401, "Session has been signed out. Please log in again.")
+        }
+        req.sessionId = decodedToken.sid
+    } else {
+        req.sessionId = null
     }
 
     const cacheKey = `user-cache:${decodedToken.userId}`

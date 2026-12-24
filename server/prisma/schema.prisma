@@ -78,20 +78,63 @@ model User {
   dailyMinutes       Int                 @default(45)
   focusMinutes       Int                 @default(25)
   preferredFormat    String              @default("cornell")
-  notifyEmailDigest  Boolean             @default(true)
-  notifyReferral     Boolean             @default(true)
-  notifyCreditExpiry Boolean             @default(true)
-  courses            Course[]
-  creditGrants       CreditGrant[]
-  creditTxs          CreditTransaction[]
-  referralsMade      Referral[]          @relation("ReferrerUser")
-  referralReceived   Referral?           @relation("RefereeUser")
-  roomsCreated       StudyRoom[]
-  battleScores       QuizBattleScore[]
-  subscriptions      Subscription[]
-  paymentOrders      PaymentOrder[]
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  notifyEmailDigest    Boolean             @default(true)
+  notifyReferral       Boolean             @default(true)
+  notifyCreditExpiry   Boolean             @default(true)
+  notifyMarketing      Boolean             @default(true)
+  notifyProductUpdates Boolean             @default(true)
+  courses              Course[]
+  creditGrants         CreditGrant[]
+  creditTxs            CreditTransaction[]
+  referralsMade        Referral[]          @relation("ReferrerUser")
+  referralReceived     Referral?           @relation("RefereeUser")
+  roomsCreated         StudyRoom[]
+  battleScores         QuizBattleScore[]
+  subscriptions        Subscription[]
+  paymentOrders        PaymentOrder[]
+  sessions             UserSession[]
+  emailLogs            EmailLog[]
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+}
+
+model UserSession {
+  id                String    @id @default(uuid())
+  userId            Int
+  deviceFingerprint String
+  deviceName        String
+  browser           String    @default("Unknown")
+  os                String    @default("Unknown")
+  deviceType        String    @default("desktop")
+  ipAddress         String?
+  userAgent         String?
+  refreshTokenHash  String?
+  lastActiveAt      DateTime  @default(now())
+  revokedAt         DateTime?
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt         DateTime  @default(now())
+
+  @@index([userId, revokedAt, lastActiveAt])
+  @@index([userId, deviceFingerprint])
+}
+
+model EmailLog {
+  id           Int       @id @default(autoincrement())
+  userId       Int?
+  toEmail      String
+  templateKey  String
+  category     String
+  subject      String
+  status       String    @default("sent")
+  messageId    String?
+  errorMessage String?
+  metadata     Json?
+  user         User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sentAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([templateKey, createdAt])
 }
 
 model Course {
