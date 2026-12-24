@@ -46,6 +46,7 @@ const isDevPreview =
 const App = () => {
   return (
     <WorkspaceProvider>
+      <AnalyticsTracker />
       <Suspense fallback={<SuspenseLoader />}>
         <Routes>
           <Route
