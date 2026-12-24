@@ -34,6 +34,10 @@ services:
         value: https://studeq-api.onrender.com
       - key: VITE_LANDING_URL
         value: https://studeq.onrender.com
+      - key: VITE_POSTHOG_KEY
+        sync: false
+      - key: VITE_POSTHOG_HOST
+        value: https://us.i.posthog.com
 
   # 3. Express + Socket.io API Server (Free Web Service + Embedded BullMQ Worker)
   - type: web
@@ -94,3 +98,7 @@ services:
         sync: false
       - key: SERP_API_KEY
         sync: false
+      - key: POSTHOG_API_KEY
+        sync: false
+      - key: POSTHOG_HOST
+        value: https://us.i.posthog.com

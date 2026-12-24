@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { RouteErrorPage } from "./errors/components/ErrorPage.jsx";
 import useLoader from "./ContextApi/useLoader.js";
 import WorkspaceProvider from "./ContextApi/WorkspaceProvider.jsx";
+import AnalyticsTracker from "./components/AnalyticsTracker.jsx";
 
 import "../src/index.css";
 import "./pages/styles/global.css";
@@ -45,6 +46,7 @@ const isDevPreview =
 const App = () => {
   return (
     <WorkspaceProvider>
+      <AnalyticsTracker />
       <Suspense fallback={<SuspenseLoader />}>
         <Routes>
           <Route

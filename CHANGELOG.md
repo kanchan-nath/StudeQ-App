@@ -3,6 +3,13 @@
 All notable changes to **StudeQ** are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`), synchronized across `package.json`, `client/package.json`, `server/package.json`, and displayed subtly in the private workspace footer (`vX.Y.Z`).
 
+## [2.7.0] - 2026-12-24
+### Added
+- Full-stack PostHog product analytics (`posthog-js` in `client/`, `posthog-node` adapter in `server/adapters/analytics/posthogAdapter.js`) with strict Session Replay privacy masking (`maskAllInputs: true`, `maskTextSelector: "*"`).
+- Automatic React Router SPA route tracking (`AnalyticsTracker.jsx`) and non-PII `user_id` synchronization to both PostHog and GA4 (`G-EPFWDB8HYE`) on login and logout (`client/src/lib/analytics.js`, `client/src/lib/logout.js`).
+- Ad-blocker-proof server-side PostHog events (`user_registered`, `user_logged_in`, `checkout_order_created`, `payment_succeeded`, `quiz_generated`, `quiz_completed`, `note_created`, `mindmap_generated`) with graceful flush on server shutdown (`server/index.js`).
+- Render environment variable declarations (`VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`, `POSTHOG_API_KEY`, `POSTHOG_HOST`) in `render.yaml`.
+
 ## [2.6.1] - 2026-12-23
 ### Added
 - Subtle footer version tag (`v2.6.1`) across all StudeQ private workspace pages (`AppShell.jsx` + `client/src/lib/appVersion.js`).

@@ -24,4 +24,6 @@ export const getEnvConfig = () => ({
     vapidPublicKey: process.env.VAPID_PUBLIC_KEY || "",
     vapidPrivateKey: process.env.VAPID_PRIVATE_KEY || "",
     vapidSubject: process.env.VAPID_SUBJECT || "mailto:support@studeq.app",
+    posthogApiKey: process.env.POSTHOG_API_KEY || "",
+    posthogHost: process.env.POSTHOG_HOST || "https://us.i.posthog.com",
 })

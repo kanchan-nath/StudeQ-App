@@ -24,6 +24,7 @@ import defaultOtpMailer from "../adapters/mail/otpMailer.js"
 import { createOtpAuthService } from "../services/otpAuthService.js"
 import { generateAccessToken, generateRefreshToken } from "../helpers/generateToken.js"
 import { grantDailyLoginXP } from "../services/xpService.js"
+import defaultPostHogAdapter from "../adapters/analytics/posthogAdapter.js"
 import prisma from "../lib/prisma.js"
 import logger from "../logger/index.js"
 
@@ -45,6 +46,7 @@ export const createAuthController = ({
     mailer = defaultOtpMailer,
     otpSvc = null,
     db = prisma,
+    analytics = defaultPostHogAdapter,
 } = {}) => {
     const resolvedOtpSvc =
         otpSvc || createOtpAuthService({ cache, mailer, userRepo, b5Repo })
@@ -114,6 +116,16 @@ export const createAuthController = ({
             }
         }
 
+        analytics.identifyUser({
+            distinctId: created.id,
+            properties: { plan_id: created.planId || "free", country: created.country || "IN" },
+        })
+        analytics.captureEvent({
+            distinctId: created.id,
+            event: "user_registered",
+            properties: { method: "password", country: created.country || "IN", has_referral: Boolean(referrer?.id) },
+        })
+
         return res
             .status(201)
             .json(new ApiResponse(201, created, "Registration successful"))
@@ -141,6 +153,15 @@ export const createAuthController = ({
         }
 
         const safeUser = await userRepo.findSafeById(existedUser.id)
+        analytics.identifyUser({
+            distinctId: existedUser.id,
+            properties: { plan_id: safeUser?.planId || "free", country: safeUser?.country || "IN" },
+        })
+        analytics.captureEvent({
+            distinctId: existedUser.id,
+            event: "user_logged_in",
+            properties: { method: "password" },
+        })
         const cookies = getCookieOptions()
 
         return res
@@ -364,6 +385,16 @@ export const createAuthController = ({
         } catch (err) {
             logger.error("Daily login XP failed:", err.message)
         }
+
+        analytics.identifyUser({
+            distinctId: account.id,
+            properties: { plan_id: account.planId || "free", country: account.country || "IN" },
+        })
+        analytics.captureEvent({
+            distinctId: account.id,
+            event: "user_logged_in",
+            properties: { method: fb.provider || "oauth" },
+        })
 
         const cookies = getCookieOptions()
         return res

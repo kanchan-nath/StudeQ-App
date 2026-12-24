@@ -1,13 +1,13 @@
 {
-  "last_cluster": "note_workflows",
-  "last_slug": "how-to-study-canvas-lecture-slides-fast",
+  "last_cluster": "flashcard_systems",
+  "last_slug": "spaced-repetition-schedule-for-2-weeks-before-exam",
   "last_intent": "Informational",
   "recent_clusters": [
-    "memory_science",
     "us_exams",
     "focus_habits",
     "note_workflows",
     "us_exams",
-    "note_workflows"
+    "note_workflows",
+    "flashcard_systems"
   ]
 }

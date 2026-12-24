@@ -3,6 +3,7 @@ import { asyncHandler } from "../utils/asyncHandler.js"
 import { ApiError, ApiResponse } from "../utils/Async.js"
 import defaultNoteService from "../services/noteService.js"
 import defaultCreditService from "../services/creditService.js"
+import defaultPostHogAdapter from "../adapters/analytics/posthogAdapter.js"
 import {
     createManualNoteSchema,
     updateNoteSchema,
@@ -23,6 +24,7 @@ const assertObjectId = (id, label = "note") => {
 export const createNotesController = ({
     noteSvc = defaultNoteService,
     creditSvc = defaultCreditService,
+    analytics = defaultPostHogAdapter,
 } = {}) => {
     const listNotes = asyncHandler(async (req, res) => {
         const parsed = listNotesQuerySchema.safeParse(req.query ?? {})
@@ -52,6 +54,11 @@ export const createNotesController = ({
             throw new ApiError(400, error.issues.map((e) => e.message).join(", "))
         }
         const created = await noteSvc.createManualNote({ userId: req.user.id, payload: data })
+        analytics.captureEvent({
+            distinctId: req.user.id,
+            event: "note_created",
+            properties: { source: "manual" },
+        })
         return res.status(201).json(new ApiResponse(201, created, "Note created"))
     })
 
@@ -157,6 +164,11 @@ export const createNotesController = ({
         assertObjectId(req.params.id, "note")
         try {
             const updated = await noteSvc.generateMindMap({ id: req.params.id, userId: req.user.id })
+            analytics.captureEvent({
+                distinctId: req.user.id,
+                event: "mindmap_generated",
+                properties: { source: "note" },
+            })
             return res.status(200).json(new ApiResponse(200, updated, "Mind map generated"))
         } catch (err) {
             if (req.creditReceipt) {

@@ -1,5 +1,110 @@
 export const ARTICLES = [
   {
+    "slug": "spaced-repetition-schedule-for-2-weeks-before-exam",
+    "route": "/blog/spaced-repetition-schedule-for-2-weeks-before-exam",
+    "kind": "blog",
+    "category": "AI Study Workflows",
+    "readingTime": "7 min read",
+    "publishedAt": "2026-12-24",
+    "updatedAt": "2026-12-24",
+    "author": "Kanchan Nath",
+    "featured": false,
+    "title": "Spaced Repetition Schedule for 2 Weeks Before Exam",
+    "description": "Follow this spaced repetition schedule for 2 weeks before exam day. Exact 14-day review intervals (Days 1, 2, 4, 7, 11, 13) for college finals.",
+    "h1": "A Realistic Spaced Repetition Schedule for 2 Weeks Before an Exam",
+    "takeaway": "Two weeks is plenty of time to beat cramming, as long as you shrink your spacing gaps to match a 14-day test window. Use compressed review intervals (Days 1, 2, 4, 7, 11, and 13), study one combined deck instead of tiny isolated stacks, and reserve the final 48 hours for missed questions and full sleep.",
+    "sections": [
+      {
+        "id": "why-standard-spaced-repetition-breaks-at-14-days",
+        "heading": "Why Default Spaced Repetition Intervals Fail Two Weeks Before a Test",
+        "paragraphs": [
+          "Most spaced repetition advice on the internet assumes you have an entire semester. You open an app, rate a card 'Easy,' and it schedules your next review for 21 days from now. Great for medical school boards next spring. Completely useless when your organic chemistry midterm is 14 days away.",
+          "When you only have two weeks, your spacing intervals have to compress to match the actual test date. Cognitive psychologists actually measured this exact relationship. In a landmark study on optimal study gaps, [Cepeda et al., 2008](https://pubmed.ncbi.nlm.nih.gov/19076480/) found that the ideal gap between study sessions scales directly with how far away the test is, sitting around 20 to 40 percent of a short retention window.",
+          "Do the quick math on a 14-day countdown: 20 to 30 percent of two weeks is roughly 2 to 4 days between your biggest review passes. That is why a dedicated spaced repetition schedule for 2 weeks before exam day looks totally different from a semester-long Anki queue. If you want the broader math behind interval lengths for longer timelines, check out our guide on [How Often Should You Do Spaced Repetition?](/blog/how-often-should-you-do-spaced-repetition/)."
+        ]
+      },
+      {
+        "id": "the-14-day-spaced-repetition-blueprint",
+        "heading": "The Exact 14-Day Spaced Repetition Schedule (Day by Day)",
+        "paragraphs": [
+          "Divide your syllabus into 4 roughly equal blocks (Units A, B, C, and D). Do not wait until Day 10 to start reviewing Unit A, and do not try to learn all four units on Day 1. Stagger new learning across the first 4 days, then let compressed spacing carry every unit cleanly into exam morning.",
+          "Here is the exact 14-day rhythm that fits inside 60 to 90 minutes a day without burning you out during a normal week of US college classes:"
+        ],
+        "items": [
+          "Days 1 to 4 (Initial Encoding + First 24-Hour Check): Learn Unit A on Day 1. On Day 2, do a 15-minute cold recall check on Unit A before learning Unit B. Repeat that pattern for Unit C on Day 3 and Unit D on Day 4.",
+          "Days 5 to 6 (First 3-Day Gap): Review Units A and B on Day 5 using practice questions, and Units C and D on Day 6. Tag every concept you hesitated on as Red.",
+          "Days 7 to 8 (Midpoint Mixed Check): Combine all four units into one shuffled review session. Test yourself cold without peeking at lecture slides.",
+          "Days 9 to 10 (Targeted Gap Repair): Skip everything you nailed twice in a row. Spend 45 minutes strictly repairing Red concepts with worked problems or short explanations.",
+          "Days 11 to 12 (Final 4-Day Spacing Pass): Run a timed mock exam or mixed flashcard pass covering the entire course under realistic test pressure.",
+          "Day 13 (Light Polish Only): Do one 30-minute rapid pass on your final 15 stubborn cards or formulas, pack your bag, and get 8 hours of sleep. Day 14 is exam day."
+        ]
+      },
+      {
+        "id": "why-two-weeks-of-spacing-crushes-cramming",
+        "heading": "Why Spacing Over 14 Days Beats Last-Minute Cramming (Even in Less Time)",
+        "paragraphs": [
+          "Students cram because rereading a chapter four times in one night feels smooth and fast. Spacing feels harder because you forget a little bit between Day 2 and Day 5, and struggling to remember feels uncomfortable.",
+          "That discomfort is the exact signal that memory is strengthening. In a classic flashcard study with UCLA students, [Kornell, 2009](https://web.williams.edu/Psychology/Faculty/Kornell/Publications/Kornell.2009b.pdf) showed that studying one larger stack spaced across days beat cramming by a massive margin (54 percent recall vs. 34 percent) and delivered more than double the items learned per minute, even though most students falsely believed cramming helped more.",
+          "Put simply, spacing does not demand extra hours. It squeezes far more points out of the exact same hours you were going to spend studying anyway. We broke down the full lab evidence behind this trade-off in our comparison of [Cramming vs Spaced Repetition](/blog/cramming-vs-spaced-repetition/)."
+        ]
+      },
+      {
+        "id": "keep-one-combined-stack-instead-of-tiny-decks",
+        "heading": "Stop Splitting Flashcards Into Tiny 10-Card Stacks",
+        "paragraphs": [
+          "One subtle mistake ruins a lot of two-week study plans: splitting every lecture into its own mini-deck of 10 or 15 cards and flipping through that tiny stack five times in a row. When a deck is too small, you see the same card again 90 seconds later while it is still sitting in short-term working memory.",
+          "Instead, merge all active exam units into one combined review queue by Day 5. Larger mixed stacks create built-in spacing inside every single study session and force your brain to tell similar formulas, pathways, or historical terms apart.",
+          "Pairing spacing with genuine retrieval makes the schedule even stronger. In a broad synthesis of learning science, [Kang, 2016](https://doi.org/10.1177/2372732215624708) emphasized that combining spaced schedules with active testing outperforms passive spaced rereading on both factual memory and new problem-solving transfer. Classic testing-effect research ([Roediger & Karpicke, 2006](https://pubmed.ncbi.nlm.nih.gov/16507066/)) confirmed the same rule: pulling answers from memory builds durable retention, whereas rereading mainly inflates false confidence."
+        ]
+      },
+      {
+        "id": "build-your-two-week-deck-fast-without-wasting-day-1",
+        "heading": "Build Your Review Material on Day 1 Without Losing Four Hours to Typing",
+        "paragraphs": [
+          "With only 14 days on the clock, you cannot afford to spend Days 1 through 4 manually typing 300 flashcards from Canvas slide decks. Your time belongs to testing yourself, not formatting.",
+          "If your professor posts heavy lecture PDFs or reading packets, our walkthrough on the [Active Recall & Spaced Repetition Study Method for PDFs](/blog/active-recall-and-spaced-repetition-study-method-pdf/) shows how to pull out only testable concepts fast. You can also drop your lecture PDFs straight into StudeQ's [AI flashcard maker](/features/flashcard/) to generate a clean starter deck in minutes, then delete any obvious filler cards before Day 2.",
+          "To make sure you are not only memorizing isolated definitions, pair your spaced cards with quick scenario checks from the [AI quiz generator](/features/quiz/) on Days 7 and 11, and keep one condensed reference page in [structured study notes](/features/note/) strictly for diagrams, equations, and big-picture comparisons."
+        ]
+      },
+      {
+        "id": "what-to-do-if-you-miss-a-day",
+        "heading": "How to Recover If You Fall Behind on Day 6 or Day 9",
+        "paragraphs": [
+          "Real college semesters get messy. A lab report runs late, you pick up an extra shift, or another professor drops a surprise quiz, and suddenly you miss Day 6 of your schedule.",
+          "Do not panic and try to double-stack four hours of overdue cards the next night. That is how students quit spaced repetition altogether. Instead, use a simple 3-tier triage rule: review every Red (missed) card first, skim Yellow (shaky) concepts with 5 practice questions, and skip Green (mastered) cards until your Day 11 mock exam.",
+          "Even an imperfect 14-day spaced schedule that hits 80 percent of its check-ins will outperform a frantic 12-hour all-nighter every single time."
+        ],
+        "items": [
+          "Never sacrifice sleep on Day 12 or Day 13 to finish low-priority cards; overnight sleep is when spaced memories consolidate.",
+          "Cap daily review blocks at 45 to 60 minutes per class so you stay sharp enough to actually retrieve answers instead of mindlessly tapping 'Show Answer.'",
+          "Always end each session by jotting down your top 3 missed concepts on a sticky note for tomorrow's warm-up."
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Is 2 weeks enough time for spaced repetition to actually work?",
+        "a": "Yes. Two weeks is plenty of time to see a clear memory jump, as long as you compress your intervals to 1, 2, 4, 7, 11, and 13 days instead of using semester-long 3-week gaps."
+      },
+      {
+        "q": "What are the best spaced repetition intervals for a 14-day exam countdown?",
+        "a": "A proven 14-day sequence is initial study on Day 1, first review on Day 2 (24 hours later), second review on Day 4, midpoint mixed review on Day 7, timed practice test on Day 11, and a brief 30-minute polish on Day 13."
+      },
+      {
+        "q": "How many hours a day should I study during a 2-week spaced repetition schedule?",
+        "a": "Most college exams need 60 to 90 focused minutes per day over 14 days (roughly 14 to 20 total hours), which beats cramming the same 15 hours into two exhausted nights before the test."
+      },
+      {
+        "q": "Should I still learn new material on Day 12 or Day 13 before an exam?",
+        "a": "Try to finish all first-pass learning by Day 4 to Day 6 so your second week belongs strictly to spaced retrieval and practice tests. If a brand-new lecture happens on Day 11, review it immediately that evening and once more on Day 13."
+      },
+      {
+        "q": "Can I use a 2-week spaced repetition schedule for math, physics, or chemistry exams?",
+        "a": "Yes, just swap definition flashcards for worked problem prompts. Put a problem type or reaction setup on the front, solve it from scratch on scratch paper without peeking, and space your missed problem types across Days 2, 5, 8, and 11."
+      }
+    ]
+  },
+  {
     "slug": "how-to-study-canvas-lecture-slides-fast",
     "route": "/blog/how-to-study-canvas-lecture-slides-fast",
     "kind": "blog",
