@@ -25,15 +25,12 @@ import {
   PreferencesSection,
   PrivacySection,
 } from "../../components/settings/ProfileAccountSection.jsx";
-<<<<<<< HEAD
 import AiMemoryRulesCard from "../../components/settings/AiMemoryRulesCard.jsx";
 import LanguagePromoFeedbackCard from "../../components/settings/LanguagePromoFeedbackCard.jsx";
-=======
 import {
   ActiveDevicesSection,
   AdminBroadcastSection,
 } from "../../components/settings/DevicesAndBroadcastsSection.jsx";
->>>>>>> feat/devices-broadcasts-sessions
 
 const BASE_SECTIONS = [
   { id: "profile", label: "Profile", icon: User },
@@ -69,13 +66,8 @@ export default function SettingsHubPage({ defaultSection = "profile" }) {
   }, [hub.user?.isAdmin]);
 
   const activeSection = useMemo(() => {
-<<<<<<< HEAD
     const raw = routeSection || defaultSection || "profile";
     const candidate = SECTION_ALIASES[raw] || raw;
-    return SECTIONS.some((s) => s.id === candidate) ? candidate : "profile";
-  }, [routeSection, defaultSection]);
-=======
-    const candidate = routeSection || defaultSection || "profile";
     return sections.some((s) => s.id === candidate) ? candidate : "profile";
   }, [routeSection, defaultSection, sections]);
 >>>>>>> feat/devices-broadcasts-sessions
