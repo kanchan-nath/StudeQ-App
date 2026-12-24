@@ -33,31 +33,36 @@ app.set("io", io)
 app.set("userSocketMap", userSocketMap)
 aiQueueEvents(userSocketMap, io)
 
-io.use((socket, next) => {
+export const createSocketAuthMiddleware = ({
+    cookieParse = cookie.parse,
+    jwtVerify = jwt.verify,
+    accessTokenSecret = process.env.ACCESS_TOKEN_SECRET,
+} = {}) => (socket, next) => {
     try {
         const rawCookie = socket.handshake.headers.cookie || ""
         const token =
             socket.handshake.auth?.token ||
             socket.handshake.headers.authorization?.replace(/^Bearer\s+/i, "") ||
-            cookie.parse(rawCookie).accessToken
+            cookieParse(rawCookie).accessToken
 
         if (!token) {
             return next(new Error("Unauthorized: no token"))
         }
 
-        const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET)
+        const decodedToken = jwtVerify(token, accessTokenSecret)
 
         if (!decodedToken?.userId) {
             return next(new Error("Unauthorized: invalid token payload"))
         }
-
         socket.data.userId = decodedToken.userId
         socket.data.userName = decodedToken.name || decodedToken.email || `Scholar ${decodedToken.userId}`
         next()
     } catch (error) {
         next(new Error(`Unauthorized: ${error.message}`))
     }
-})
+}
+
+io.use(createSocketAuthMiddleware())
 
 registerSocketHandlers(io, userSocketMap)
 
