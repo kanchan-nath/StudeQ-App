@@ -18,11 +18,8 @@ import quizzesRouter from "./routes/quizzes.route.js"
 import planningRouter from "./routes/planning.route.js"
 import roomsRouter from "./routes/rooms.route.js"
 import billingRouter from "./routes/billing.route.js"
-<<<<<<< HEAD
 import aiStudioRouter from "./routes/aiStudio.route.js"
-=======
 import notificationRouter from "./routes/notification.route.js"
->>>>>>> feat/devices-broadcasts-sessions
 
 /**
  * Constructs Express application with strict webhook raw-body ordering before express.json().
@@ -85,11 +82,8 @@ export const createApp = ({
         app.use("/api/study-room", roomsRouter)
         app.use("/api/billing", billingRouter)
         app.use("/api/credits", billingRouter)
-<<<<<<< HEAD
         app.use("/api", aiStudioRouter)
-=======
         app.use("/api/notifications", notificationRouter)
->>>>>>> feat/devices-broadcasts-sessions
     }
 
     app.use((req, res) => {
