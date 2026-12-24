@@ -1,37 +1,19 @@
 {
   "target_market": "United States (en-US)",
-  "cluster": "flashcard_systems",
-  "seed": "spaced repetition schedule for 2 weeks before exam",
-  "keyword": "spaced repetition schedule for 2 weeks before exam",
-  "slug": "spaced-repetition-schedule-for-2-weeks-before-exam",
-  "route": "/blog/spaced-repetition-schedule-for-2-weeks-before-exam",
-  "category": "AI Study Workflows",
+  "cluster": "memory_science",
+  "seed": "working memory overload when studying",
+  "keyword": "working memory overload when studying",
+  "slug": "working-memory-overload-when-studying",
+  "route": "/blog/working-memory-overload-when-studying",
+  "category": "Memory Science",
   "intent": "Informational",
-  "kd_proxy": "Low (<30% est.)",
-  "opportunity_score": 86,
+  "kd_proxy": "Low-Medium (25-40% est.)",
+  "opportunity_score": 74,
   "related_blog_posts": [
     {
-      "slug": "best-spaced-repetition-schedule-app",
-      "route": "/blog/best-spaced-repetition-schedule-app/",
-      "title": "Best Spaced Repetition Schedule App: How to Pick in 2026",
-      "category": "Memory Science"
-    },
-    {
-      "slug": "active-recall-and-spaced-repetition-study-method-pdf",
-      "route": "/blog/active-recall-and-spaced-repetition-study-method-pdf/",
-      "title": "Active Recall & Spaced Repetition Study Method for PDFs",
-      "category": "Memory Science"
-    },
-    {
-      "slug": "how-often-should-you-do-spaced-repetition",
-      "route": "/blog/how-often-should-you-do-spaced-repetition/",
-      "title": "How Often Should You Do Spaced Repetition? (Science Guide)",
-      "category": "Memory Science"
-    },
-    {
-      "slug": "forgetting-curve-study-schedule-pdf",
-      "route": "/blog/forgetting-curve-study-schedule-pdf/",
-      "title": "Forgetting Curve Study Schedule PDF: Exam Review Plan",
+      "slug": "sleep-and-memory-consolidation-study",
+      "route": "/blog/sleep-and-memory-consolidation-study/",
+      "title": "Sleep and Memory Consolidation: Study Better With Sleep",
       "category": "Memory Science"
     },
     {
@@ -39,6 +21,24 @@
       "route": "/blog/cramming-vs-spaced-repetition/",
       "title": "Cramming vs Spaced Repetition: What Memory Science Shows",
       "category": "Memory Science"
+    },
+    {
+      "slug": "how-does-memory-affect-learning-explain-briefly",
+      "route": "/blog/how-does-memory-affect-learning-explain-briefly/",
+      "title": "How Does Memory Affect Learning? A Brief, Clear Guide",
+      "category": "Memory Science"
+    },
+    {
+      "slug": "feynman-technique-for-studying-pdf",
+      "route": "/blog/feynman-technique-for-studying-pdf/",
+      "title": "Feynman Technique for Studying PDFs: A 4-Step Workflow",
+      "category": "AI Study Workflows"
+    },
+    {
+      "slug": "dual-code-theory-is-related-to",
+      "route": "/blog/dual-code-theory-is-related-to/",
+      "title": "What Dual Code Theory Is Related To: Memory & Study",
+      "category": "Study Techniques"
     }
   ],
   "evidence": []
