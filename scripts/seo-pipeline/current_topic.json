@@ -1,20 +1,32 @@
 {
   "target_market": "United States (en-US)",
-  "cluster": "memory_science",
-  "seed": "working memory overload when studying",
-  "keyword": "working memory overload when studying",
-  "slug": "working-memory-overload-when-studying",
-  "route": "/blog/working-memory-overload-when-studying",
-  "category": "Memory Science",
-  "intent": "Informational",
-  "kd_proxy": "Low-Medium (25-40% est.)",
-  "opportunity_score": 74,
+  "cluster": "ai_comparisons",
+  "seed": "notebooklm vs flashcard apps for exams",
+  "keyword": "notebooklm vs flashcard apps for exams",
+  "slug": "notebooklm-vs-flashcard-apps-for-exams",
+  "route": "/blog/notebooklm-vs-flashcard-apps-for-exams",
+  "category": "AI Study Workflows",
+  "intent": "Commercial",
+  "kd_proxy": "Low (<30% est.)",
+  "opportunity_score": 75,
   "related_blog_posts": [
     {
-      "slug": "sleep-and-memory-consolidation-study",
-      "route": "/blog/sleep-and-memory-consolidation-study/",
-      "title": "Sleep and Memory Consolidation: Study Better With Sleep",
-      "category": "Memory Science"
+      "slug": "how-to-learn-faster-for-exams",
+      "route": "/blog/how-to-learn-faster-for-exams/",
+      "title": "How to Learn Faster for Exams: 5 Science-Backed Methods",
+      "category": "Study Techniques"
+    },
+    {
+      "slug": "interleaved-practice-study-method",
+      "route": "/blog/interleaved-practice-study-method/",
+      "title": "Interleaved Practice Study Method: Guide for Hard Exams",
+      "category": "Study Techniques"
+    },
+    {
+      "slug": "pomodoro-technique-vs-flow-state",
+      "route": "/blog/pomodoro-technique-vs-flow-state/",
+      "title": "Pomodoro Technique vs Flow State: When to Use Each",
+      "category": "Study Techniques"
     },
     {
       "slug": "cramming-vs-spaced-repetition",
@@ -23,22 +35,10 @@
       "category": "Memory Science"
     },
     {
-      "slug": "how-does-memory-affect-learning-explain-briefly",
-      "route": "/blog/how-does-memory-affect-learning-explain-briefly/",
-      "title": "How Does Memory Affect Learning? A Brief, Clear Guide",
-      "category": "Memory Science"
-    },
-    {
-      "slug": "feynman-technique-for-studying-pdf",
-      "route": "/blog/feynman-technique-for-studying-pdf/",
-      "title": "Feynman Technique for Studying PDFs: A 4-Step Workflow",
+      "slug": "spaced-repetition-schedule-for-2-weeks-before-exam",
+      "route": "/blog/spaced-repetition-schedule-for-2-weeks-before-exam/",
+      "title": "Spaced Repetition Schedule for 2 Weeks Before Exam",
       "category": "AI Study Workflows"
-    },
-    {
-      "slug": "dual-code-theory-is-related-to",
-      "route": "/blog/dual-code-theory-is-related-to/",
-      "title": "What Dual Code Theory Is Related To: Memory & Study",
-      "category": "Study Techniques"
     }
   ],
   "evidence": []
