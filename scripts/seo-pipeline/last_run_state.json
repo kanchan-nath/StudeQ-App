@@ -1,13 +1,13 @@
 {
-  "last_cluster": "memory_science",
-  "last_slug": "working-memory-overload-when-studying",
-  "last_intent": "Informational",
+  "last_cluster": "ai_comparisons",
+  "last_slug": "notebooklm-vs-flashcard-apps-for-exams",
+  "last_intent": "Commercial",
   "recent_clusters": [
-    "focus_habits",
     "note_workflows",
     "us_exams",
     "note_workflows",
     "flashcard_systems",
-    "memory_science"
+    "memory_science",
+    "ai_comparisons"
   ]
 }
