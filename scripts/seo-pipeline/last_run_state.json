@@ -1,13 +1,13 @@
 {
-  "last_cluster": "ai_comparisons",
-  "last_slug": "notebooklm-vs-flashcard-apps-for-exams",
-  "last_intent": "Commercial",
+  "last_cluster": "focus_habits",
+  "last_slug": "how-to-beat-illusion-of-competence-studying",
+  "last_intent": "Informational",
   "recent_clusters": [
-    "note_workflows",
     "us_exams",
     "note_workflows",
     "flashcard_systems",
     "memory_science",
-    "ai_comparisons"
+    "ai_comparisons",
+    "focus_habits"
   ]
 }
