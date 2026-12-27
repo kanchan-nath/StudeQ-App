@@ -10,6 +10,7 @@ import {
   Sliders,
   Megaphone,
   Download,
+  Plug,
   AlertCircle,
   CheckCircle2,
 } from "lucide-react";
@@ -31,11 +32,13 @@ import {
   ActiveDevicesSection,
   AdminBroadcastSection,
 } from "../../components/settings/DevicesAndBroadcastsSection.jsx";
+import McpIntegrationsSection from "../../components/settings/McpIntegrationsSection.jsx";
 
 const BASE_SECTIONS = [
   { id: "profile", label: "Profile", icon: User },
   { id: "account", label: "Account & Security", icon: Shield },
   { id: "devices", label: "Active Devices", icon: MonitorSmartphone },
+  { id: "integrations", label: "AI Connectors (MCP)", icon: Plug },
   { id: "credits", label: "AI Credits & Ledger", icon: Coins },
   { id: "referrals", label: "Referrals & Rewards", icon: Gift },
   { id: "billing", label: "Billing & Credit Chart", icon: CreditCard },
@@ -46,6 +49,7 @@ const BASE_SECTIONS = [
 const SECTION_ALIASES = {
   security: "account",
   notifications: "preferences",
+  mcp: "integrations",
 };
 
 export default function SettingsHubPage({ defaultSection = "profile" }) {
@@ -57,9 +61,9 @@ export default function SettingsHubPage({ defaultSection = "profile" }) {
   const sections = useMemo(() => {
     if (hub.user?.isAdmin) {
       return [
-        ...BASE_SECTIONS.slice(0, 7),
+        ...BASE_SECTIONS.slice(0, 8),
         { id: "broadcasts", label: "Email Broadcasts", icon: Megaphone },
-        BASE_SECTIONS[7],
+        BASE_SECTIONS[8],
       ];
     }
     return BASE_SECTIONS;
@@ -70,7 +74,6 @@ export default function SettingsHubPage({ defaultSection = "profile" }) {
     const candidate = SECTION_ALIASES[raw] || raw;
     return sections.some((s) => s.id === candidate) ? candidate : "profile";
   }, [routeSection, defaultSection, sections]);
->>>>>>> feat/devices-broadcasts-sessions
 
   useEffect(() => {
     tabRefs.current[activeSection]?.scrollIntoView?.({
@@ -195,6 +198,8 @@ export default function SettingsHubPage({ defaultSection = "profile" }) {
               onRevokeAllSessions={hub.handleRevokeAllSessions}
             />
           )}
+
+          {activeSection === "integrations" && <McpIntegrationsSection />}
 
           {activeSection === "credits" && (
             <CreditsLedgerPanel
