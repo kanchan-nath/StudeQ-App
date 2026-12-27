@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react"; // [FIX-8] drop React import
 import UserContext from "./UserContext.js";
-import { apiFetch, registerUnauthorizedHandler } from "../lib/api.js";
+import { apiFetch, getAccessToken, getRefreshToken, registerUnauthorizedHandler } from "../lib/api.js";
 import useLoader from "./useLoader.js";
 
 // [FIX-5] explicit status enum — consumer knows WHY user is null
@@ -12,10 +12,37 @@ const STATUS = {
   ERROR: "error",                      // network/server crash
 };
 
+const isDevPreviewMode = () =>
+  import.meta.env.DEV &&
+  import.meta.env.MODE !== "test" &&
+  import.meta.env.VITE_BYPASS_AUTH === "true";
+
+const shouldSkipInitialFetch = () => {
+  const isDevPreview = isDevPreviewMode();
+  const PUBLIC_PATHS = isDevPreview
+    ? ["/login", "/register", "/verify-email", "/reset-password"]
+    : ["/", "/login", "/register", "/verify-email", "/reset-password"];
+  const hasStoredTokens = Boolean(getAccessToken() || getRefreshToken());
+  return PUBLIC_PATHS.includes(window.location.pathname) && !hasStoredTokens;
+};
+
 const UserProvider = ({ children }) => {
   const { show, hide } = useLoader();
-  const [user, setUserInternal] = useState(null);
-  const [status, setStatus] = useState(STATUS.IDLE);
+  const [user, setUserInternal] = useState(() =>
+    isDevPreviewMode() && !shouldSkipInitialFetch()
+      ? {
+          id: "preview-kanchan",
+          name: "Kanchan Nath",
+          email: "kanchan@studeq.app",
+          planId: "free",
+        }
+      : null
+  );
+  const [status, setStatus] = useState(() => {
+    if (shouldSkipInitialFetch()) return STATUS.UNAUTHENTICATED;
+    if (isDevPreviewMode()) return STATUS.SUCCESS;
+    return STATUS.IDLE;
+  });
 
   // [FIX-4] controlled setter — validate shape before accepting
   const setUser = useCallback((userData) => {
@@ -32,34 +59,14 @@ const UserProvider = ({ children }) => {
       setStatus(STATUS.UNAUTHENTICATED);
     });
   }, []);
-  
+
   useEffect(() => {
     let cancelled = false; // guard against unmount race
 
-    const isDevPreview =
-      import.meta.env.DEV &&
-      import.meta.env.MODE !== "test" &&
-      import.meta.env.VITE_BYPASS_AUTH === "true";
-
-    const PUBLIC_PATHS = isDevPreview
-      ? ["/login", "/register", "/verify-email", "/reset-password"]
-      : ["/", "/login", "/register", "/verify-email", "/reset-password"];
-    if (PUBLIC_PATHS.includes(window.location.pathname)) {
-      setStatus(STATUS.UNAUTHENTICATED);
-      return;
+    if (shouldSkipInitialFetch() || isDevPreviewMode()) {
+      return undefined;
     }
 
-    if (isDevPreview) {
-      setUserInternal({
-        id: "preview-kanchan",
-        name: "Kanchan Nath",
-        email: "kanchan@studeq.app",
-        planId: "free",
-      });
-      setStatus(STATUS.SUCCESS);
-      return;
-    }
-    
     const fetchUser = async () => {
       // [FIX-2] show INSIDE async fn, tied to this specific fetch
       show("Loading your profile…");
