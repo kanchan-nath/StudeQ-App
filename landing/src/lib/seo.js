@@ -78,7 +78,12 @@ export function organizationSchema() {
         url: canonicalUrl("/privacy-policy"),
       },
     ],
-    sameAs: ["https://www.linkedin.com/company/studeq/"],
+    sameAs: [
+      "https://www.linkedin.com/company/studeq",
+      "https://www.instagram.com/studeqapp/",
+      "https://www.youtube.com/channel/UCA8_l72xjqa2BT7NzTPBI0A",
+      "https://www.facebook.com/people/StudeQ/61597598327742/",
+    ],
   };
 }
 
