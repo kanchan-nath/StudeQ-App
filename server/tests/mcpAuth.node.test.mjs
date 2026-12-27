@@ -46,8 +46,14 @@ const createInMemoryPrisma = () => {
                 tokens.set(row.id, row)
                 return row
             },
-            findMany: async ({ where }) =>
-                Array.from(tokens.values()).filter((t) => t.userId === where.userId && (where.revokedAt === null ? !t.revokedAt : true)),
+            findMany: async ({ where, select }) =>
+                Array.from(tokens.values())
+                    .filter((t) => t.userId === where.userId && (where.revokedAt === null ? !t.revokedAt : true))
+                    .map((row) =>
+                        select
+                            ? Object.fromEntries(Object.entries(row).filter(([k]) => select[k]))
+                            : row
+                    ),
             findFirst: async ({ where }) =>
                 Array.from(tokens.values()).find((t) => t.id === where.id && t.userId === where.userId && !t.revokedAt) || null,
             findUnique: async ({ where }) => {
@@ -108,6 +114,10 @@ const invokeHandler = async (handler, { body = {}, query = {}, params = {}, head
         user,
         get: (name) => headers[name.toLowerCase()] || TEST_HOST,
     }
+    let done
+    const finished = new Promise((resolve) => {
+        done = resolve
+    })
     const res = {
         statusCode: 200,
         headers: {},
@@ -128,29 +138,28 @@ const invokeHandler = async (handler, { body = {}, query = {}, params = {}, head
         },
         json(payload) {
             this.body = payload
+            done()
             return this
         },
         send(payload) {
             this.text = payload
+            done()
             return this
         },
         redirect(code, url) {
             this.statusCode = code
             this.redirectUrl = url
+            done()
             return this
         },
     }
     let nextErr = null
-    await new Promise((resolve) => {
-        const next = (err) => {
-            nextErr = err
-            resolve()
-        }
-        Promise.resolve(handler(req, res, next)).then(() => resolve()).catch((err) => {
-            nextErr = err
-            resolve()
-        })
-    })
+    const next = (err) => {
+        nextErr = err
+        done()
+    }
+    handler(req, res, next)
+    await finished
     if (nextErr) throw nextErr
     return res
 }
