@@ -26,4 +26,8 @@ export const getEnvConfig = () => ({
     vapidSubject: process.env.VAPID_SUBJECT || "mailto:support@studeq.app",
     posthogApiKey: process.env.POSTHOG_API_KEY || "",
     posthogHost: process.env.POSTHOG_HOST || "https://us.i.posthog.com",
+    publicApiUrl: (process.env.PUBLIC_API_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/+$/, ""),
+    publicAppUrl: (process.env.PUBLIC_APP_URL || process.env.CLIENT_URL || "http://localhost:5173").replace(/\/+$/, ""),
+    mcpAccessTokenSecret: process.env.MCP_ACCESS_TOKEN_SECRET || process.env.ACCESS_TOKEN_SECRET || "",
+    openaiAppsChallengeToken: process.env.OPENAI_APPS_CHALLENGE_TOKEN || "",
 })
