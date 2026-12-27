@@ -12,7 +12,7 @@ export const ALLOWED_OAUTH_SCOPES = new Set(["notes:read", "notes:write", "offli
 
 const AUTH_CODE_TTL_MS = 10 * 60 * 1000
 const ACCESS_TOKEN_TTL_SECONDS = 60 * 60
-const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000
+const REFRESH_TOKEN_TTL_MS = 90 * 24 * 60 * 60 * 1000
 
 export const hashSecret = (raw) => crypto.createHash("sha256").update(String(raw)).digest("hex")
 
