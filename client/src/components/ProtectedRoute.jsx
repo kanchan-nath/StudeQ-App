@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import useUser from "../ContextApi/useUser.js";
 
 const POST_LOGIN_REDIRECT_KEY = "studeq_post_login_redirect";
+const AUTH_PUBLIC_PATHS = new Set(["/", "/login", "/register", "/verify-email", "/reset-password"]);
 
 const ProtectedRoute = ({ component }) => {
   const { user, loading } = useUser();
@@ -11,8 +12,9 @@ const ProtectedRoute = ({ component }) => {
 
   useEffect(() => {
     if (!loading && !user) {
-      const targetPath = `${location.pathname || ""}${location.search || ""}`;
-      if (targetPath && (targetPath.startsWith("/rooms/join/") || targetPath.startsWith("/study-room/join/"))) {
+      const pathname = location.pathname || "";
+      const targetPath = `${pathname}${location.search || ""}`;
+      if (targetPath && pathname.startsWith("/") && !AUTH_PUBLIC_PATHS.has(pathname)) {
         try {
           sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, targetPath);
         } catch {
