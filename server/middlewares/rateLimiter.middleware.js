@@ -50,4 +50,9 @@ export const aiLimiter = createLimiter({
     limit: 10,
     prefix: "ai",
 })
+export const mcpLimiter = createLimiter({
+    windowMs: 60 * 1000,
+    limit: 60,
+    prefix: "mcp",
+})
 export default generalLimiter
