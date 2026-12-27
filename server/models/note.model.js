@@ -51,8 +51,13 @@ const noteSchema = new mongoose.Schema(
         },
         sourceType: {
             type: String,
-            enum: ["PDF", "Photo OCR", "YouTube", "Audio Rec", "Paste", "Topic", "Manual", "Daily"],
+            enum: ["PDF", "Photo OCR", "YouTube", "Audio Rec", "Paste", "Topic", "Manual", "Daily", "MCP"],
             default: "Topic",
+        },
+        mcpMeta: {
+            clientName: { type: String, default: "" },
+            sourceUrl: { type: String, default: "" },
+            savedAt: { type: Date, default: null },
         },
         title: { type: String, required: true, trim: true },
         summary: { type: String, default: "" },
