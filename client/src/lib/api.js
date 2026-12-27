@@ -4,33 +4,91 @@ const BASE_URL = resolveApiUrl();
 export default BASE_URL;
 
 const TOKEN_STORAGE_KEY = "studeq_access_token";
+const REFRESH_TOKEN_STORAGE_KEY = "studeq_refresh_token";
 let inMemoryToken = null;
+let inMemoryRefreshToken = null;
 let onUnauthorized = null;
 let refreshInFlight = null;
 
 export const registerUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
 
+const readStorage = (key) => {
+    try {
+        if (typeof localStorage !== "undefined") {
+            const val = localStorage.getItem(key);
+            if (val) return val;
+        }
+    } catch {
+        // ignore storage errors
+    }
+    try {
+        if (typeof sessionStorage !== "undefined") {
+            return sessionStorage.getItem(key);
+        }
+    } catch {
+        // ignore storage errors
+    }
+    return null;
+};
+
+const writeStorage = (key, value) => {
+    try {
+        if (typeof localStorage !== "undefined") {
+            if (value) localStorage.setItem(key, value);
+            else localStorage.removeItem(key);
+        }
+    } catch {
+        // ignore storage errors
+    }
+    try {
+        if (typeof sessionStorage !== "undefined") {
+            if (value) sessionStorage.setItem(key, value);
+            else sessionStorage.removeItem(key);
+        }
+    } catch {
+        // ignore storage errors
+    }
+};
+
 export const getAccessToken = () => {
     if (inMemoryToken) return inMemoryToken;
-    try {
-        return typeof sessionStorage !== "undefined" ? sessionStorage.getItem(TOKEN_STORAGE_KEY) : null;
-    } catch {
-        return null;
-    }
+    const stored = readStorage(TOKEN_STORAGE_KEY);
+    if (stored) inMemoryToken = stored;
+    return stored;
 };
 
 export const setAccessToken = (token) => {
     inMemoryToken = token || null;
-    try {
-        if (typeof sessionStorage === "undefined") return;
-        if (token) sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
-        else sessionStorage.removeItem(TOKEN_STORAGE_KEY);
-    } catch {
-        // ignore storage errors in restricted contexts
+    writeStorage(TOKEN_STORAGE_KEY, token || null);
+};
+
+export const getRefreshToken = () => {
+    if (inMemoryRefreshToken) return inMemoryRefreshToken;
+    const stored = readStorage(REFRESH_TOKEN_STORAGE_KEY);
+    if (stored) inMemoryRefreshToken = stored;
+    return stored;
+};
+
+export const setRefreshToken = (token) => {
+    inMemoryRefreshToken = token || null;
+    writeStorage(REFRESH_TOKEN_STORAGE_KEY, token || null);
+};
+
+export const setAuthTokens = ({ accessToken = null, refreshToken = null } = {}) => {
+    if (accessToken !== undefined && accessToken !== null) {
+        setAccessToken(accessToken);
+    }
+    if (refreshToken !== undefined && refreshToken !== null) {
+        setRefreshToken(refreshToken);
     }
 };
 
-export const clearAccessToken = () => setAccessToken(null);
+export const clearAuthTokens = () => {
+    setAccessToken(null);
+    setRefreshToken(null);
+};
+
+export const clearAccessToken = () => clearAuthTokens();
 
 const NO_REFRESH_PATHS = new Set([
     "/api/auth/login",
@@ -41,16 +99,21 @@ const NO_REFRESH_PATHS = new Set([
 
 const tryRefreshSession = async () => {
     if (!refreshInFlight) {
+        const storedRefreshToken = getRefreshToken();
         refreshInFlight = fetch(`${BASE_URL}/api/auth/refresh-token`, {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(storedRefreshToken ? { refreshToken: storedRefreshToken } : {}),
         })
             .then(async (refreshRes) => {
                 if (!refreshRes?.ok) return false;
                 const payload = await refreshRes.json().catch(() => null);
                 if (payload?.data?.accessToken) {
                     setAccessToken(payload.data.accessToken);
+                }
+                if (payload?.data?.refreshToken) {
+                    setRefreshToken(payload.data.refreshToken);
                 }
                 return true;
             })
@@ -84,7 +147,7 @@ export const apiFetch = async (path, options = {}) => {
                 return apiFetch(path, { ...fetchOptions, _retried: true });
             }
         }
-        clearAccessToken();
+        clearAuthTokens();
         onUnauthorized?.();
     }
 
