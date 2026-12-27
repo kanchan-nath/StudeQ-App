@@ -1,4 +1,4 @@
-import { apiFetch, setAccessToken } from "./api.js";
+import { apiFetch, setAuthTokens } from "./api.js";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
@@ -61,8 +61,11 @@ export async function signInWithFirebaseProvider(providerName, { referralCode = 
   if (!res.ok) {
     throw new Error(payload?.message || "Firebase session exchange failed");
   }
-  if (payload.data?.accessToken) {
-    setAccessToken(payload.data.accessToken);
+  if (payload.data?.accessToken || payload.data?.refreshToken) {
+    setAuthTokens({
+      accessToken: payload.data?.accessToken,
+      refreshToken: payload.data?.refreshToken,
+    });
   }
   return payload.data;
 }
