@@ -1,0 +1,42 @@
+.faqItem {
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.faqSummary {
+  width: 100%;
+  padding: 18px 22px;
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-heading);
+  cursor: pointer;
+  list-style: none;
+}
+
+.faqSummary::-webkit-details-marker {
+  display: none;
+}
+
+.faqChevron {
+  flex-shrink: 0;
+  color: var(--brand-violet);
+  transition: transform 160ms ease;
+}
+
+.faqItem[open] .faqChevron {
+  transform: rotate(180deg);
+}
+
+.faqAnswer {
+  padding: 0 22px 18px;
+  font-size: 15px;
+  color: var(--ink-body);
+  line-height: 1.65;
+}
