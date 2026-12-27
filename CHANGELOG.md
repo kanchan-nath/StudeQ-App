@@ -3,6 +3,16 @@
 All notable changes to **StudeQ** are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`), synchronized across `package.json`, `client/package.json`, `server/package.json`, and displayed subtly in the private workspace footer (`vX.Y.Z`).
 
+## [2.8.0] - 2026-12-27
+### Added
+- Remote MCP Server (`/mcp`, Streamable HTTP via `@modelcontextprotocol/sdk`) allowing ChatGPT, Claude, Cursor, and CLI agents to save AI-generated answers directly into StudeQ Notes & Folders with 0 credits charged (`list_folders_and_courses`, `create_folder`, `save_note`, `list_recent_notes`) with Anthropic/OpenAI directory-compliant tool annotations.
+- Dual MCP authentication: OAuth 2.1 + PKCE (`S256`) with RFC 9728 Protected Resource Metadata, RFC 8414 Authorization Server Metadata, RFC 7591 Dynamic Client Registration (`/oauth/register`), RFC 9207 `iss` responses, refresh token rotation, and `/.well-known/openai-apps-challenge` domain verification, plus SHA-256 hashed Personal API Tokens (`sq_mcp_...`).
+- New Prisma models (`McpApiToken`, `OAuthClient`, `OAuthAuthorizationCode`, `OAuthRefreshToken`) and `Note` model `"MCP"` sourceType + `mcpMeta` provenance tracking.
+- New **AI Connectors (MCP)** tab in Settings (`McpIntegrationsSection.jsx`) with one-time Personal API Token reveal, copy-ready Claude/ChatGPT/Cursor setup guides, and `/oauth/consent` approval screen (`OAuthConsentPage.jsx`).
+
+### Fixed
+- Removed stray merge conflict marker in `SettingsHubPage.jsx`.
+
 ## [2.7.0] - 2026-12-24
 ### Added
 - Full-stack PostHog product analytics (`posthog-js` in `client/`, `posthog-node` adapter in `server/adapters/analytics/posthogAdapter.js`) with strict Session Replay privacy masking (`maskAllInputs: true`, `maskTextSelector: "*"`).
