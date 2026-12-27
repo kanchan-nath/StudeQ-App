@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
-import { apiFetch, setAccessToken } from "../lib/api.js";
+import { apiFetch, setAuthTokens } from "../lib/api.js";
 import { landingHref } from "../lib/siteUrls.js";
 import { signInWithFirebaseProvider } from "../lib/firebase.js";
 import { connectSocket } from "../lib/socket.js";
@@ -47,8 +47,11 @@ export default function Login() {
       if (!res.ok) {
         return setError(data.message || "Login failed");
       }
-      if (data.data?.accessToken) {
-        setAccessToken(data.data.accessToken);
+      if (data.data?.accessToken || data.data?.refreshToken) {
+        setAuthTokens({
+          accessToken: data.data?.accessToken,
+          refreshToken: data.data?.refreshToken,
+        });
       }
       setUser(data.data?.user ?? data.data);
       connectSocket();
