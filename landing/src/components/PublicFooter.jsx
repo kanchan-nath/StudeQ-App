@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Globe, Mail, BookOpen } from "lucide-react";
+import { Mail, BookOpen } from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import { FOOTER_COLUMNS } from "@/data/site";
 import styles from "./PublicFooter.module.css";
