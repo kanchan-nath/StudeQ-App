@@ -32,10 +32,12 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 2px;
 }
 
 .link {
+  display: inline-block;
+  padding-block: 6px;
   font-size: 14px;
   color: var(--ink-muted);
   transition: color 140ms ease;
@@ -70,13 +72,14 @@
 
 .socialRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
 
 .socialBtn {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
   background: var(--bg-surface-muted);
   border: 1px solid var(--border-subtle);
