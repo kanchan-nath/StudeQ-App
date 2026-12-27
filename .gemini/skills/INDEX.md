@@ -7,6 +7,7 @@ All skills below are self-contained inside `StudeQ-App/.gemini/skills/` so Gemin
 |-------|------|-------------|
 | **studeq-frontend-theme** | `.gemini/skills/studeq-frontend-theme/SKILL.md` | **Always** before creating or editing any frontend UI (`client/` or `landing/`); enforces Academic Violet Studio tokens (`docs/design-research/DESIGN.md`, `stitch-private-screens.md`) and ask-first rule |
 | **kanchan-backend-style** | `.gemini/skills/kanchan-backend-style/SKILL.md` | **Always** when writing, refactoring, or debugging `server/` Node.js/Express/Prisma/Mongo/Redis/BullMQ/Zod/Jest code |
+| **studeq-mcp** | `.gemini/skills/studeq-mcp/SKILL.md` | **Always** when building, testing, or extending StudeQ's Remote MCP server, OAuth 2.1 flow, Personal API Tokens, or MCP Settings UI |
 | **systematic-debugging** | `.gemini/skills/systematic-debugging/SKILL.md` | **Always** when encountering any bug, test failure, or unexpected behavior in `client/` or `server/` before proposing fixes |
 | **test-driven-development** | `.gemini/skills/test-driven-development/SKILL.md` | Before writing new feature or bugfix code in `client/` or `server/` |
 | **brainstorming** | `.gemini/skills/brainstorming/SKILL.md` | Before building new features or modifying private page behavior |
