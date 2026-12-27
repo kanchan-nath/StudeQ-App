@@ -53,49 +53,52 @@ enum PaymentOrderStatus {
 }
 
 model User {
-  id                 Int                 @id @default(autoincrement())
-  firebaseUid        String?             @unique
+  id                 Int                      @id @default(autoincrement())
+  firebaseUid        String?                  @unique
   name               String
-  email              String              @unique
+  email              String                   @unique
   password           String?
   grade              String?
   bio                String?
   institution        String?
-  country            String              @default("IN")
-  preferredCurrency  String              @default("INR")
+  country            String                   @default("IN")
+  preferredCurrency  String                   @default("INR")
   refreshToken       String?
-  totalXp            Int                 @default(0)
-  streak             Int                 @default(0)
+  totalXp            Int                      @default(0)
+  streak             Int                      @default(0)
   lastStudyDate      String?
-  planId             Plan                @default(free)
-  bonusCredits       Int                 @default(0)
-  referralCode       String?             @unique
+  planId             Plan                     @default(free)
+  bonusCredits       Int                      @default(0)
+  referralCode       String?                  @unique
   referredById       Int?
-  emailVerified      Boolean             @default(false)
+  emailVerified      Boolean                  @default(false)
   firstAiActionAt    DateTime?
-  isTrial            Boolean             @default(false)
+  isTrial            Boolean                  @default(false)
   onboardingGoal     String?
-  dailyMinutes       Int                 @default(45)
-  focusMinutes       Int                 @default(25)
-  preferredFormat    String              @default("cornell")
-  notifyEmailDigest    Boolean             @default(true)
-  notifyReferral       Boolean             @default(true)
-  notifyCreditExpiry   Boolean             @default(true)
-  notifyMarketing      Boolean             @default(true)
-  notifyProductUpdates Boolean             @default(true)
+  dailyMinutes       Int                      @default(45)
+  focusMinutes       Int                      @default(25)
+  preferredFormat    String                   @default("cornell")
+  notifyEmailDigest    Boolean                @default(true)
+  notifyReferral       Boolean                @default(true)
+  notifyCreditExpiry   Boolean                @default(true)
+  notifyMarketing      Boolean                @default(true)
+  notifyProductUpdates Boolean                @default(true)
   courses              Course[]
   creditGrants         CreditGrant[]
   creditTxs            CreditTransaction[]
-  referralsMade        Referral[]          @relation("ReferrerUser")
-  referralReceived     Referral?           @relation("RefereeUser")
+  referralsMade        Referral[]             @relation("ReferrerUser")
+  referralReceived     Referral?              @relation("RefereeUser")
   roomsCreated         StudyRoom[]
   battleScores         QuizBattleScore[]
   subscriptions        Subscription[]
   paymentOrders        PaymentOrder[]
   sessions             UserSession[]
   emailLogs            EmailLog[]
-  createdAt            DateTime            @default(now())
-  updatedAt            DateTime            @updatedAt
+  mcpApiTokens         McpApiToken[]
+  oauthAuthCodes       OAuthAuthorizationCode[]
+  oauthRefreshTokens   OAuthRefreshToken[]
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
 }
 
 model UserSession {
@@ -283,4 +286,66 @@ model QuizBattleScore {
   updatedAt DateTime  @updatedAt
 
   @@unique([roomId, userId])
+}
+
+model McpApiToken {
+  id          String    @id @default(uuid())
+  userId      Int
+  name        String
+  tokenPrefix String
+  tokenHash   String    @unique
+  scopes      String[]  @default(["notes:read", "notes:write"])
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, revokedAt])
+}
+
+model OAuthClient {
+  id                      String   @id @default(uuid())
+  clientId                String   @unique
+  clientName              String
+  redirectUris            String[]
+  grantTypes              String[] @default(["authorization_code", "refresh_token"])
+  responseTypes           String[] @default(["code"])
+  tokenEndpointAuthMethod String   @default("none")
+  applicationType         String   @default("web")
+  createdAt               DateTime @default(now())
+}
+
+model OAuthAuthorizationCode {
+  id                  String    @id @default(uuid())
+  codeHash            String    @unique
+  clientId            String
+  userId              Int
+  redirectUri         String
+  scopes              String[]  @default(["notes:read", "notes:write"])
+  codeChallenge       String
+  codeChallengeMethod String    @default("S256")
+  resource            String?
+  state               String?   @db.Text
+  expiresAt           DateTime
+  consumedAt          DateTime?
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt           DateTime  @default(now())
+
+  @@index([clientId, expiresAt])
+}
+
+model OAuthRefreshToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  clientId  String
+  userId    Int
+  scopes    String[]  @default(["notes:read", "notes:write"])
+  resource  String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@index([userId, clientId, revokedAt])
 }
