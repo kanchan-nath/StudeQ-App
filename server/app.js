@@ -20,6 +20,9 @@ import roomsRouter from "./routes/rooms.route.js"
 import billingRouter from "./routes/billing.route.js"
 import aiStudioRouter from "./routes/aiStudio.route.js"
 import notificationRouter from "./routes/notification.route.js"
+import mcpWellKnownRouter from "./routes/mcpWellKnown.route.js"
+import oauthPublicRouter, { createOAuthApiRouter } from "./routes/oauth.route.js"
+import mcpTokensRouter from "./routes/mcpTokens.route.js"
 
 /**
  * Constructs Express application with strict webhook raw-body ordering before express.json().
@@ -56,8 +59,9 @@ export const createApp = ({
     app.use(express.urlencoded({ extended: true, limit: "20mb" }))
     app.use(cookieParser())
 
-    // Mount liveness/health BEFORE rate limiter so health probes never stall on Redis
+    // Mount liveness/health and OAuth/OpenAI well-known discovery BEFORE rate limiter
     app.use("/api/health", healthRouter)
+    app.use("/.well-known", mcpWellKnownRouter)
 
     app.use(generalLimiter)
 
@@ -66,6 +70,9 @@ export const createApp = ({
     }
 
     if (mountDefaults) {
+        app.use("/oauth", oauthPublicRouter)
+        app.use("/api/oauth", createOAuthApiRouter())
+        app.use("/api/mcp-tokens", mcpTokensRouter)
         app.use("/api/auth", authRouter)
         app.use("/api/user", authRouter)
         app.use("/api", workspaceCoreRouter)
