@@ -93,10 +93,22 @@ def audit_post(post: dict) -> tuple[list[str], dict]:
     sections = post.get("sections", [])
     if len(sections) < seo["min_sections"]:
         violations.append(f"Need at least {seo['min_sections']} sections, found {len(sections)}.")
+    for idx, sec in enumerate(sections, start=1):
+        if not isinstance(sec.get("id"), str) or not sec.get("id").strip():
+            violations.append(f"Section {idx} is missing required 'id' field for Table of Contents anchor links.")
+        if "bullets" in sec:
+            violations.append(f"Section {idx} uses invalid key 'bullets' instead of 'items' (ArticleTemplate renders sec.items).")
 
     faqs = post.get("faqs", [])
     if len(faqs) < seo["min_faqs"]:
         violations.append(f"Need at least {seo['min_faqs']} FAQs, found {len(faqs)}.")
+    for idx, faq in enumerate(faqs, start=1):
+        if "question" in faq or "answer" in faq:
+            violations.append(f"FAQ {idx} uses invalid keys 'question'/'answer' instead of 'q'/'a' (FaqAccordion renders item.q and item.a).")
+        if not isinstance(faq.get("q"), str) or not faq.get("q").strip():
+            violations.append(f"FAQ {idx} is missing non-empty 'q' field.")
+        if not isinstance(faq.get("a"), str) or not faq.get("a").strip():
+            violations.append(f"FAQ {idx} is missing non-empty 'a' field.")
 
     # Title & description length checks (US SERP CTR)
     title = post.get("title", "")
