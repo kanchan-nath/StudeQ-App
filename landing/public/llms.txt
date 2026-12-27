@@ -1,0 +1,25 @@
+# StudeQ
+
+> StudeQ is an AI study platform for college and high-school students that turns lecture PDFs, notes, and slides into structured summaries, adaptive quizzes, SM-2 spaced repetition flashcards, and source-cited AI notebooks.
+
+## Core Pages
+
+- [Home](https://studeq.onrender.com/): Overview of the StudeQ AI Study Studio for notes, flashcards, quizzes, and notebooks.
+- [AI Study Notes](https://studeq.onrender.com/features/note/): Turn PDFs, lecture slides, and handwritten notes into clean structured summaries.
+- [Spaced Repetition Flashcards](https://studeq.onrender.com/features/flashcard/): Generate active-recall flashcard decks directly from course materials with SM-2 scheduling.
+- [Adaptive Practice Quizzes](https://studeq.onrender.com/features/quiz/): Create exam-style practice quizzes from lecture notes with instant explanations.
+- [Source-Cited AI Notebook](https://studeq.onrender.com/features/notebook/): Chat with your own uploaded PDFs and syllabus documents with grounded citations.
+- [Pricing](https://studeq.onrender.com/pricing/): Free and paid student plans for StudeQ.
+- [About StudeQ](https://studeq.onrender.com/about/): Built by Kanchan Nath to help students study faster using memory science.
+
+## Study Guides & Blog
+
+- [StudeQ Study Blog](https://studeq.onrender.com/blog/): Evidence-based US college study guides on active recall, spaced repetition, exam prep, and AI study workflows.
+- [How Often Should You Do Spaced Repetition](https://studeq.onrender.com/blog/how-often-should-you-do-spaced-repetition/): Science-backed spaced repetition review intervals from Day 1 to Day 14.
+- [Spaced Repetition Schedule for 2 Weeks Before Exam](https://studeq.onrender.com/blog/spaced-repetition-schedule-for-2-weeks-before-exam/): Day-by-day two-week exam recovery schedule for college midterms and finals.
+- [Active Recall & Spaced Repetition Study Method for PDFs](https://studeq.onrender.com/blog/active-recall-and-spaced-repetition-study-method-pdf/): Step-by-step workflow for turning long lecture PDFs into recall practice.
+- [Quizlet Spaced Repetition Not Working? 5 Fixes That Work](https://studeq.onrender.com/blog/quizlet-spaced-repetition-not-working/): Diagnostic guide to fixing Quizlet spaced repetition limits and retention traps.
+
+## Optional
+
+- [XML Sitemap](https://studeq.onrender.com/sitemap.xml): Complete list of canonical StudeQ pages and blog articles.
