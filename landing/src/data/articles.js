@@ -21,7 +21,8 @@ export const ARTICLES = [
           "There is a second reason students search this right before midterms. Sometimes the toggle works fine, yet you still blank out during a Friday quiz. That is not a software bug. It is a memory bottleneck caused by how fast you flip cards and how those cards were built in the first place.",
           "Before you abandon a 300-card biology deck, separate technical glitches from retention mistakes. The diagnostic breakdown below maps the five most common failure points to their fastest fix:"
         ],
-        "bullets": [
+        "id": "why-is-quizlet-spaced-repetition-missing-or-not-working",
+        "items": [
           "Platform mismatch (Mobile app vs. Web): Spaced repetition is web-only on Quizlet. Fix by switching to a desktop or mobile browser and logging in at quizlet.com.",
           "Wrong Flashcard study method: Basic sorting only splits cards into Still learning and Know for one session. Fix by opening Flashcards, clicking Options, and selecting Spaced repetition under Study method.",
           "Daily queue completed or New cards cap hit: Once due cards reach zero, Quizlet switches back to normal browsing until tomorrow. Fix by checking your New cards per day limit in Options.",
@@ -36,7 +37,8 @@ export const ARTICLES = [
           "Here is the exact click path that fixes 80 percent of missing-toggle complaints:",
           "First, leave the mobile app and open your deck in Chrome, Safari, or Arc on your laptop. Second, click Flashcards (not Learn and not Test). Third, click the Options gear icon and look for Study method. Pick Spaced repetition instead of Browse cards or Basic sorting. Fourth, set New cards per day between 15 and 25 for heavy STEM courses, or up to 35 for light vocabulary.",
           "Pay close attention to the four rating buttons after you flip each card. Repeat brings the card back within minutes. Hard brings it back soon. Okay schedules it roughly one day out. Easy pushes it four or more days ahead. If you hit Easy on a shaky guess just to clear your queue before an 8 AM lecture, you break the spacing math yourself."
-        ]
+        ],
+        "id": "how-do-you-turn-on-quizlet-spaced-repetition-correctly"
       },
       {
         "heading": "Why Does Quizlet Make You Relearn the Same Cards Every Day?",
@@ -46,7 +48,8 @@ export const ARTICLES = [
           "In plain English, flipping 150 cards in ten minutes feels productive. It still wrecks your midterm score. If you want exact review timing instead of guessing when to revisit hard concepts, read our breakdown on [How Often Should You Do Spaced Repetition](/blog/how-often-should-you-do-spaced-repetition/) to see how optimal intervals stretch from Day 1 to Day 14.",
           "Three quick habits fix daily forgetting inside any flashcard app:"
         ],
-        "bullets": [
+        "id": "why-does-quizlet-make-you-relearn-the-same-cards-every-day",
+        "items": [
           "Enforce a three-second recall pause: Keep your thumb off the space bar until you produce the exact mechanism, formula, or definition out loud.",
           "Rewrite recognition cards into recall prompts: Change a card from True or False style definitions to specific exam questions your professor would put on a free-response midterm.",
           "Split giant 400-card decks by lecture or syllabus unit: Smaller sets stop your review queue from snowballing into an unfinishable pile two days before the exam."
@@ -58,7 +61,8 @@ export const ARTICLES = [
           "Even when Quizlet spaced repetition runs smoothly on desktop, studying someone else's public deck often fails on upper-division college exams. Shared decks reflect what a different student at another school guessed was important three semesters ago, not the specific pathways, problem sets, or case studies your professor uploaded to Canvas this week.",
           "A systematic review of classroom retrieval research by [Agarwal et al. (2021)](https://doi.org/10.1007/s10648-021-09595-9) found that retrieval practice consistently improves student outcomes in real courses when practice questions align closely with what gets tested. Misaligned flashcards create false confidence. You memorize 90 terms cleanly, walk into the exam hall, and realize half the test covers lecture examples that were never in the public deck.",
           "This gap hits hardest in biology, organic chemistry, anatomy, psychology, and economics. Your professor's slide deck and syllabus are the real source of truth. If your exam is less than two weeks away and you need a strict day-by-day recovery plan, pair your own lecture slides with our [Spaced Repetition Schedule for 2 Weeks Before Exam](/blog/spaced-repetition-schedule-for-2-weeks-before-exam/)."
-        ]
+        ],
+        "id": "why-shared-quizlet-decks-quietly-hurt-your-exam-scores"
       },
       {
         "heading": "When Should You Fix Quizlet Settings vs. Switch Your Study Workflow?",
@@ -66,36 +70,38 @@ export const ARTICLES = [
           "Stay on Quizlet if you only need quick desktop vocabulary drills for an introductory class and you are fine studying in a web browser. Switch to a dedicated spaced repetition workflow if you study on mobile, need transparent scheduling for MCAT or finals prep, or want flashcards built directly from your own Canvas PDFs and lecture notes.",
           "Quizlet's spacing algorithm is a black box. You cannot inspect ease factors, tune retention targets before a specific exam date, or upload a 60-slide lecture PDF and get clean recall cards automatically without manual copy-pasting. If you are weighing Anki, RemNote, and newer AI study tools side by side, check our comparison of the [Best Spaced Repetition Schedule App](/blog/best-spaced-repetition-schedule-app/) to match the tool to your workload.",
           "When I built StudeQ, that exact manual friction was the problem I wanted to kill first. Students were spending two hours typing cards into Quizlet only to realize they had zero time left to actually recall them. With [StudeQ Notes](/features/note/), you can drop in your own lecture PDFs or Canvas slides to pull out clean structured summaries, then turn those exact concepts into recall-ready decks inside [StudeQ Flashcards](/features/flashcard/) in seconds. Because every card comes straight from your professor's material, your spaced reviews actually match what shows up on the test."
-        ]
+        ],
+        "id": "when-should-you-fix-quizlet-settings-vs-switch-your-study-workflow"
       },
       {
         "heading": "Your 5-Minute Recovery Checklist for Tonight",
         "paragraphs": [
           "Do not spend an hour troubleshooting settings when you have a midterm on Thursday. Run this five-minute reset tonight and get back to real recall:",
           "First, check whether you are on the Quizlet mobile app; if so, switch to a browser immediately so the Spaced repetition toggle appears. Second, verify Study method is set to Spaced repetition under Flashcards Options and cap New cards per day at 20. Third, audit your first ten cards against your professor's syllabus and delete anything your class did not cover. Fourth, force yourself to speak or scribble every answer before flipping. Fifth, if manual card creation is eating your whole evening, move your next lecture PDF into a source-first flashcard workflow so your energy goes into memory retrieval instead of typing."
-        ]
+        ],
+        "id": "your-5-minute-recovery-checklist-for-tonight"
       }
     ],
     "faqs": [
       {
-        "question": "Why did spaced repetition disappear from my Quizlet app?",
-        "answer": "Quizlet's Spaced repetition mode is currently available only on the Quizlet website, not inside the iOS or Android mobile apps. Opening the same flashcard set in a desktop or mobile web browser brings the Spaced repetition option back under Flashcards Options."
+        "q": "Why did spaced repetition disappear from my Quizlet app?",
+        "a": "Quizlet's Spaced repetition mode is currently available only on the Quizlet website, not inside the iOS or Android mobile apps. Opening the same flashcard set in a desktop or mobile web browser brings the Spaced repetition option back under Flashcards Options."
       },
       {
-        "question": "Is Quizlet spaced repetition free or do I need Quizlet Plus?",
-        "answer": "Basic Spaced repetition inside Flashcards on the Quizlet website is available without needing Learn mode, though Quizlet restricts several advanced Learn and offline study features behind Quizlet Plus. If you want unlimited multi-day scheduling without hitting paywalls, tools like Anki or StudeQ Flashcards handle daily reviews cleanly."
+        "q": "Is Quizlet spaced repetition free or do I need Quizlet Plus?",
+        "a": "Basic Spaced repetition inside Flashcards on the Quizlet website is available without needing Learn mode, though Quizlet restricts several advanced Learn and offline study features behind Quizlet Plus. If you want unlimited multi-day scheduling without hitting paywalls, tools like Anki or StudeQ Flashcards handle daily reviews cleanly."
       },
       {
-        "question": "What is the difference between Basic sorting and Spaced repetition on Quizlet?",
-        "answer": "Basic sorting only separates cards into Still learning and Know for your current study session and resets when you start over. Spaced repetition tracks your 1 to 4 recall ratings across days so easy cards wait four or more days while missed cards return within minutes."
+        "q": "What is the difference between Basic sorting and Spaced repetition on Quizlet?",
+        "a": "Basic sorting only separates cards into Still learning and Know for your current study session and resets when you start over. Spaced repetition tracks your 1 to 4 recall ratings across days so easy cards wait four or more days while missed cards return within minutes."
       },
       {
-        "question": "Why does Quizlet say no more cards are due when I still want to study?",
-        "answer": "Once you finish every card scheduled for today under Spaced repetition, Quizlet clears your due queue to prevent over-studying. You can either increase your New cards per day limit in Flashcards Options or switch to Browse cards to review extra material before an exam."
+        "q": "Why does Quizlet say no more cards are due when I still want to study?",
+        "a": "Once you finish every card scheduled for today under Spaced repetition, Quizlet clears your due queue to prevent over-studying. You can either increase your New cards per day limit in Flashcards Options or switch to Browse cards to review extra material before an exam."
       },
       {
-        "question": "What is the best alternative if Quizlet spaced repetition is not helping me remember lecture slides?",
-        "answer": "If you are studying university PDFs or Canvas slides, switch to a source-first workflow where flashcards come directly from your professor's notes. Anki is strong for fully customizable FSRS scheduling, while StudeQ lets you turn your own PDFs into structured notes and active-recall flashcards without manual copy-pasting."
+        "q": "What is the best alternative if Quizlet spaced repetition is not helping me remember lecture slides?",
+        "a": "If you are studying university PDFs or Canvas slides, switch to a source-first workflow where flashcards come directly from your professor's notes. Anki is strong for fully customizable FSRS scheduling, while StudeQ lets you turn your own PDFs into structured notes and active-recall flashcards without manual copy-pasting."
       }
     ]
   },
