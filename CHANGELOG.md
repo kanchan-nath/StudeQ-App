@@ -3,6 +3,13 @@
 All notable changes to **StudeQ** are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`), synchronized across `package.json`, `client/package.json`, `server/package.json`, and displayed subtly in the private workspace footer (`vX.Y.Z`).
 
+## [2.8.2] - 2026-12-27
+### Fixed
+- Persistent 90-day sessions across tabs and popups: added `maxAge` to `accessToken` (1d) and `refreshToken` (90d) cookies in `server/controllers/auth.controller.js`, updated default token lifetimes in `server/helpers/generateToken.js` and `render.yaml`, and returned `refreshToken` in login/refresh payloads for cross-site browser compatibility.
+- Stored `studeq_access_token` and `studeq_refresh_token` in `localStorage` (`client/src/lib/api.js`, `Login.jsx`, `firebase.js`) with silent refresh body fallback so new tabs/popups opened from ChatGPT or Claude stay signed in even when browsers block third-party cookies.
+- Updated `ProtectedRoute.jsx` to preserve `/oauth/consent?...` (and all protected routes) across `/login` redirects, and `UserProvider.jsx` to hydrate existing stored sessions automatically.
+- Matched MCP OAuth refresh token lifetime to 90 days (auto-rotating on each use) in `server/services/mcpAuthService.js`.
+
 ## [2.8.1] - 2026-12-27
 ### Fixed
 - `client/src/lib/mcpApi.js`: parsed `Response.json()` and checked `res.ok` across all MCP token and OAuth consent API helpers instead of returning raw `Response` objects.
