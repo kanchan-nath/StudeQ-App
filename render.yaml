@@ -75,11 +75,11 @@ services:
       - key: ACCESS_TOKEN_SECRET
         sync: false
       - key: ACCESS_TOKEN_EXPIRY
-        value: 15m
+        value: 1d
       - key: REFRESH_TOKEN_SECRET
         sync: false
       - key: REFRESH_TOKEN_EXPIRY
-        value: 7d
+        value: 90d
       - key: BCRYPT_SALT_ROUNDS
         value: "12"
       - key: REFRESH_TOKEN_SALT_ROUNDS
