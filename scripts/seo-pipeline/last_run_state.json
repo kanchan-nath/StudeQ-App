@@ -1,13 +1,13 @@
 {
-  "last_cluster": "focus_habits",
-  "last_slug": "how-to-study-for-3-hours-without-phone-distractions",
+  "last_cluster": "flashcard_systems",
+  "last_slug": "quizlet-spaced-repetition-not-working",
   "last_intent": "Informational",
   "recent_clusters": [
-    "note_workflows",
     "flashcard_systems",
     "memory_science",
     "ai_comparisons",
     "focus_habits",
-    "focus_habits"
+    "focus_habits",
+    "flashcard_systems"
   ]
 }
