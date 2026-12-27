@@ -25,18 +25,27 @@ def humanize_post(post: dict) -> dict:
         if isinstance(post.get(key), str):
             post[key] = humanize_string(post[key])
 
-    for sec in post.get("sections", []):
+    for idx, sec in enumerate(post.get("sections", []), start=1):
         if isinstance(sec.get("heading"), str):
             sec["heading"] = humanize_string(sec["heading"])
+        if not sec.get("id"):
+            raw_id = re.sub(r"[^a-z0-9]+", "-", sec.get("heading", f"section-{idx}").lower()).strip("-")
+            sec["id"] = raw_id or f"section-{idx}"
         sec["paragraphs"] = [humanize_string(p) for p in sec.get("paragraphs", [])]
+        if "bullets" in sec and "items" not in sec and isinstance(sec["bullets"], list):
+            sec["items"] = sec.pop("bullets")
         if "items" in sec and isinstance(sec["items"], list):
             sec["items"] = [humanize_string(i) for i in sec["items"]]
 
+    normalized_faqs = []
     for faq in post.get("faqs", []):
-        if isinstance(faq.get("q"), str):
-            faq["q"] = humanize_string(faq["q"])
-        if isinstance(faq.get("a"), str):
-            faq["a"] = humanize_string(faq["a"])
+        q = faq.get("q") or faq.get("question") or ""
+        a = faq.get("a") or faq.get("answer") or ""
+        normalized_faqs.append({
+            "q": humanize_string(q) if isinstance(q, str) else "",
+            "a": humanize_string(a) if isinstance(a, str) else "",
+        })
+    post["faqs"] = normalized_faqs
 
     return post
 
