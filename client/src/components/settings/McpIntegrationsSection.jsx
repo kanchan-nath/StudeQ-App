@@ -38,8 +38,7 @@ export default function McpIntegrationsSection() {
   const resolvedEndpoint =
     mcpEndpoint || `${window.location.origin.replace(/\/+$/, "")}/mcp`;
 
-  const loadTokens = async () => {
-    setLoading(true);
+  const refreshTokens = async () => {
     setError("");
     try {
       const data = await listMcpTokens();
@@ -53,7 +52,23 @@ export default function McpIntegrationsSection() {
   };
 
   useEffect(() => {
-    loadTokens();
+    let active = true;
+    listMcpTokens()
+      .then((data) => {
+        if (!active) return;
+        setTokens(Array.isArray(data.tokens) ? data.tokens : []);
+        if (data.mcpEndpoint) setMcpEndpoint(data.mcpEndpoint);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err?.message || "Could not load MCP API tokens.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleCopy = async (value, key) => {
