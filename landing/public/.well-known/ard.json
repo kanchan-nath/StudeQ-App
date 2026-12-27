@@ -1,0 +1,26 @@
+{
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:air:studeq.onrender.com:llms-txt",
+      "displayName": "StudeQ Platform and Study Guides Index (llms.txt)",
+      "type": "text/markdown",
+      "url": "https://studeq.onrender.com/llms.txt",
+      "representativeQueries": [
+        "What features does StudeQ offer for college students?",
+        "How does StudeQ turn lecture PDFs into spaced repetition flashcards?",
+        "Where are StudeQ's evidence-based study guides located?"
+      ]
+    },
+    {
+      "identifier": "urn:air:studeq.onrender.com:sitemap",
+      "displayName": "StudeQ Canonical XML Sitemap",
+      "type": "application/xml",
+      "url": "https://studeq.onrender.com/sitemap.xml",
+      "representativeQueries": [
+        "List all published StudeQ study guides and blog posts",
+        "Find canonical URLs for StudeQ features and pricing pages"
+      ]
+    }
+  ]
+}
