@@ -27,6 +27,7 @@ const QuizzesStudioPage = lazy(() => import("./pages/workspace/QuizzesStudioPage
 const PlanningStudioPage = lazy(() => import("./pages/workspace/PlanningStudioPage.jsx"));
 const CollabBillingPage = lazy(() => import("./pages/workspace/CollabBillingPage.jsx"));
 const SettingsHubPage = lazy(() => import("./pages/workspace/SettingsHubPage.jsx"));
+const OAuthConsentPage = lazy(() => import("./pages/workspace/OAuthConsentPage.jsx"));
 const ErrorStatesPage = lazy(() => import("./pages/workspace/ErrorStatesPage.jsx"));
 
 const SuspenseLoader = () => {
@@ -133,6 +134,7 @@ const App = () => {
             <Route path="/study-room/:roomId" element={<ProtectedRoute component={<CollabBillingPage forceView="rooms" />} />} />
             <Route path="/settings" element={<ProtectedRoute component={<SettingsHubPage defaultSection="profile" />} />} />
             <Route path="/settings/:section" element={<ProtectedRoute component={<SettingsHubPage defaultSection="profile" />} />} />
+            <Route path="/oauth/consent" element={<ProtectedRoute component={<OAuthConsentPage />} />} />
             <Route path="/upgrade" element={<ProtectedRoute component={<SettingsHubPage defaultSection="billing" />} />} />
 
             {/* Batch 8: Resilient Error & State Recovery Console + Unknown Route Guard */}
