@@ -30,14 +30,32 @@ import defaultPostHogAdapter from "../adapters/analytics/posthogAdapter.js"
 import prisma from "../lib/prisma.js"
 import logger from "../logger/index.js"
 
-const getCookieOptions = () => {
+const parseDurationMs = (raw, fallbackMs) => {
+    if (!raw) return fallbackMs
+    if (typeof raw === "number" && Number.isFinite(raw)) return raw * 1000
+    const match = String(raw).trim().match(/^(\d+)([smhd])$/i)
+    if (!match) return fallbackMs
+    const value = Number(match[1])
+    const unit = match[2].toLowerCase()
+    const multipliers = { s: 1000, m: 60 * 1000, h: 60 * 60 * 1000, d: 24 * 60 * 60 * 1000 }
+    return value * (multipliers[unit] || 1000)
+}
+
+const getCookieOptions = (maxAgeMs = null) => {
     const isProd = process.env.NODE_ENV === "production"
     return {
         httpOnly: true,
         secure: isProd,
         sameSite: isProd ? "none" : "lax",
+        ...(typeof maxAgeMs === "number" && maxAgeMs > 0 ? { maxAge: maxAgeMs } : {}),
     }
 }
+
+const getAccessCookieOptions = () =>
+    getCookieOptions(parseDurationMs(process.env.ACCESS_TOKEN_EXPIRY, 24 * 60 * 60 * 1000))
+
+const getRefreshCookieOptions = () =>
+    getCookieOptions(parseDurationMs(process.env.REFRESH_TOKEN_EXPIRY, 90 * 24 * 60 * 60 * 1000))
 
 export const isAdminEmail = (email) => {
     if (!email) return false
@@ -251,16 +269,19 @@ export const createAuthController = ({
             event: "user_logged_in",
             properties: { method: "password" },
         })
-        const cookies = getCookieOptions()
-
         return res
             .status(200)
-            .cookie("accessToken", accessToken, cookies)
-            .cookie("refreshToken", refreshToken, cookies)
+            .cookie("accessToken", accessToken, getAccessCookieOptions())
+            .cookie("refreshToken", refreshToken, getRefreshCookieOptions())
             .json(
                 new ApiResponse(
                     200,
-                    { user: { ...safeUser, isAdmin: isAdminEmail(safeUser?.email) }, accessToken, sessionId },
+                    {
+                        user: { ...safeUser, isAdmin: isAdminEmail(safeUser?.email) },
+                        accessToken,
+                        refreshToken,
+                        sessionId,
+                    },
                     "Login successful"
                 )
             )
@@ -295,16 +316,18 @@ export const createAuthController = ({
             existingSessionId: decoded.sid || null,
         })
         await cache.del(`user-cache:${fullUser.id}`)
-        const cookies = getCookieOptions()
-
         return res
             .status(200)
-            .cookie("accessToken", accessToken, cookies)
-            .cookie("refreshToken", refreshToken, cookies)
+            .cookie("accessToken", accessToken, getAccessCookieOptions())
+            .cookie("refreshToken", refreshToken, getRefreshCookieOptions())
             .json(
                 new ApiResponse(
                     200,
-                    { user: { ...fullUser, isAdmin: isAdminEmail(fullUser.email) }, accessToken },
+                    {
+                        user: { ...fullUser, isAdmin: isAdminEmail(fullUser.email) },
+                        accessToken,
+                        refreshToken,
+                    },
                     "Session refreshed"
                 )
             )
@@ -621,11 +644,10 @@ export const createAuthController = ({
             properties: { method: fb.provider || "oauth" },
         })
 
-        const cookies = getCookieOptions()
         return res
             .status(200)
-            .cookie("accessToken", accessToken, cookies)
-            .cookie("refreshToken", refreshToken, cookies)
+            .cookie("accessToken", accessToken, getAccessCookieOptions())
+            .cookie("refreshToken", refreshToken, getRefreshCookieOptions())
             .json(
                 new ApiResponse(
                     200,
@@ -633,6 +655,7 @@ export const createAuthController = ({
                         user: { ...account, isAdmin: isAdminEmail(account.email) },
                         provider: fb.provider,
                         accessToken,
+                        refreshToken,
                         sessionId,
                     },
                     "Firebase OAuth verified"
