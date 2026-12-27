@@ -15,6 +15,7 @@ import {
   createMcpToken,
   revokeMcpToken,
 } from "../../lib/mcpApi.js";
+import { resolveApiUrl } from "../../lib/siteUrls.js";
 
 const CLIENT_GUIDES = [
   { id: "claude", label: "Claude" },
@@ -35,8 +36,9 @@ export default function McpIntegrationsSection() {
   const [copiedKey, setCopiedKey] = useState("");
   const [guideTab, setGuideTab] = useState("claude");
 
+  const fallbackApiBase = resolveApiUrl() || window.location.origin;
   const resolvedEndpoint =
-    mcpEndpoint || `${window.location.origin.replace(/\/+$/, "")}/mcp`;
+    mcpEndpoint || `${fallbackApiBase.replace(/\/+$/, "")}/mcp`;
 
   const refreshTokens = async () => {
     setError("");
