@@ -1,13 +1,13 @@
 {
-  "last_cluster": "us_exams",
-  "last_slug": "how-to-study-for-mcat-without-burning-out",
+  "last_cluster": "focus_habits",
+  "last_slug": "how-to-stop-procrastinating-on-exam-prep",
   "last_intent": "Informational",
   "recent_clusters": [
-    "memory_science",
     "ai_comparisons",
     "focus_habits",
     "focus_habits",
     "flashcard_systems",
-    "us_exams"
+    "us_exams",
+    "focus_habits"
   ]
 }
