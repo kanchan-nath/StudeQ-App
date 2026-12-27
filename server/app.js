@@ -62,8 +62,9 @@ export const createApp = ({
     app.use(cookieParser())
 
     // Mount liveness/health and OAuth/OpenAI well-known discovery BEFORE rate limiter
+    // Well-known OAuth metadata (RFC 9728 / RFC 8414) is public and must allow browser CORS
     app.use("/api/health", healthRouter)
-    app.use("/.well-known", mcpWellKnownRouter)
+    app.use("/.well-known", cors({ origin: "*" }), mcpWellKnownRouter)
 
     app.use(generalLimiter)
 
@@ -72,8 +73,25 @@ export const createApp = ({
     }
 
     if (mountDefaults) {
-        app.use("/mcp", mcpRouter)
-        app.use("/oauth", oauthPublicRouter)
+        const mcpCors = cors({
+            origin: (origin, cb) => {
+                if (
+                    !origin ||
+                    allowOrigins.includes(origin) ||
+                    origin === "https://chatgpt.com" ||
+                    origin === "https://chat.openai.com" ||
+                    origin === "https://claude.ai" ||
+                    origin === "https://platform.openai.com"
+                ) {
+                    return cb(null, true)
+                }
+                return cb(null, false)
+            },
+            credentials: true,
+            exposedHeaders: ["Mcp-Session-Id", "MCP-Protocol-Version", "WWW-Authenticate"],
+        })
+        app.use("/mcp", mcpCors, mcpRouter)
+        app.use("/oauth", mcpCors, oauthPublicRouter)
         app.use("/api/oauth", createOAuthApiRouter())
         app.use("/api/mcp-tokens", mcpTokensRouter)
         app.use("/api/auth", authRouter)
