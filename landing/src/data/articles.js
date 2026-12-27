@@ -11,7 +11,7 @@ export const ARTICLES = [
     "featured": false,
     "title": "Quizlet Spaced Repetition Not Working? 5 Fixes That Work",
     "description": "Find out why Quizlet spaced repetition disappears on mobile, stops scheduling cards, or fails before exams, plus five practical fixes for students.",
-    "h1": "Quizlet Spaced Repetition Not Working? 5 Real Causes and How to Fix Them",
+    "h1": "Quizlet Spaced Repetition Not Working? 5 Causes and How to Fix Them",
     "takeaway": "Quizlet spaced repetition usually fails for one of two reasons: a platform limit (the mode only runs on the Quizlet website, not the iOS or Android apps) or a study-habit trap (flipping cards too fast or relying on bloated shared decks). Switch to desktop web, select Spaced repetition under Flashcards Options, cap new cards at 20 per day, and force recall before flipping.",
     "sections": [
       {
