@@ -3,6 +3,13 @@
 All notable changes to **StudeQ** are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`), synchronized across `package.json`, `client/package.json`, `server/package.json`, and displayed subtly in the private workspace footer (`vX.Y.Z`).
 
+## [2.8.1] - 2026-12-27
+### Fixed
+- `client/src/lib/mcpApi.js`: parsed `Response.json()` and checked `res.ok` across all MCP token and OAuth consent API helpers instead of returning raw `Response` objects.
+- `client/src/components/settings/McpIntegrationsSection.jsx`: resolved fallback MCP Server URL via `resolveApiUrl()` instead of `window.location.origin` (the static SPA host).
+- `server/configs/env.js` and `render.yaml`: configured `PUBLIC_API_URL` and `PUBLIC_APP_URL` with safe production fallback so `/oauth/authorize` redirects to the live StudeQ consent screen instead of `localhost:5173`.
+- `server/app.js` and `server/routes/mcpWellKnown.route.js`: enabled public CORS on `/.well-known/*`, added `/.well-known/openid-configuration` discovery alias, and allowed ChatGPT/Claude origins on `/mcp` and `/oauth`.
+
 ## [2.8.0] - 2026-12-27
 ### Added
 - Remote MCP Server (`/mcp`, Streamable HTTP via `@modelcontextprotocol/sdk`) allowing ChatGPT, Claude, Cursor, and CLI agents to save AI-generated answers directly into StudeQ Notes & Folders with 0 credits charged (`list_folders_and_courses`, `create_folder`, `save_note`, `list_recent_notes`) with Anthropic/OpenAI directory-compliant tool annotations.
