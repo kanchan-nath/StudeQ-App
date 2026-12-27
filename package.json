@@ -1,6 +1,6 @@
 {
   "name": "studeq-monorepo",
-  "version": "2.8.1",
+  "version": "2.8.2",
   "private": true,
   "description": "StudeQ AI Study Platform — Static Landing, React SPA Client, and Express API",
   "scripts": {
