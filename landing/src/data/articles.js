@@ -1,5 +1,109 @@
 export const ARTICLES = [
   {
+    "slug": "how-to-stop-procrastinating-on-exam-prep",
+    "route": "/blog/how-to-stop-procrastinating-on-exam-prep",
+    "kind": "blog",
+    "category": "Study Techniques",
+    "readingTime": "7 min read",
+    "publishedAt": "2026-12-27",
+    "updatedAt": "2026-12-27",
+    "author": "Kanchan Nath",
+    "featured": false,
+    "title": "How to Stop Procrastinating on Exam Prep: 5 Real Fixes",
+    "description": "Learn how to stop procrastinating on exam prep with emotion regulation, 10-minute recall starts, and simple daily study plans for college exams.",
+    "h1": "How to Stop Procrastinating on Exam Prep: 5 Fixes That Work",
+    "takeaway": "Exam procrastination is rarely a laziness problem. It is an emotional avoidance reflex triggered when a syllabus feels too vague, too massive, or too slow to start. Shrink your first step to one 10-minute active recall micro-task, remove setup friction before opening Canvas, run a daily if-then start cue, and lock your phone in another room.",
+    "sections": [
+      {
+        "id": "why-do-you-keep-procrastinating-on-exam-prep",
+        "heading": "Why Do You Keep Procrastinating on Exam Prep Even When You Care?",
+        "paragraphs": [
+          "If you want to know how to stop procrastinating on exam prep, start by dropping the myth that you are just lazy. Most college students who put off midterm studying care deeply about their GPA. You sit down at the library at 7 PM, open Canvas, see six unread lecture PDFs, and suddenly feel an urgent need to clean your desk or check group chats. That reflex happens because your brain treats an oversized, ambiguous study block as an emotional threat and looks for instant mood relief.",
+          "Psychology backs this up clearly. In a study of university students published in Frontiers in Psychology, [Mohammadi Bytamar et al. (2020)](https://pubmed.ncbi.nlm.nih.gov/33250800/) found that academic procrastination is strongly tied to emotion regulation difficulties, especially lacking practical strategies to handle discomfort when a task feels stressful or dull. A classic meta-analysis by [Steel (2007)](https://pubmed.ncbi.nlm.nih.gov/17201571/) explains the math behind that avoidance through Temporal Motivation Theory: motivation drops whenever a deadline feels far away, your confidence in finishing is low, or the task feels aversive right now.",
+          "Notice what that means for your exam week. Telling yourself to try harder does nothing when the friction stays high. Instead, diagnose which of the four exam-prep triggers is stalling you tonight:"
+        ],
+        "items": [
+          "Vague scope: Writing 'study biology' on a to-do list gives your brain zero clear first move, so you default to scrolling.",
+          "Task aversion: Staring at a dense 80-slide biochemistry deck triggers immediate boredom or anxiety before you read slide three.",
+          "Low self-efficacy: When you feel behind after missing two 8 AM lectures, opening the notes reminds you how much you do not know yet.",
+          "Setup tax: Spending 40 minutes sorting PDFs, coloring headings, and typing flashcards drains your willpower before real learning starts."
+        ]
+      },
+      {
+        "id": "how-does-the-10-minute-recall-start-break-avoidance",
+        "heading": "How Does the 10-Minute Recall Start Break Avoidance?",
+        "paragraphs": [
+          "The fastest way to break exam procrastination is to shrink the entry barrier until your brain stops resisting it. Commit to exactly ten minutes on one concrete active recall action, such as answering five practice questions from Lecture 4 or sketching one metabolic pathway from memory. You give yourself full permission to stop when the timer ends.",
+          "Why does this beat forcing a three-hour library marathon? Because the hardest part of studying is almost never minute forty. It is minute zero. Once you survive the first five minutes of mild discomfort and answer even two questions correctly, your stress drops and momentum takes over.",
+          "A 2025 study in Scientific Reports by [Farhadi Rad et al. (2025)](https://pubmed.ncbi.nlm.nih.gov/39849104/) showed that academic self-efficacy and emotion regulation jointly predict whether students procrastinate. Quick, winnable starts rebuild self-efficacy in real time. Instead of staring at Chapter 9 for an hour and remembering nothing, you finish one small test block and prove to yourself that you can actually handle the material.",
+          "Try replacing every vague study goal with a micro-target tonight. Do not write 'review organic chemistry.' Write 'solve problems 1 through 4 from problem set 5 without looking at the solution key.' Specificity kills hesitation."
+        ]
+      },
+      {
+        "id": "why-does-daily-if-then-planning-beat-weekly-schedules",
+        "heading": "Why Does Daily If-Then Planning Beat Giant Weekly Schedules?",
+        "paragraphs": [
+          "Most students try to cure procrastination on Sunday night by building a color-coded weekly study calendar. By Tuesday afternoon, one lab runs late, the schedule breaks, and you abandon the whole plan until the night before the midterm. Research shows that short, daily implementation cues work far better than one-off weekly plans.",
+          "A 2025 registered report in Psychology and Health on [daily mental contrasting with implementation intentions (2025)](https://pubmed.ncbi.nlm.nih.gov/40219795/) found that participants who wrote brief daily if-then plans procrastinated less and felt better emotionally than people who only planned once at the start of the week. Daily cues adapt to your actual energy and class schedule instead of collapsing on the first messy day.",
+          "Each morning before your first class, write one single if-then trigger on a sticky note or phone lock screen. Keep it tied to a physical event that already happens every day:"
+        ],
+        "items": [
+          "If I finish my 2 PM lecture, then I will walk straight to the second floor of the library and quiz myself on Lecture 6 for 15 minutes before checking messages.",
+          "If I finish dinner at 7 PM, then I will put my phone in my backpack and complete 20 flashcards before opening YouTube.",
+          "If I feel stuck on a tough concept after 10 minutes, then I will write one exact question for TA office hours instead of switching tabs."
+        ]
+      },
+      {
+        "id": "how-do-you-cut-setup-friction-and-phone-loops",
+        "heading": "How Do You Cut Setup Friction and Phone Distraction Loops?",
+        "paragraphs": [
+          "Even with a clear plan, two hidden traps pull college students right back into procrastination: phone proximity and the setup tax of organizing messy lecture files. If your phone sits face-up next to your laptop, every vibration fractures your working memory and invites a 25-minute distraction loop. If you want a step-by-step physical setup to stay locked in, read our guide on [How to Study for 3 Hours Without Phone Distractions](/blog/how-to-study-for-3-hours-without-phone-distractions/) and steal the two-room phone rule.",
+          "The second trap is sneaky because it looks like studying. Students spend ninety minutes downloading Canvas slides, retyping definitions into clean folders, and highlighting textbook chapters. That passive prep feels safe, yet it delays the uncomfortable active recall work that actually raises exam scores. If you keep reading chapters and blanking out on quizzes, check our breakdown on [How to Remember What You Read for an Exam](/blog/how-to-remember-what-you-read-for-an-exam/) to swap passive rereading for retrieval.",
+          "When I built StudeQ, killing that blank-page setup tax was one of my biggest goals. I saw too many students procrastinate simply because turning a 70-slide professor PDF into study notes and practice questions took an entire evening. Dropping your lecture slides directly into [StudeQ Notes](/features/note/) gives you clean structured takeaways in seconds, and generating a quick 5-question check inside [StudeQ Quiz Maker](/features/quiz/) lets you jump straight into active recall during your 10-minute start. Less setup means fewer excuses to put it off."
+        ]
+      },
+      {
+        "id": "what-if-your-exam-is-already-less-than-two-weeks-away",
+        "heading": "What If You Already Procrastinated and Your Exam Is Soon?",
+        "paragraphs": [
+          "Guilt is one of the strongest fuel sources for even more procrastination. When you realize your midterm is ten days away and you are four lectures behind, beating yourself up spikes stress and makes you avoid your desk for another night. Drop the self-criticism immediately and shift into triage mode.",
+          "Start by auditing the syllabus and past practice exams. Circle the high-weight topics that always show up in free-response sections or lab exams, and ignore low-value tangential readings until the core concepts are solid. Next, map your remaining days into short, repeating review loops so you do not pull a desperate all-nighter the night before test day.",
+          "Our day-by-day [Spaced Repetition Schedule for 2 Weeks Before Exam](/blog/spaced-repetition-schedule-for-2-weeks-before-exam/) lays out the exact daily mix of new concepts and quick reviews when time is tight. You can pair that schedule with [StudeQ Flashcards](/features/flashcard/) to keep missed questions cycling back automatically while you focus your energy on the hardest problem sets."
+        ]
+      },
+      {
+        "id": "your-tonight-anti-procrastination-checklist",
+        "heading": "Your 5-Step Anti-Procrastination Reset for Tonight",
+        "paragraphs": [
+          "Do not wait for Monday morning or a burst of sudden motivation. Motivation almost always shows up after you start, not before. Run this five-step reset tonight before closing this tab:",
+          "First, pick one single upcoming exam and one specific lecture file from Canvas. Second, put your phone in another room or inside a zipped backpack out of reach. Third, set a strict 10-minute timer with one concrete output, like answering five quiz questions or writing three key mechanisms from memory. Fourth, write down one if-then cue for tomorrow so you never negotiate with yourself after class. Fifth, stop cleanly when your block ends and log what you finished so your brain associates exam prep with progress instead of dread."
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Why do I procrastinate on exam prep even when I am stressed about failing?",
+        "a": "Stress actually triggers procrastination rather than curing it. Research shows academic procrastination is an emotion regulation reflex: when a big syllabus triggers anxiety or fear of doing poorly, your brain seeks quick mood relief through distractions instead of facing the uncomfortable task."
+      },
+      {
+        "q": "What is the fastest way to start studying when I have zero motivation?",
+        "a": "Use a 10-minute active recall micro-start. Pick one tiny, concrete action such as answering five practice questions from one lecture PDF, put your phone out of reach, and give yourself permission to stop after ten minutes. Lowering the starting friction beats waiting for motivation."
+      },
+      {
+        "q": "Does the Pomodoro technique actually stop exam procrastination?",
+        "a": "Pomodoro helps once you are already seated, but a 25-minute block can still feel too heavy when avoidance is high. Starting with a 10-minute micro-sprint on a specific recall task gets you past minute zero, and you can roll into 25-minute or 50-minute focus blocks after momentum kicks in."
+      },
+      {
+        "q": "How do I stop procrastinating when I am already behind for finals week?",
+        "a": "Drop the guilt first, because self-blame increases avoidance. Audit your syllabus and practice tests to isolate the highest-weight topics, then schedule two short active recall blocks per day instead of promising yourself a ten-hour library marathon you will dread starting."
+      },
+      {
+        "q": "Is organizing notes and color-coding a form of procrastination?",
+        "a": "Yes, when it replaces testing yourself. Spending hours reformatting slides or highlighting chapters feels productive because it is comfortable, yet it delays active retrieval. Keep setup under five minutes and spend most of your session answering practice questions or recalling concepts cold."
+      }
+    ]
+  },
+  {
     "slug": "quizlet-spaced-repetition-not-working",
     "route": "/blog/quizlet-spaced-repetition-not-working",
     "kind": "blog",
