@@ -94,7 +94,7 @@ export default function McpIntegrationsSection() {
       if (created?.tokenMeta) {
         setTokens((prev) => [created.tokenMeta, ...prev]);
       } else {
-        await loadTokens();
+        await refreshTokens();
       }
       setTokenName("");
     } catch (err) {
