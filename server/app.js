@@ -23,6 +23,7 @@ import notificationRouter from "./routes/notification.route.js"
 import mcpWellKnownRouter from "./routes/mcpWellKnown.route.js"
 import oauthPublicRouter, { createOAuthApiRouter } from "./routes/oauth.route.js"
 import mcpTokensRouter from "./routes/mcpTokens.route.js"
+import mcpRouter from "./routes/mcp.route.js"
 
 /**
  * Constructs Express application with strict webhook raw-body ordering before express.json().
@@ -47,6 +48,7 @@ export const createApp = ({
         cors({
             origin: allowOrigins.length ? allowOrigins : false,
             credentials: true,
+            exposedHeaders: ["Mcp-Session-Id", "MCP-Protocol-Version"],
         })
     )
 
@@ -70,6 +72,7 @@ export const createApp = ({
     }
 
     if (mountDefaults) {
+        app.use("/mcp", mcpRouter)
         app.use("/oauth", oauthPublicRouter)
         app.use("/api/oauth", createOAuthApiRouter())
         app.use("/api/mcp-tokens", mcpTokensRouter)
