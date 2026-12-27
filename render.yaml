@@ -60,6 +60,10 @@ services:
         value: "true"
       - key: CORS_ORIGINS
         value: https://studeq.onrender.com,https://app-studeq.onrender.com
+      - key: PUBLIC_API_URL
+        value: https://studeq-api.onrender.com
+      - key: PUBLIC_APP_URL
+        value: https://app-studeq.onrender.com
       - key: POSTGRES_URL
         sync: false
       - key: MONGO_URI
