@@ -19,6 +19,7 @@
     "@axiomhq/winston": "^1.6.1",
     "@langchain/core": "^1.1.46",
     "@langchain/textsplitters": "^1.0.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@pinecone-database/pinecone": "^7.2.0",
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
