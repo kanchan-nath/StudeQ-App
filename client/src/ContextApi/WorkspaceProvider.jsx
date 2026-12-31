@@ -1243,7 +1243,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         "/api/capture/synthesize",
         requestOptions,
         () => ({ note: localNote }),
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
 
       if (res.quotaExceeded) {
@@ -2295,7 +2298,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
           body: JSON.stringify({ title, course: targetCourse, cards }),
         },
         () => localDeck,
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
 
       if (!res.ok) {
@@ -2450,7 +2456,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         "/api/flashcards/generate",
         requestOptions,
         () => localDeck,
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
 
       if (res.quotaExceeded) {
@@ -3090,7 +3099,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         "/api/quizzes/generate",
         requestOptions,
         () => localQuiz,
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
 
       if (res.quotaExceeded) {
