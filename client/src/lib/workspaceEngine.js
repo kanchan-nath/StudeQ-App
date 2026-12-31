@@ -498,3 +498,209 @@ export function formatTimerSeconds(totalSeconds = 0) {
   const secs = String(safe % 60).padStart(2, "0");
   return `${mins}:${secs}`;
 }
+
+const NOTE_TRACKED_FIELDS = ["title", "summary", "content", "sections", "keyTakeaway"];
+
+/**
+ * Checks whether any version-tracked field changed on a note update.
+ */
+export function hasTrackedNoteFieldChanged(existingNote = {}, updates = {}) {
+  return NOTE_TRACKED_FIELDS.some((field) => {
+    if (!(field in updates)) return false;
+    const prevVal = existingNote?.[field] ?? (field === "sections" ? [] : "");
+    const nextVal = updates?.[field] ?? (field === "sections" ? [] : "");
+    return JSON.stringify(prevVal) !== JSON.stringify(nextVal);
+  });
+}
+
+/**
+ * Builds a client-side snapshot matching backend noteService.buildVersionSnapshot shape.
+ */
+export function buildLocalNoteVersionSnapshot(note = {}, reason = "manual_edit") {
+  const uuid =
+    typeof globalThis !== "undefined" && globalThis.crypto?.randomUUID
+      ? globalThis.crypto.randomUUID()
+      : `ver-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return {
+    versionId: uuid,
+    title: note?.title ?? "",
+    summary: note?.summary ?? "",
+    content: typeof note?.content === "string" ? note.content : "",
+    sections: Array.isArray(note?.sections) ? note.sections : [],
+    keyTakeaway: note?.keyTakeaway ?? "",
+    savedAt: new Date().toISOString(),
+    reason,
+  };
+}
+
+/**
+ * Sorts note version snapshots newest-first (matching backend GET /api/notes/:id/versions).
+ */
+export function sortNoteVersionsNewestFirst(versions = []) {
+  return [...(Array.isArray(versions) ? versions : [])].sort((a, b) => {
+    const bt = new Date(b?.savedAt || 0).getTime() || 0;
+    const at = new Date(a?.savedAt || 0).getTime() || 0;
+    return bt - at;
+  });
+}
+
+/**
+ * Builds a structured fallback concept mind map directly from a note's sections, cues, and takeaway.
+ * Used only in trial/local-fallback mode so Mind Map regeneration works seamlessly offline/in trial.
+ */
+export function buildFallbackMindMap(note = {}) {
+  const center = String(note?.title || "Concept Map").trim() || "Concept Map";
+  const nodes = [];
+  const sections = Array.isArray(note?.sections) ? note.sections : [];
+  const cues = Array.isArray(note?.cues) ? note.cues : [];
+
+  sections.slice(0, 4).forEach((sec, idx) => {
+    const label = String(sec?.heading || `Concept ${idx + 1}`).trim().slice(0, 36);
+    const detail = String(sec?.body || sec?.highlight || "").trim() || `Core breakdown for ${label}.`;
+    nodes.push({
+      id: `mm-${idx + 1}`,
+      label,
+      branch: sec?.highlight ? String(sec.highlight).slice(0, 28) : `Section ${idx + 1}`,
+      detail,
+    });
+  });
+
+  if (nodes.length < 2 && cues.length > 0) {
+    cues.slice(0, 4 - nodes.length).forEach((cue, idx) => {
+      const cleanCue = String(cue || "").trim();
+      if (!cleanCue) return;
+      nodes.push({
+        id: `mm-cue-${idx + 1}`,
+        label: cleanCue.slice(0, 34),
+        branch: "Recall Cue",
+        detail: note?.summary || note?.keyTakeaway || cleanCue,
+      });
+    });
+  }
+
+  if (nodes.length === 0) {
+    nodes.push(
+      {
+        id: "mm-1",
+        label: "Core Thesis",
+        branch: "Summary",
+        detail: note?.summary || note?.keyTakeaway || `Primary principles of ${center}.`,
+      },
+      {
+        id: "mm-2",
+        label: "Active Recall",
+        branch: "Exam Focus",
+        detail: note?.keyTakeaway || `Review key definitions and edge cases for ${center}.`,
+      }
+    );
+  }
+
+  return { center, nodes };
+}
+
+/**
+ * Generates a structured slide deck locally for trial mode or offline fallback.
+ */
+export function buildLocalSlideDeck({
+  title = "Study Presentation",
+  sourceText = "",
+  slideCount = 5,
+  language = "en",
+} = {}) {
+  const cleanTitle = String(title || "Study Presentation").trim() || "Study Presentation";
+  const count = Math.max(3, Math.min(12, Number(slideCount) || 5));
+  const sentences = String(sourceText || "")
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 10);
+
+  const slides = [
+    {
+      index: 1,
+      type: "cover",
+      title: cleanTitle,
+      bullets: [
+        "Structured exam-ready visual synthesis",
+        `Language: ${String(language || "en").toUpperCase()}`,
+        `${count} focused slides with speaker notes`,
+      ],
+      callout: "StudeQ Slide Studio",
+      speakerNotes: `Introduce "${cleanTitle}" and frame the key exam outcomes covered in this deck.`,
+    },
+  ];
+
+  const bodySlots = Math.max(1, count - 2);
+  const perSlide = Math.max(1, Math.ceil(Math.max(1, sentences.length) / bodySlots));
+
+  for (let i = 0; i < bodySlots; i += 1) {
+    const chunk = sentences.slice(i * perSlide, (i + 1) * perSlide);
+    const bullets = chunk.length
+      ? chunk.slice(0, 4)
+      : [
+          `Core concept #${i + 1} for ${cleanTitle}`,
+          "Mechanism, definition, and exam application",
+          "Common pitfall to watch for on timed questions",
+        ];
+    const firstWords = bullets[0].split(/\s+/).slice(0, 6).join(" ").replace(/[:.,;!?]+$/, "");
+    slides.push({
+      index: i + 2,
+      type: "content",
+      title: chunk.length ? `${i + 1}. ${firstWords}` : `Concept Module ${i + 1}`,
+      bullets,
+      callout: `Key Concept ${i + 1} of ${bodySlots}`,
+      speakerNotes: `Walk through ${bullets[0]} and pause to check recall before advancing.`,
+    });
+  }
+
+  slides.push({
+    index: slides.length + 1,
+    type: "summary",
+    title: "Exam Synthesis & Rapid Recall",
+    bullets: [
+      `Review all ${bodySlots} core modules in "${cleanTitle}"`,
+      "Convert weak slides into FSRS flashcards or a 3-min knowledge check",
+      "Revisit high-yield traps 24 hours before the exam",
+    ],
+    callout: "Next Step: Active Recall",
+    speakerNotes: "Prompt rapid recall before closing.",
+  });
+
+  return {
+    title: cleanTitle,
+    language: String(language || "en"),
+    theme: "Academic Violet Light",
+    slideCount: slides.length,
+    generatedAt: new Date().toISOString(),
+    slides,
+  };
+}
+
+function escapeSlideHtml(str = "") {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * Generates printable standalone Academic Violet HTML for a slide deck.
+ */
+export function buildPrintableSlideDeckHtml(deck = {}) {
+  const title = escapeSlideHtml(deck.title || "StudeQ Slide Deck");
+  const slides = Array.isArray(deck.slides) ? deck.slides : [];
+  const sections = slides
+    .map(
+      (s) =>
+        `<section class="slide"><h2>${escapeSlideHtml(s.title)}</h2><ul>${(s.bullets || [])
+          .map((b) => `<li>${escapeSlideHtml(b)}</li>`)
+          .join("")}</ul>${
+          s.speakerNotes
+            ? `<p class="notes"><strong>Speaker Notes:</strong> ${escapeSlideHtml(s.speakerNotes)}</p>`
+            : ""
+        }</section>`
+    )
+    .join("");
+  return `<!doctype html><html lang="${escapeSlideHtml(deck.language || "en")}"><head><meta charset="utf-8"/><title>${title}</title><style>body{font-family:sans-serif;background:#fbfaf6;color:#1c1926;padding:24px}.slide{background:#fff;border:1px solid #e9e4d9;border-radius:14px;padding:28px;margin-bottom:20px}.notes{margin-top:16px;padding-top:12px;border-top:1px solid #e9e4d9;font-size:13px;color:#686274}@media print{.slide{page-break-after:always}}</style></head><body>${sections}</body></html>`;
+}
