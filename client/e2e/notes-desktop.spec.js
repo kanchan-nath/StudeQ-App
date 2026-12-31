@@ -240,7 +240,6 @@ test.describe("Notes & Mind Maps Desktop E2E — Trial User (1440x900)", () => {
     await expect(page.getByText(/This cannot be undone/i)).toBeVisible();
     await page.getByRole("button", { name: "Cancel" }).click();
     await expect(macroCard).toBeVisible();
-    await macroCard.getByRole("button", { name: "Note actions" }).click();
     await page.getByRole("menuitem", { name: "Delete" }).click();
     await page.getByRole("button", { name: "Confirm Delete" }).click();
     await expect(macroCard).toHaveCount(0);
@@ -483,7 +482,7 @@ test.describe("Notes & Mind Maps Desktop E2E — Real DB User (1440x900)", () =>
       await page.getByRole("button", { name: "Write Note" }).click();
       await expect(page).toHaveURL(/\/notes\/new$/);
       await page.getByLabel(/Note Title/i).fill(noteTitle);
-      await page.getByLabel(/Course/i).fill("Physics 101");
+      await page.locator("main").getByLabel("Course", { exact: true }).fill("Physics 101");
       await page.getByLabel("Folder").selectOption({ label: renamedFolderName });
       await page.getByLabel(/Summary Overview/i).fill("Conservation laws and $E = mc^2$ derivation.");
       await page.getByLabel("Recall cue 1").fill("State energy-mass equivalence.");
