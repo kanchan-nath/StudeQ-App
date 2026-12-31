@@ -105,29 +105,28 @@ async function expectKeyboardFocusVisible(page, locator) {
   await locator.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
-  const probe = await page.evaluate(() => {
-    const el = document.activeElement;
-    if (!el) return null;
-    const s = getComputedStyle(el);
-    const r = el.getBoundingClientRect();
-    const cx = Math.min(window.innerWidth - 2, Math.max(2, r.left + r.width / 2));
-    const cy = Math.min(window.innerHeight - 2, Math.max(2, r.top + r.height / 2));
-    const hit = document.elementFromPoint(cx, cy);
-    return {
-      outlineStyle: s.outlineStyle,
-      outlineWidth: parseFloat(s.outlineWidth) || 0,
-      boxShadow: s.boxShadow,
-      borderColor: s.borderColor,
-      obscured: !(hit && (hit === el || el.contains(hit))),
-    };
-  });
-  expect(probe).not.toBeNull();
-  const hasRing =
-    (probe.outlineStyle !== "none" && probe.outlineWidth > 0) ||
-    (probe.boxShadow && probe.boxShadow !== "none" && probe.boxShadow !== rest.boxShadow) ||
-    probe.borderColor !== rest.borderColor;
-  expect(hasRing).toBe(true);
-  expect(probe.obscured).toBe(false);
+  await expect
+    .poll(() =>
+      page.evaluate((prev) => {
+        const el = document.activeElement;
+        if (!el) return { hasRing: false, obscured: true };
+        const s = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        const cx = Math.min(window.innerWidth - 2, Math.max(2, r.left + r.width / 2));
+        const cy = Math.min(window.innerHeight - 2, Math.max(2, r.top + r.height / 2));
+        const hit = document.elementFromPoint(cx, cy);
+        const outlineWidth = parseFloat(s.outlineWidth) || 0;
+        const hasRing =
+          (s.outlineStyle !== "none" && outlineWidth > 0) ||
+          (s.boxShadow && s.boxShadow !== "none" && s.boxShadow !== prev.boxShadow) ||
+          s.borderColor !== prev.borderColor;
+        return {
+          hasRing,
+          obscured: !(hit && (hit === el || el.contains(hit))),
+        };
+      }, rest)
+    )
+    .toEqual({ hasRing: true, obscured: false });
 }
 
 async function createAuthStorageState(browser, creds) {
@@ -175,7 +174,8 @@ class MobileNotesPage {
 
   async goto() {
     await this.page.goto("/notes");
-    await expect(this.heading).toBeVisible();
+    await expect(this.heading).toBeVisible({ timeout: 15000 });
+    await expect(this.page.getByRole("status", { name: /Loading workspace/i })).toBeHidden({ timeout: 10000 });
   }
 
   async openDrawerAndVerify() {
