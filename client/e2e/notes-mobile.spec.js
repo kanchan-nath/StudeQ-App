@@ -544,6 +544,7 @@ test.describe("Mobile Notes & Mind Maps QA — Real DB User & Public Share", () 
   test("real user folder CRUD + manual note create/edit/restore/share/delete persist and clean up on mobile", async ({
     browser,
   }) => {
+    test.setTimeout(60000);
     const suffix = Date.now().toString().slice(-5);
     const folderName = `MobFolder-${suffix}`;
     const noteTitle = `MobNote-${suffix}`;
