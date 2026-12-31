@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act, waitFor } from "@testing-library/react";
 import WorkspaceProvider from "../ContextApi/WorkspaceProvider.jsx";
+import UserProvider from "../ContextApi/UserProvider.jsx";
+import LoaderProvider from "../ContextApi/LoaderProvider.jsx";
 import UserContext from "../ContextApi/UserContext.js";
+import useUser from "../ContextApi/useUser.js";
 import useWorkspace from "../ContextApi/useWorkspace.js";
 import {
   normalizeFolder,
   normalizeNote,
   hydrateWorkspaceFromServer,
+  mergeHydratedWorkspaceState,
   createInitialWorkspaceStore,
 } from "../lib/workspaceApi.js";
 import {
@@ -588,6 +592,132 @@ describe("WorkspaceProvider Notes & Mind Maps — Real User (isTrial: false)", (
       expect(sd.blockedByQuota).toBe(true);
     });
     expect(screen.getByTestId("paywall-open").textContent).toBe("true");
+  });
+
+  it("preserves notes & folders created while initial server hydration is still in flight", async () => {
+    let resolveNotesGet;
+    let resolveFoldersGet;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url, opts = {}) => {
+        const path = String(url);
+        const method = (opts.method || "GET").toUpperCase();
+        if (path.endsWith("/api/notes") && method === "GET") {
+          return new Promise((resolve) => {
+            resolveNotesGet = () =>
+              resolve({
+                ok: true,
+                status: 200,
+                json: async () => ({
+                  data: [{ _id: "65faaaaaaaaaaaaaaaaaaaaa", title: "Existing DB Note" }],
+                }),
+              });
+          });
+        }
+        if (path.endsWith("/api/folders") && method === "GET") {
+          return new Promise((resolve) => {
+            resolveFoldersGet = () =>
+              resolve({
+                ok: true,
+                status: 200,
+                json: async () => ({
+                  data: { folders: [{ _id: "65fbbbbbbbbbbbbbbbbbbbbb", name: "Existing DB Folder" }], counts: { all: 1, unfiled: 1 } },
+                }),
+              });
+          });
+        }
+        if (path.endsWith("/api/folders") && method === "POST") {
+          const body = JSON.parse(opts.body);
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              data: { folder: { _id: "65fccccccccccccccccccccc", name: body.name, color: body.color } },
+            }),
+          };
+        }
+        if (path.endsWith("/api/notes") && method === "POST") {
+          const body = JSON.parse(opts.body);
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              data: { _id: "65fddddddddddddddddddddd", ...body, sourceType: "Manual" },
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ data: [] }) };
+      })
+    );
+
+    let ctx;
+    mountWorkspaceHarness({ user: realUser, onReady: (c) => { ctx = c; } });
+    expect(screen.getByTestId("hydrating").textContent).toBe("true");
+
+    // User creates a folder & manual note BEFORE initial GET /api/notes resolves
+    let newFolder;
+    let newNote;
+    await act(async () => {
+      newFolder = await ctx.createFolder({ name: "Race Folder", color: "#7c3aed" });
+      newNote = await ctx.createManualNote({ title: "Created During Hydration", folderId: newFolder.id });
+    });
+    expect(newNote.ok).toBe(true);
+    expect(ctx.store.notes.some((n) => n.id === "65fddddddddddddddddddddd")).toBe(true);
+
+    // Now the stale initial hydration resolves
+    await act(async () => {
+      resolveFoldersGet();
+      resolveNotesGet();
+    });
+
+    await waitFor(() => expect(screen.getByTestId("hydrating").textContent).toBe("false"));
+    expect(ctx.store.folders.some((f) => f.id === "65fccccccccccccccccccccc")).toBe(true);
+    expect(ctx.store.folders.some((f) => f.id === "65fbbbbbbbbbbbbbbbbbbbbb")).toBe(true);
+    expect(ctx.store.notes.some((n) => n.id === "65fddddddddddddddddddddd")).toBe(true);
+    expect(ctx.store.notes.some((n) => n.id === "65faaaaaaaaaaaaaaaaaaaaa")).toBe(true);
+
+    // Also verify mergeHydratedWorkspaceState respects deletions made during hydration
+    const mergedWithDelete = mergeHydratedWorkspaceState(
+      { notes: [], folders: [] },
+      { notes: [{ id: "n1" }, { id: "n2" }], folders: [{ id: "f1" }] },
+      { noteDeletes: new Set(["n1"]), folderDeletes: new Set(["f1"]) }
+    );
+    expect(mergedWithDelete.notes.map((n) => n.id)).toEqual(["n2"]);
+    expect(mergedWithDelete.folders).toEqual([]);
+  });
+
+  it("UserProvider skips /api/auth/me on unauthenticated /shared/notes/:token routes", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const prevPath = window.location.pathname;
+    window.history.pushState({}, "", "/shared/notes/public-token-123");
+
+    function AuthProbe() {
+      const { user, status } = useUser();
+      return (
+        <div>
+          <span data-testid="auth-status">{status}</span>
+          <span data-testid="auth-user">{user ? user.email : "anon"}</span>
+        </div>
+      );
+    }
+
+    try {
+      render(
+        <LoaderProvider>
+          <UserProvider>
+            <AuthProbe />
+          </UserProvider>
+        </LoaderProvider>
+      );
+
+      await waitFor(() => expect(screen.getByTestId("auth-status").textContent).toBe("unauthenticated"));
+      expect(screen.getByTestId("auth-user").textContent).toBe("anon");
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      window.history.pushState({}, "", prevPath || "/");
+    }
   });
 });
 
