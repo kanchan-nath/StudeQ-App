@@ -1,3 +1,4 @@
+/* global process */
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 
