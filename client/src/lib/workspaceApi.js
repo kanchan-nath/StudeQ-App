@@ -1140,6 +1140,96 @@ export async function hydrateWorkspaceFromServer(user) {
   };
 }
 
+/**
+ * Merges a completed server hydration payload with any concurrent local mutations
+ * made while the hydration request was in flight so newly created/edited/deleted
+ * items are never overwritten by a stale hydration snapshot.
+ */
+export function mergeHydratedWorkspaceState(
+  prev = {},
+  hydrated = {},
+  mutations = {},
+  { preserveUnseenPrev = false } = {}
+) {
+  const mergeCollection = (
+    hydratedList = [],
+    prevList = [],
+    upserts = new Map(),
+    deletes = new Set()
+  ) => {
+    const upsertMap = upserts instanceof Map ? upserts : new Map();
+    const deleteSet = deletes instanceof Set ? deletes : new Set();
+
+    const baseFiltered = (Array.isArray(hydratedList) ? hydratedList : [])
+      .filter((item) => item?.id && !deleteSet.has(item.id))
+      .map((item) => (upsertMap.has(item.id) ? upsertMap.get(item.id) : item));
+
+    const seenIds = new Set(baseFiltered.map((item) => item.id));
+    const prepended = [];
+
+    for (const item of upsertMap.values()) {
+      if (item?.id && !deleteSet.has(item.id) && !seenIds.has(item.id)) {
+        prepended.push(item);
+        seenIds.add(item.id);
+      }
+    }
+
+    if (preserveUnseenPrev && Array.isArray(prevList)) {
+      for (const item of prevList) {
+        if (item?.id && !deleteSet.has(item.id) && !seenIds.has(item.id)) {
+          prepended.push(item);
+          seenIds.add(item.id);
+        }
+      }
+    }
+
+    return [...prepended, ...baseFiltered];
+  };
+
+  const folderDeletes =
+    mutations?.folderDeletes instanceof Set ? mutations.folderDeletes : new Set();
+
+  const mergedFolders = mergeCollection(
+    hydrated.folders,
+    prev?.folders,
+    mutations?.folderUpserts,
+    folderDeletes
+  ).map((f) =>
+    f.parentId && folderDeletes.has(f.parentId) ? { ...f, parentId: null } : f
+  );
+
+  const mergedNotes = mergeCollection(
+    hydrated.notes,
+    prev?.notes,
+    mutations?.noteUpserts,
+    mutations?.noteDeletes
+  ).map((n) =>
+    n.folderId && folderDeletes.has(n.folderId) ? { ...n, folderId: null } : n
+  );
+
+  const mergedDecks = mergeCollection(
+    hydrated.decks,
+    prev?.decks,
+    mutations?.deckUpserts,
+    mutations?.deckDeletes
+  );
+
+  const mergedQuizzes = mergeCollection(
+    hydrated.quizzes,
+    prev?.quizzes,
+    mutations?.quizUpserts,
+    mutations?.quizDeletes
+  );
+
+  return {
+    ...hydrated,
+    folders: mergedFolders,
+    notes: mergedNotes,
+    decks: mergedDecks,
+    quizzes: mergedQuizzes,
+  };
+}
+
 export function loadWorkspaceStore(isTrial = false, user = null) {
   if (!isTrial) {
     return createEmptyWorkspaceStore(user);
