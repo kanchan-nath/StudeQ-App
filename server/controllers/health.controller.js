@@ -26,7 +26,7 @@ const liveness = asyncHandler(async (req, res) => {
 const readiness = asyncHandler(async (req, res) => {
     const checks = await Promise.allSettled([
         withTimeout(checkMongo(), 3000, "MongoDB"),
-        withTimeout(checkPostgres(), 10000, "PostgreSQL"),
+        withTimeout(checkPostgres(), 15000, "PostgreSQL"),
         withTimeout(checkRedis(), 3000, "Redis"),
     ])
 
@@ -61,6 +61,7 @@ async function checkPostgres() {
 
 async function checkRedis() {
     const start = Date.now()
+    await ensureRedisConnected(2000)
     const pong = await redisClient.ping()
     if (pong !== "PONG") throw new Error(`Unexpected ping reply: ${pong}`)
     return { name: "Redis", latency: Date.now() - start }
