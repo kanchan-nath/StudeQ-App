@@ -14,7 +14,7 @@ const MINDMAP_PROMPT = `Return ONLY JSON for an interactive academic concept min
   ]
 }`
 
-const CONTENT_TRACKED_FIELDS = ["title", "summary", "content", "sections", "keyTakeaway"]
+const CONTENT_TRACKED_FIELDS = ["title", "summary", "content", "cues", "sections", "keyTakeaway"]
 
 export const formatDailyTitle = (dateStr) => {
     const [y, m, d] = dateStr.split("-").map(Number)
@@ -34,6 +34,7 @@ export const buildVersionSnapshot = (note, reason = "manual_edit") => ({
     title: note.title ?? "",
     summary: note.summary ?? "",
     content: note.content ?? "",
+    cues: Array.isArray(note.cues) ? note.cues : [],
     sections: Array.isArray(note.sections) ? note.sections : [],
     keyTakeaway: note.keyTakeaway ?? "",
     savedAt: new Date(),
@@ -43,8 +44,9 @@ export const buildVersionSnapshot = (note, reason = "manual_edit") => ({
 const hasTrackedFieldChanged = (existingNote, updates) =>
     CONTENT_TRACKED_FIELDS.some((field) => {
         if (!(field in updates)) return false
-        const prevVal = existingNote[field] ?? (field === "sections" ? [] : "")
-        const nextVal = updates[field] ?? (field === "sections" ? [] : "")
+        const isArr = field === "sections" || field === "cues"
+        const prevVal = existingNote[field] ?? (isArr ? [] : "")
+        const nextVal = updates[field] ?? (isArr ? [] : "")
         return JSON.stringify(prevVal) !== JSON.stringify(nextVal)
     })
 
@@ -130,22 +132,61 @@ export const createNoteService = ({
     }
 
     const createManualNote = async ({ userId, payload }) => {
+        const uid = Number(userId)
+        if (payload.folderId) {
+            const folder = await FolderModel.findOne({ _id: payload.folderId, userId: uid }).lean()
+            if (!folder) throw new ApiError(404, "Target folder not found")
+        }
+        const cleanCourse =
+            payload.course && payload.course !== "All Courses" ? payload.course : "General"
+        const cleanCues = Array.isArray(payload.cues)
+            ? payload.cues.map((c) => String(c || "").trim()).filter(Boolean)
+            : []
+
         const created = await noteRepo.create({
             ...payload,
-            userId: Number(userId),
+            course: cleanCourse,
+            cues: cleanCues,
+            folderId: payload.folderId || null,
+            userId: uid,
             sourceType: "Manual",
             lastAccessedAt: new Date(),
         })
-        await invalidateUserCaches(userId)
+        await invalidateUserCaches(uid)
         return created
     }
 
     const updateNote = async ({ id, userId, updates, reason = "manual_edit" }) => {
-        const existing = await noteRepo.findOneOwned({ id, userId })
+        const uid = Number(userId)
+        const existing = await noteRepo.findOneOwned({ id, userId: uid })
         if (!existing) throw new ApiError(404, "Note not found")
 
-        const nextUpdate = { $set: { ...updates, lastAccessedAt: new Date() } }
-        if (hasTrackedFieldChanged(existing, updates)) {
+        const sanitizedUpdates = { ...updates }
+        if ("course" in sanitizedUpdates) {
+            sanitizedUpdates.course =
+                sanitizedUpdates.course && sanitizedUpdates.course !== "All Courses"
+                    ? sanitizedUpdates.course
+                    : "General"
+        }
+        if ("cues" in sanitizedUpdates) {
+            sanitizedUpdates.cues = Array.isArray(sanitizedUpdates.cues)
+                ? sanitizedUpdates.cues.map((c) => String(c || "").trim()).filter(Boolean)
+                : []
+        }
+        if ("folderId" in sanitizedUpdates) {
+            if (sanitizedUpdates.folderId) {
+                const folder = await FolderModel.findOne({
+                    _id: sanitizedUpdates.folderId,
+                    userId: uid,
+                }).lean()
+                if (!folder) throw new ApiError(404, "Target folder not found")
+            } else {
+                sanitizedUpdates.folderId = null
+            }
+        }
+
+        const nextUpdate = { $set: { ...sanitizedUpdates, lastAccessedAt: new Date() } }
+        if (hasTrackedFieldChanged(existing, sanitizedUpdates)) {
             const snapshot = buildVersionSnapshot(existing, reason)
             nextUpdate.$push = {
                 versions: {
@@ -155,9 +196,9 @@ export const createNoteService = ({
             }
         }
 
-        const updated = await noteRepo.updateOwned({ id, userId, updates: nextUpdate })
+        const updated = await noteRepo.updateOwned({ id, userId: uid, updates: nextUpdate })
         if (!updated) throw new ApiError(404, "Note not found")
-        await invalidateUserCaches(userId)
+        await invalidateUserCaches(uid)
         return updated
     }
 
@@ -165,7 +206,7 @@ export const createNoteService = ({
         const updated = await noteRepo.updateOwned({
             id,
             userId,
-            updates: { isPinned: Boolean(isPinned) },
+            updates: { $set: { isPinned: Boolean(isPinned) } },
         })
         if (!updated) throw new ApiError(404, "Note not found")
         await invalidateUserCaches(userId)
@@ -214,9 +255,38 @@ export const createNoteService = ({
         }
     }
 
+    const getSharedNote = async ({ token }) => {
+        const note = await NoteModel.findOne({ shareToken: token })
+            .select(
+                "_id title course sourceType shareToken isDailyNote dailyDate retentionScore summary cues sections keyTakeaway mindMap createdAt updatedAt"
+            )
+            .lean()
+        if (!note) throw new ApiError(404, "Shared note not found")
+
+        return {
+            _id: String(note._id),
+            id: String(note._id),
+            title: note.title || "Untitled Note",
+            course: note.course || "General",
+            sourceType: note.sourceType || "Manual",
+            shareToken: note.shareToken,
+            isDailyNote: Boolean(note.isDailyNote),
+            dailyDate: note.dailyDate || null,
+            retentionScore: Number(note.retentionScore ?? 92),
+            summary: note.summary || "",
+            cues: Array.isArray(note.cues) ? note.cues : [],
+            sections: Array.isArray(note.sections) ? note.sections : [],
+            keyTakeaway: note.keyTakeaway || "",
+            mindMap: note.mindMap || { center: note.title || "Concept Map", nodes: [] },
+            createdAt: note.createdAt || null,
+            updatedAt: note.updatedAt || null,
+        }
+    }
+
     const getOrCreateDailyNote = async ({ userId, date, course }) => {
         const uid = Number(userId)
         const dailyDate = date || getTodayUtcDate()
+        const cleanCourse = course && course !== "All Courses" ? course : "Daily Notes"
 
         const existing = await NoteModel.findOne({ userId: uid, isDailyNote: true, dailyDate }).lean()
         if (existing) {
@@ -230,7 +300,7 @@ export const createNoteService = ({
                 dailyDate,
                 sourceType: "Daily",
                 title: formatDailyTitle(dailyDate),
-                course: course || "Daily Notes",
+                course: cleanCourse,
                 summary: `Daily study log and active recall notes for ${dailyDate}.`,
                 content: "",
                 cues: ["Top 3 concepts studied today?", "What still needs review tomorrow?"],
@@ -273,18 +343,23 @@ export const createNoteService = ({
         if (!target) throw new ApiError(404, "Version snapshot not found")
 
         const backupSnapshot = buildVersionSnapshot(existing, "restore_backup")
+        const restoredFields = {
+            title: target.title,
+            summary: target.summary,
+            content: target.content,
+            sections: target.sections || [],
+            keyTakeaway: target.keyTakeaway || "",
+            lastAccessedAt: new Date(),
+        }
+        if (Array.isArray(target.cues)) {
+            restoredFields.cues = target.cues
+        }
+
         const updated = await noteRepo.updateOwned({
             id,
             userId,
             updates: {
-                $set: {
-                    title: target.title,
-                    summary: target.summary,
-                    content: target.content,
-                    sections: target.sections || [],
-                    keyTakeaway: target.keyTakeaway || "",
-                    lastAccessedAt: new Date(),
-                },
+                $set: restoredFields,
                 $push: {
                     versions: {
                         $each: [backupSnapshot],
@@ -320,11 +395,32 @@ export const createNoteService = ({
             expectJson: true,
         })
 
-        const mindMap = aiRes?.data?.nodes?.length
-            ? aiRes.data
-            : { center: note.title, nodes: note.mindMap?.nodes || [] }
+        const rawNodes = Array.isArray(aiRes?.data?.nodes) ? aiRes.data.nodes : []
+        const normalizedNodes = rawNodes
+            .filter((n) => n && (n.label || n.title || n.name))
+            .slice(0, 8)
+            .map((n, idx) => ({
+                id: String(n.id || `node-${idx + 1}`),
+                label: String(n.label || n.title || n.name).trim(),
+                branch: String(n.branch || "Concept").trim() || "Concept",
+                detail: String(n.detail || n.description || "").trim(),
+            }))
 
-        const updated = await noteRepo.updateOwned({ id, userId, updates: { mindMap } })
+        const fallbackNodes = Array.isArray(note.mindMap?.nodes) ? note.mindMap.nodes : []
+        const finalNodes = normalizedNodes.length ? normalizedNodes : fallbackNodes
+        if (!finalNodes.length) {
+            const err = new ApiError(502, "Mind map generation returned no concept nodes. Please try again.")
+            err.code = "MINDMAP_EMPTY_RESULT"
+            throw err
+        }
+
+        const mindMap = {
+            center: String(aiRes?.data?.center || note.mindMap?.center || note.title || "Concept Map").trim(),
+            nodes: finalNodes,
+        }
+
+        const updated = await noteRepo.updateOwned({ id, userId, updates: { $set: { mindMap } } })
+        if (!updated) throw new ApiError(404, "Note not found")
         await invalidateUserCaches(userId)
         return updated
     }
@@ -338,6 +434,7 @@ export const createNoteService = ({
         moveNote,
         renameNote,
         shareNote,
+        getSharedNote,
         getOrCreateDailyNote,
         getNoteVersions,
         restoreNoteVersion,
