@@ -21,7 +21,7 @@ test.use({
   hasTouch: true,
 });
 
-// Keep serial within this file so auth logins stay minimal (2 total) under loopback rate limits.
+// Keep serial within this file to minimize auth logins and isolate DB mutations cleanly.
 test.describe.configure({ mode: "serial" });
 
 function attachErrorWatchers(page) {
@@ -78,16 +78,31 @@ async function expectAboveBottomNav(page, locator) {
   expect(targetBox.y + targetBox.height).toBeLessThanOrEqual(navBox.y + 2);
 }
 
+async function expectTappableInsideViewport(page, locator) {
+  await locator.scrollIntoViewIfNeeded();
+  const hit = await locator.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const topEl = document.elementFromPoint(cx, cy);
+    return {
+      inBounds: r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight,
+      clickable: Boolean(topEl && (topEl === el || el.contains(topEl))),
+    };
+  });
+  expect(hit.inBounds).toBe(true);
+  expect(hit.clickable).toBe(true);
+}
+
 async function expectKeyboardFocusVisible(page, locator) {
   await locator.scrollIntoViewIfNeeded();
   const rest = await locator.evaluate((el) => {
     const s = getComputedStyle(el);
     return {
       outlineStyle: s.outlineStyle,
-      outlineWidth: s.outlineWidth,
+      outlineWidth: parseFloat(s.outlineWidth) || 0,
       boxShadow: s.boxShadow,
       borderColor: s.borderColor,
-      backgroundColor: s.backgroundColor,
     };
   });
   await locator.focus();
@@ -106,7 +121,6 @@ async function expectKeyboardFocusVisible(page, locator) {
       outlineWidth: parseFloat(s.outlineWidth) || 0,
       boxShadow: s.boxShadow,
       borderColor: s.borderColor,
-      backgroundColor: s.backgroundColor,
       obscured: !(hit && (hit === el || el.contains(hit))),
     };
   });
@@ -139,6 +153,7 @@ class MobileNotesPage {
     this.curatedLibraryBtn = page.getByRole("button", { name: /Curated Library|Hide Catalog/i });
     this.slideStudioBtn = page.getByRole("button", { name: /Slide Studio|Hide Slides/i });
     this.todaysNoteBtn = page.getByRole("button", { name: /Today's Note/i });
+    this.writeNoteBtn = page.getByRole("button", { name: /^Write Note$/i });
     this.newSynthesizedBtn = page.getByRole("button", { name: /New Synthesized Note/i });
     this.searchInput = page.getByPlaceholder("Filter notes by title or topic...");
     this.sortSelect = page.getByLabel("Sort notes by");
@@ -155,7 +170,7 @@ class MobileNotesPage {
   }
 
   async openDrawerAndVerify() {
-    await expectMinTouchTarget(this.hamburgerBtn, 32, 32);
+    await expectMinTouchTarget(this.hamburgerBtn, 36, 36);
     await this.hamburgerBtn.click();
     await expect(this.page.getByLabel("Mobile Course Filter")).toBeVisible();
     await expectNoHorizontalOverflow(this.page);
@@ -190,6 +205,27 @@ class MobileNotesPage {
     await this.page.getByRole("button", { name: "Confirm Delete" }).click();
     await expect(this.page.getByRole("button", { name: new RegExp(name, "i") })).toBeHidden();
   }
+
+  async createManualNote({ title, course = "Organic Chemistry II", summary, cue, heading, body, takeaway }) {
+    await this.writeNoteBtn.click();
+    await expect(this.page).toHaveURL(/\/notes\/new$/);
+    await expect(this.page.getByRole("heading", { name: /Create New Note/i })).toBeVisible();
+    await expectNoHorizontalOverflow(this.page);
+
+    await this.page.getByLabel(/Note Title/i).fill(title);
+    await this.page.getByLabel(/^Course$/i).fill(course);
+    if (summary) await this.page.getByLabel(/Summary Overview/i).fill(summary);
+    if (cue) await this.page.getByLabel("Recall cue 1").fill(cue);
+    if (heading) await this.page.getByLabel("Section 1 heading").fill(heading);
+    if (body) await this.page.getByLabel("Section 1 body").fill(body);
+    if (takeaway) await this.page.getByLabel(/Summary Synthesis/i).fill(takeaway);
+
+    const submitBtn = this.page.getByRole("button", { name: /^Create Note$/i });
+    await expectAboveBottomNav(this.page, submitBtn);
+    await submitBtn.click();
+    await expect(this.page).toHaveURL(/\/notes\/(?!new)[^/]+$/);
+    await expect(this.page.getByRole("heading", { name: title })).toBeVisible();
+  }
 }
 
 class MobileNoteDetailPage {
@@ -200,9 +236,12 @@ class MobileNoteDetailPage {
     this.outlineTab = page.getByRole("tab", { name: /Outline/i });
     this.bionicTab = page.getByRole("tab", { name: /Bionic Reading/i });
     this.focusBtn = page.getByRole("button", { name: /Focused Reading/i });
+    this.editBtn = page.getByRole("button", { name: /^Edit Note$/i });
     this.historyBtn = page.getByRole("button", { name: /Version History/i });
     this.mindMapBtn = page.getByRole("button", { name: /Mind Map View/i });
     this.convertQuizBtn = page.getByRole("button", { name: /Convert to Quiz/i });
+    this.shareBtn = page.getByRole("button", { name: /^Share$/i });
+    this.deleteBtn = page.getByRole("button", { name: "Delete note" });
   }
 
   async verifyTabsAndFocusedReading() {
@@ -219,6 +258,28 @@ class MobileNoteDetailPage {
     await expectNoHorizontalOverflow(this.page);
     await exitFocusBtn.click();
     await expect(this.historyBtn).toBeVisible();
+  }
+
+  async editAndSave({ title, summary }) {
+    await this.editBtn.click();
+    await expect(this.page).toHaveURL(/\/notes\/[^/]+\/edit$/);
+    await expect(this.page.getByRole("heading", { name: /Edit Cornell Note/i })).toBeVisible();
+    await expectNoHorizontalOverflow(this.page);
+    if (title) await this.page.getByLabel(/Note Title/i).fill(title);
+    if (summary) await this.page.getByLabel(/Summary Overview/i).fill(summary);
+    const saveBtn = this.page.getByRole("button", { name: /^Save Changes$/i });
+    await expectAboveBottomNav(this.page, saveBtn);
+    await saveBtn.click();
+    await expect(this.page).toHaveURL(/\/notes\/[^/]+$/);
+    if (title) await expect(this.page.getByRole("heading", { name: title })).toBeVisible();
+  }
+
+  async deleteCurrentNote() {
+    await this.deleteBtn.click();
+    const confirmBtn = this.page.getByRole("button", { name: "Confirm Delete" });
+    await expectAboveBottomNav(this.page, confirmBtn);
+    await confirmBtn.click();
+    await expect(this.page).toHaveURL(/\/notes$/);
   }
 }
 
@@ -237,7 +298,6 @@ class MobileMindMapPage {
     await expect(this.drawerHeading).toBeVisible();
     await expectNoHorizontalOverflow(this.page);
 
-    // Zoom controls fit and scale without page overflow
     await expectMinTouchTarget(this.zoomOutBtn, 24, 24);
     await expectMinTouchTarget(this.zoomInBtn, 24, 24);
     await this.zoomInBtn.click();
@@ -246,7 +306,6 @@ class MobileMindMapPage {
     await this.zoomOutBtn.click();
     await expect(this.page.getByText("100%")).toBeVisible();
 
-    // Node drawer stacks cleanly below SVG on mobile
     const [svgBox, drawerBox] = await Promise.all([
       this.svg.boundingBox(),
       this.drawerHeading.boundingBox(),
@@ -255,17 +314,15 @@ class MobileMindMapPage {
     expect(drawerBox).not.toBeNull();
     expect(drawerBox.y).toBeGreaterThan(svgBox.y + svgBox.height - 8);
 
-    // Keyboard accessibility on SVG concept nodes
     const nodes = this.svg.getByRole("button");
     await expect(nodes.first()).toBeVisible();
     const secondNode = nodes.nth(1);
     if ((await nodes.count()) > 1) {
+      await expect(secondNode).toHaveAccessibleName(/.+/);
       await secondNode.focus();
       await this.page.keyboard.press("Enter");
-      const label = await secondNode.getAttribute("aria-label");
-      if (label) {
-        await expect(this.page.getByRole("heading", { level: 2, name: label })).toBeVisible();
-      }
+      const label = (await secondNode.getAttribute("aria-label")).replace(/^Inspect concept:\s*/i, "");
+      await expect(this.page.getByRole("heading", { level: 2, name: label })).toBeVisible();
     }
   }
 }
@@ -302,21 +359,18 @@ test.describe("Mobile Notes & Mind Maps QA — Trial User", () => {
     await notesPage.goto();
 
     await expect(notesPage.bottomNav).toBeVisible();
-    const notesTab = notesPage.bottomNav.getByRole("link", { name: "Notes" });
-    await expect(notesTab).toHaveAttribute("aria-current", "page");
+    await expect(notesPage.bottomNav.getByRole("link", { name: "Notes" })).toHaveAttribute("aria-current", "page");
     await expectNoHorizontalOverflow(page);
     await notesPage.openDrawerAndVerify();
-
-    // Verify bottom-most card actions and footer clear bottom nav when scrolled
     await expectAboveBottomNav(page, page.getByRole("link", { name: "Upgrade Plan" }));
 
-    // 320x568 WCAG 1.4.10 Reflow check
     await page.setViewportSize(REFLOW_320);
     await expectNoHorizontalOverflow(page);
-    await expectMinTouchTarget(notesPage.hamburgerBtn, 24, 24);
+    await expectMinTouchTarget(notesPage.hamburgerBtn, 36, 36);
     await expectMinTouchTarget(notesPage.curatedLibraryBtn, 24, 24);
     await expectMinTouchTarget(notesPage.slideStudioBtn, 24, 24);
     await expectMinTouchTarget(notesPage.todaysNoteBtn, 24, 24);
+    await expectMinTouchTarget(notesPage.writeNoteBtn, 24, 24);
     await expectMinTouchTarget(notesPage.newSynthesizedBtn, 24, 24);
     watchers.assertClean();
   });
@@ -325,8 +379,7 @@ test.describe("Mobile Notes & Mind Maps QA — Trial User", () => {
     const notesPage = new MobileNotesPage(page);
     await notesPage.goto();
 
-    const firstFolderBtn = page.getByRole("button", { name: /Organic Chemistry/i }).first();
-    await expectMinTouchTarget(firstFolderBtn, 24, 24);
+    await expectMinTouchTarget(page.getByRole("button", { name: /Organic Chemistry/i }).first(), 24, 24);
     await expectMinTouchTarget(page.getByRole("button", { name: "Rename Organic Chemistry" }), 24, 24);
     await expectMinTouchTarget(page.getByRole("button", { name: "Delete Organic Chemistry" }), 24, 24);
 
@@ -343,12 +396,11 @@ test.describe("Mobile Notes & Mind Maps QA — Trial User", () => {
     watchers.assertClean();
   });
 
-  test("NoteActionMenu remains visible above bottom nav and all actions work on mobile", async () => {
+  test("NoteActionMenu opens as mobile bottom sheet above bottom nav and covers all actions", async () => {
     const notesPage = new MobileNotesPage(page);
     await notesPage.goto();
 
-    const actionButtons = page.getByRole("button", { name: "Note actions" });
-    const lastActionBtn = actionButtons.last();
+    const lastActionBtn = page.getByRole("button", { name: "Note actions" }).last();
     await lastActionBtn.scrollIntoViewIfNeeded();
     await lastActionBtn.click();
 
@@ -358,61 +410,83 @@ test.describe("Mobile Notes & Mind Maps QA — Trial User", () => {
 
     const shareItem = page.getByRole("menuitem", { name: /Share link/i });
     const deleteItem = page.getByRole("menuitem", { name: /Delete/i });
-    await expect(shareItem).toBeVisible();
-    await expect(deleteItem).toBeVisible();
-    await expectAboveBottomNav(page, deleteItem);
+    await expectTappableInsideViewport(page, shareItem);
+    await expectTappableInsideViewport(page, deleteItem);
+
+    await deleteItem.click();
+    await expect(page.getByRole("button", { name: "Confirm Delete" })).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
 
     await shareItem.click();
     await expect(page.getByText(/Share link copied/i)).toBeVisible();
     watchers.assertClean();
   });
 
-  test("Curated Library and Slide Studio panels fit cleanly on 390px and 320px", async () => {
+  test("Curated Library clones Note Pack as Cornell Note and Slide Studio validates & persists", async () => {
     const notesPage = new MobileNotesPage(page);
     await notesPage.goto();
 
     await notesPage.curatedLibraryBtn.click();
-    await expect(page.getByRole("region", { name: "Curated Study Catalog" })).toBeVisible();
-    await expectNoHorizontalOverflow(page);
-    const cloneBtn = page.getByRole("button", { name: /Clone to My Workspace/i }).first();
-    await expectAboveBottomNav(page, cloneBtn);
+    const catalog = page.getByRole("region", { name: "Curated Study Catalog" });
+    await expect(catalog).toBeVisible();
+    await catalog.getByRole("button", { name: "Note Pack" }).click();
+    await catalog.getByRole("button", { name: /Clone to My Workspace/i }).first().click();
+    await expect(catalog.getByRole("button", { name: "Open Cloned Note" })).toBeVisible();
     await notesPage.curatedLibraryBtn.click();
 
     await notesPage.slideStudioBtn.click();
     const slideRegion = page.getByRole("region", { name: "AI Slide Deck Studio" });
-    await expect(slideRegion).toBeVisible();
-    await page.getByPlaceholder("Presentation topic or title...").fill("SN2 Kinetics Slides");
-    await page.getByPlaceholder("Paste lecture notes or key points to turn into slides...").fill(
+    await slideRegion.getByRole("button", { name: /Generate Slide Deck/i }).click();
+    await expect(slideRegion.getByRole("alert")).toBeVisible();
+
+    await slideRegion.getByLabel("Presentation topic or title").fill("SN2 Kinetics Slides");
+    await slideRegion.getByLabel("Lecture notes or key points").fill(
       "Concerted backside attack with 100% Walden inversion favored by polar aprotic solvents."
     );
-    await page.getByRole("button", { name: /Generate Slide Deck/i }).click();
-    await expect(page.getByRole("button", { name: "Next slide" })).toBeVisible();
-    await page.getByRole("button", { name: "Next slide" }).click();
-    await expect(page.getByText("2 / 5")).toBeVisible();
+    await slideRegion.getByRole("button", { name: /Generate Slide Deck/i }).click();
+    await expect(slideRegion.getByRole("button", { name: "Next slide" })).toBeVisible();
+
+    await notesPage.slideStudioBtn.click();
+    await notesPage.slideStudioBtn.click();
+    await expect(slideRegion.getByRole("button", { name: /Export Printable HTML/i })).toBeVisible();
 
     await page.setViewportSize(REFLOW_320);
     await expectNoHorizontalOverflow(page);
     watchers.assertClean();
   });
 
-  test("Note Detail tabs, Focused Reading, Version History, and keyboard focus pass WCAG checks", async () => {
+  test("Manual create, edit, Bionic KaTeX math, Version History restore, Focused Reading, and focus rings pass", async () => {
     const notesPage = new MobileNotesPage(page);
     const detailPage = new MobileNoteDetailPage(page);
     await notesPage.goto();
 
     await expectKeyboardFocusVisible(page, notesPage.curatedLibraryBtn);
-    await page.getByRole("button", { name: /Open Studio/i }).first().click();
-    await expect(page).toHaveURL(/\/notes\/.+/);
+    await notesPage.createManualNote({
+      title: "Mobile Trial Kinetics",
+      summary: "Energy relation $E = mc^2$ in reaction states.",
+      cue: "What is the rate formula?",
+      heading: "Rate Expression",
+      body: "Energy equation $E = mc^2$ governs relativistic state energy.",
+      takeaway: "Use rate law and $E = mc^2$ together.",
+    });
 
-    await detailPage.verifyTabsAndFocusedReading();
+    await detailPage.bionicTab.click();
+    await expect(page.getByText(/Bionic Reading Mode/i)).toBeVisible();
+    await expect(page.locator(".katex").first()).toBeVisible();
+    await detailPage.cornellTab.click();
+
+    await detailPage.editAndSave({ title: "Mobile Trial Kinetics v2" });
 
     await detailPage.historyBtn.click();
     const historyDialog = page.getByRole("dialog", { name: /Note Version History/i });
     await expect(historyDialog).toBeVisible();
-    const closeHistoryBtn = page.getByRole("button", { name: "Close version history" });
-    await expectMinTouchTarget(closeHistoryBtn, 32, 32);
-    await closeHistoryBtn.click();
-    await expect(historyDialog).toBeHidden();
+    const restoreBtn = historyDialog.getByRole("button", { name: /Restore/i }).first();
+    await expectTappableInsideViewport(page, restoreBtn);
+    await restoreBtn.click();
+    await expect(historyDialog.getByText(/Snapshot restored/i)).toBeVisible();
+    await page.getByRole("button", { name: "Close version history" }).click();
+
+    await detailPage.verifyTabsAndFocusedReading();
 
     await page.setViewportSize(REFLOW_320);
     await expectNoHorizontalOverflow(page);
@@ -436,7 +510,7 @@ test.describe("Mobile Notes & Mind Maps QA — Trial User", () => {
   });
 });
 
-test.describe("Mobile Notes & Mind Maps QA — Real DB User", () => {
+test.describe("Mobile Notes & Mind Maps QA — Real DB User & Public Share", () => {
   let context;
   let page;
   let watchers;
@@ -455,20 +529,66 @@ test.describe("Mobile Notes & Mind Maps QA — Real DB User", () => {
     await context.close();
   });
 
-  test("real user directory loads cleanly on 390x844 and 320x568 without errors", async () => {
+  test("real user folder CRUD + manual note create/edit/restore/share/delete persist and clean up on mobile", async ({
+    browser,
+  }) => {
+    const suffix = Date.now().toString().slice(-5);
+    const folderName = `MobFolder-${suffix}`;
+    const noteTitle = `MobNote-${suffix}`;
+    const editedTitle = `MobNoteEdited-${suffix}`;
+
     const notesPage = new MobileNotesPage(page);
+    const detailPage = new MobileNoteDetailPage(page);
     await notesPage.goto();
-
-    await expect(notesPage.bottomNav).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
-    await page.setViewportSize(REFLOW_320);
-    await expectNoHorizontalOverflow(page);
-    await expectMinTouchTarget(notesPage.hamburgerBtn, 24, 24);
+    await notesPage.createFolder(folderName, "#2563eb");
+    await notesPage.createManualNote({
+      title: noteTitle,
+      course: "Organic Chemistry II",
+      summary: "Real DB mobile manual note summary with $E = mc^2$.",
+      cue: "Key mobile cue?",
+      heading: "Core Mechanism",
+      body: "Concerted pathway verified on mobile with $E = mc^2$.",
+      takeaway: "Verified end to end.",
+    });
+
+    await detailPage.editAndSave({ title: editedTitle, summary: "Updated summary v2" });
+    await page.reload();
+    await expect(page.getByRole("heading", { name: editedTitle })).toBeVisible();
+
+    await detailPage.historyBtn.click();
+    const historyDialog = page.getByRole("dialog", { name: /Note Version History/i });
+    await expect(historyDialog).toBeVisible();
+    await historyDialog.getByRole("button", { name: /Restore/i }).first().click();
+    await expect(historyDialog.getByText(/Snapshot restored/i)).toBeVisible();
+    await page.getByRole("button", { name: "Close version history" }).click();
+    await expect(page.getByRole("heading", { name: noteTitle })).toBeVisible();
+
+    await detailPage.shareBtn.click();
+    const openSharedLink = page.getByRole("link", { name: /Open Shared View/i });
+    await expect(openSharedLink).toBeVisible();
+    const shareHref = await openSharedLink.getAttribute("href");
+    expect(shareHref).toMatch(/^\/shared\/notes\/.+/);
+
+    // Verify public shared route works unauthenticated on 320px mobile
+    const anonCtx = await browser.newContext({ viewport: REFLOW_320, hasTouch: true });
+    const anonPage = await anonCtx.newPage();
+    const anonWatchers = attachErrorWatchers(anonPage);
+    await anonPage.goto(shareHref);
+    await expect(anonPage.getByText("Read-Only View")).toBeVisible();
+    await expect(anonPage.getByRole("heading", { name: noteTitle })).toBeVisible();
+    await expectNoHorizontalOverflow(anonPage);
+    anonWatchers.assertClean();
+    await anonCtx.close();
+
+    // Clean up real DB artifacts
+    await detailPage.deleteCurrentNote();
+    await notesPage.deleteFolder(folderName);
     watchers.assertClean();
   });
 
-  test("real user Today's Note opens, Version History & Mind Map render without overflow", async () => {
+  test("real user Today's Note, Mind Map, and 320px reflow render without errors", async () => {
     const notesPage = new MobileNotesPage(page);
     const detailPage = new MobileNoteDetailPage(page);
     const mindMapPage = new MobileMindMapPage(page);
@@ -479,13 +599,13 @@ test.describe("Mobile Notes & Mind Maps QA — Real DB User", () => {
     await expect(detailPage.cornellTab).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
-    await detailPage.historyBtn.click();
-    await expect(page.getByRole("dialog", { name: /Note Version History/i })).toBeVisible();
-    await page.getByRole("button", { name: "Close version history" }).click();
-
     await detailPage.mindMapBtn.click();
     await expect(page).toHaveURL(/\/notes\/.+\/mindmap/);
     await mindMapPage.verifyMobileMindMap();
+
+    await page.setViewportSize(REFLOW_320);
+    await expectNoHorizontalOverflow(page);
+    await expectMinTouchTarget(notesPage.hamburgerBtn, 36, 36);
     watchers.assertClean();
   });
 });
