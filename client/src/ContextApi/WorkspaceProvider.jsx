@@ -92,6 +92,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   const [pushPermission, setPushPermission] = useState(() => getEffectivePushPermission());
   const [showPushFallbackPrompt, setShowPushFallbackPrompt] = useState(false);
   const [errorState, setErrorState] = useState(null);
+  const [latestSlideDeck, setLatestSlideDeck] = useState(null);
   const [timerSeconds, setTimerSeconds] = useState(DEFAULT_FOCUS_SECONDS);
   const [timerRunning, setTimerRunning] = useState(false);
   const [activeFocusBlockId, setActiveFocusBlockId] = useState(null);
@@ -134,6 +135,13 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     }));
     const hydrated = await hydrateWorkspaceFromServer(user);
     setStore(hydrated);
+    if (hydrated?.hydrationError) {
+      setErrorState({
+        code: hydrated.hydrationStatus || "SYNC_ERROR",
+        title: hydrated.hydrationStatus === 429 ? "High Traffic (Rate Limited)" : "Workspace Sync Failed",
+        message: hydrated.hydrationError,
+      });
+    }
   }, [user, initialStore]);
 
   // Hydrate cleanly whenever authenticated user changes
@@ -143,6 +151,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     if (!user) {
       setStore(createEmptyWorkspaceStore(null));
       setActiveCourse("All Courses");
+      setLatestSlideDeck(null);
       return undefined;
     }
     if (user.isTrial) {
@@ -151,7 +160,15 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     }
     setStore({ ...createEmptyWorkspaceStore(user), hydrating: true });
     hydrateWorkspaceFromServer(user).then((hydrated) => {
-      if (active) setStore(hydrated);
+      if (!active) return;
+      setStore(hydrated);
+      if (hydrated?.hydrationError) {
+        setErrorState({
+          code: hydrated.hydrationStatus || "SYNC_ERROR",
+          title: hydrated.hydrationStatus === 429 ? "High Traffic (Rate Limited)" : "Workspace Sync Failed",
+          message: hydrated.hydrationError,
+        });
+      }
     });
     return () => {
       active = false;
@@ -1365,7 +1382,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         "/api/notes",
         { method: "POST", body: JSON.stringify(requestBody) },
         () => localNote,
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
 
       if (res.quotaExceeded) {
@@ -1476,7 +1496,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
           `/api/notes/${noteId}`,
           { method: "PATCH", body: JSON.stringify(sanitized) },
           buildLocalUpdated,
-          { allowFallback: store.isTrialMode || Boolean(initialStore) }
+          {
+            allowFallback: store.isTrialMode || Boolean(initialStore),
+            localOnly: store.isTrialMode || Boolean(initialStore),
+          }
         );
         if (res.quotaExceeded) {
           setPaywallState({ open: true, reason: "Credits exhausted for updating notes." });
@@ -1532,7 +1555,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         `/api/notes/${noteId}/pin`,
         { method: "PATCH", body: JSON.stringify({ isPinned: nextPinned }) },
         () => normalizeNote({ ...target, isPinned: nextPinned, updatedAtIso: nowIso, lastAccessedAt: nowIso }),
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
       if (!res.ok) {
         setErrorState({
@@ -1560,7 +1586,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         `/api/notes/${noteId}`,
         { method: "DELETE" },
         () => ({}),
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
       if (!res.ok) {
         setErrorState({
@@ -1595,7 +1624,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
             lastAccessedAt: nowIso,
           });
         },
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
       if (res.quotaExceeded) {
         setPaywallState({ open: true, reason: "Credits exhausted for Mind Map generation." });
@@ -1644,7 +1676,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         "/api/folders",
         { method: "POST", body: JSON.stringify({ name: clean, color, parentId: targetParent }) },
         () => localFolder,
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
       if (!res.ok) {
         const msg = res.message || "Could not create folder";
@@ -1694,7 +1729,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         `/api/folders/${folderId}`,
         { method: "PATCH", body: JSON.stringify(bodyPatch) },
         () => ({ ...(existing || { id: folderId }), ...bodyPatch }),
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
       if (!res.ok) {
         setErrorState({
@@ -1725,7 +1763,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         `/api/folders/${folderId}`,
         { method: "DELETE" },
         () => ({ deleted: true }),
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
       if (!res.ok) {
         setErrorState({
@@ -1768,7 +1809,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
           existing
             ? normalizeNote({ ...existing, folderId: targetFolderId, updatedAtIso: nowIso, lastAccessedAt: nowIso })
             : { id: noteId, folderId: targetFolderId },
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
       if (!res.ok) {
         setErrorState({
@@ -1820,7 +1864,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         `/api/notes/${noteId}/rename`,
         { method: "PATCH", body: JSON.stringify({ title: clean }) },
         buildLocalRenamed,
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
       if (!res.ok) {
         setErrorState({
@@ -1854,7 +1901,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
           shareToken: fallbackToken,
           sharePath: `/shared/notes/${fallbackToken}`,
         }),
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
       if (!res.ok) {
         setErrorState({
@@ -1894,6 +1944,9 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         const localMatch = (store.notes || []).find((n) => n.shareToken === cleanToken);
         if (localMatch) {
           return { ok: true, note: localMatch };
+        }
+        if (cleanToken.startsWith("sh-")) {
+          return { ok: false, error: "Shared note not found", status: 404 };
         }
       }
 
@@ -1953,7 +2006,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
           }),
         },
         () => localDaily,
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
       if (!res.ok) {
         setErrorState({
@@ -1996,7 +2052,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         `/api/notes/${noteId}/versions`,
         { method: "GET" },
         buildTrialVersions,
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
       if (!res.ok) {
         setErrorState({
@@ -2112,7 +2171,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         `/api/notes/${noteId}/versions/${encodeURIComponent(apiVersionId)}/restore`,
         { method: "POST" },
         buildTrialRestored,
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
       if (!res.ok) {
         setErrorState({
@@ -2155,7 +2217,10 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
           const deck = buildLocalSlideDeck({ title: cleanTitle, sourceText: cleanText, slideCount: count, language });
           return { deck, html: buildPrintableSlideDeckHtml(deck) };
         },
-        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        {
+          allowFallback: store.isTrialMode || Boolean(initialStore),
+          localOnly: store.isTrialMode || Boolean(initialStore),
+        }
       );
 
       if (res.quotaExceeded) {
@@ -2171,6 +2236,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
 
       const deck = res.data.deck;
       const html = res.data.html || buildPrintableSlideDeckHtml(deck);
+      setLatestSlideDeck({ deck, html });
       return { ok: true, deck, html };
     },
     [store.isTrialMode, initialStore]
@@ -2606,36 +2672,6 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     [resolveCourse, store.isTrialMode, initialStore]
   );
 
-  const cloneCuratedPack = useCallback(
-    async (pack = {}) => {
-      if (!pack || !pack.title) {
-        return { ok: false, error: "Catalog item is missing" };
-      }
-      if (pack.type === "Note Pack") {
-        const payload = buildNotePayloadFromCatalogPack(pack);
-        const created = await createManualNote(payload);
-        return {
-          ok: Boolean(created?.ok),
-          kind: "note",
-          note: created?.note || null,
-          error: created?.error || null,
-        };
-      }
-      const deck = await createDeck({
-        title: pack.title,
-        course: pack.subject || "General",
-        cards: pack.cards || [],
-      });
-      return {
-        ok: Boolean(deck),
-        kind: "deck",
-        deck: deck || null,
-        error: deck ? null : "Could not clone question bank",
-      };
-    },
-    [createManualNote, createDeck]
-  );
-
   const bulkUpdateFlashcards = useCallback(
     async (deckId, { cardIds = [], action, tag = "" }) => {
       if (!deckId || !Array.isArray(cardIds) || cardIds.length === 0) return null;
@@ -2735,36 +2771,6 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       return saved;
     },
     [resolveCourse, store.isTrialMode, initialStore]
-  );
-
-  const cloneCuratedPack = useCallback(
-    async (pack = {}) => {
-      if (!pack || !pack.title) {
-        return { ok: false, error: "Catalog item is missing" };
-      }
-      if (pack.type === "Note Pack") {
-        const payload = buildNotePayloadFromCatalogPack(pack);
-        const created = await createManualNote(payload);
-        return {
-          ok: Boolean(created?.ok),
-          kind: "note",
-          note: created?.note || null,
-          error: created?.error || null,
-        };
-      }
-      const deck = await createDeck({
-        title: pack.title,
-        course: pack.subject || "General",
-        cards: pack.cards || [],
-      });
-      return {
-        ok: Boolean(deck),
-        kind: "deck",
-        deck: deck || null,
-        error: deck ? null : "Could not clone question bank",
-      };
-    },
-    [createManualNote, createDeck]
   );
 
   const addOcclusionMask = useCallback(
@@ -5608,6 +5614,8 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     restoreNoteVersion,
     cloneCuratedPack,
     generateSlideDeck,
+    latestSlideDeck,
+    setLatestSlideDeck,
     gradeFlashcard,
     createDeck,
     deleteDeck,
