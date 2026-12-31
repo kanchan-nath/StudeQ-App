@@ -1396,7 +1396,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
 
       return { id: normalized.id, note: normalized };
     },
-    [store.isTrialMode, store.quota, resolveCourse, initialStore]
+    [store.isTrialMode, store.quota, resolveCourse, initialStore, recordNoteMutation]
   );
 
   // --- Section 2: Notes & Mind Maps ---
@@ -2609,7 +2609,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       playNotificationSound("success");
       return { deck: saved, id: saved.id };
     },
-    [resolveCourse, store.isTrialMode, initialStore]
+    [resolveCourse, store.isTrialMode, initialStore, recordDeckMutation]
   );
 
   const addFlashcardToDeck = useCallback(
