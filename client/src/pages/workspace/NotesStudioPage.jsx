@@ -1375,7 +1375,7 @@ export default function NotesStudioPage({ forceView = null }) {
                             setSelectedNodeId(node.id);
                           }
                         }}
-                        className="cursor-pointer focus:outline-none [&:focus-visible_rect]:stroke-[#5b21b6] [&:focus-visible_rect]:stroke-[3]"
+                        className="cursor-pointer [&:focus-visible_rect]:stroke-[#5b21b6] [&:focus-visible_rect]:stroke-[3]"
                       >
                         <title>{node.label}</title>
                         <rect
