@@ -176,6 +176,7 @@ class MobileNotesPage {
     await this.page.goto("/notes");
     await expect(this.heading).toBeVisible({ timeout: 15000 });
     await expect(this.page.getByRole("status", { name: /Loading workspace/i })).toBeHidden({ timeout: 10000 });
+    await expect(this.page.getByLabel("Loading notes")).toBeHidden({ timeout: 15000 });
   }
 
   async openDrawerAndVerify() {
