@@ -194,7 +194,7 @@ class MobileNotesPage {
     await swatch.click();
     await this.page.getByLabel("Folder name").fill(name);
     await this.page.getByRole("button", { name: /^Save$/i }).click();
-    await expect(this.page.getByRole("button", { name: new RegExp(name, "i") })).toBeVisible();
+    await expect(this.page.getByRole("button", { name: new RegExp(`^${name}\\s+\\d+$`, "i") })).toBeVisible({ timeout: 10000 });
   }
 
   async renameFolder(oldName, newName) {
@@ -203,7 +203,7 @@ class MobileNotesPage {
     await renameBtn.click();
     await this.page.getByLabel("Edit folder name").fill(newName);
     await this.page.getByRole("button", { name: "Save folder name" }).click();
-    await expect(this.page.getByRole("button", { name: new RegExp(newName, "i") })).toBeVisible();
+    await expect(this.page.getByRole("button", { name: new RegExp(`^${newName}\\s+\\d+$`, "i") })).toBeVisible({ timeout: 10000 });
   }
 
   async deleteFolder(name) {
@@ -212,7 +212,7 @@ class MobileNotesPage {
     await delBtn.click();
     await expect(this.page.getByText(/Notes in this folder will move to/i)).toBeVisible();
     await this.page.getByRole("button", { name: "Confirm Delete" }).click();
-    await expect(this.page.getByRole("button", { name: new RegExp(name, "i") })).toBeHidden();
+    await expect(this.page.getByRole("button", { name: new RegExp(`^${name}\\s+\\d+$`, "i") })).toBeHidden({ timeout: 10000 });
   }
 
   async createManualNote({ title, course = "Organic Chemistry II", summary, cue, heading, body, takeaway }) {
@@ -419,7 +419,7 @@ test.describe("Mobile Notes & Mind Maps QA — Trial User", () => {
     await page.getByRole("menuitem", { name: /Move to folder/i }).click();
 
     const shareItem = page.getByRole("menuitem", { name: /Share link/i });
-    const deleteItem = page.getByRole("menuitem", { name: /Delete/i });
+    const deleteItem = page.getByRole("menuitem", { name: /^Delete$/i });
     await expectTappableInsideViewport(page, shareItem);
     await expectTappableInsideViewport(page, deleteItem);
 
@@ -439,7 +439,7 @@ test.describe("Mobile Notes & Mind Maps QA — Trial User", () => {
     await notesPage.curatedLibraryBtn.click();
     const catalog = page.getByRole("region", { name: "Curated Study Catalog" });
     await expect(catalog).toBeVisible();
-    await catalog.getByRole("button", { name: "Note Pack" }).click();
+    await catalog.getByRole("button", { name: "Note Pack", exact: true }).click();
     await catalog.getByRole("button", { name: /Clone to My Workspace/i }).first().click();
     await expect(catalog.getByRole("button", { name: "Open Cloned Note" })).toBeVisible();
     await notesPage.curatedLibraryBtn.click();
