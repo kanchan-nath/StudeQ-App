@@ -27,6 +27,7 @@ const noteVersionSchema = new mongoose.Schema(
         title: { type: String, default: "" },
         summary: { type: String, default: "" },
         content: { type: String, default: "" },
+        cues: { type: [String], default: undefined },
         sections: { type: [sectionSchema], default: [] },
         keyTakeaway: { type: String, default: "" },
         savedAt: { type: Date, default: Date.now, required: true },
