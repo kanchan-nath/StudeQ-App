@@ -16,6 +16,8 @@ export function createEmptyWorkspaceStore(user = null) {
   return {
     isTrialMode: false,
     hydrating: false,
+    hydrationError: null,
+    hydrationStatus: null,
     onboardingComplete: Boolean(user?.onboardingGoal),
     preferences: {
       goal: user?.onboardingGoal || "",
@@ -76,6 +78,8 @@ export function createInitialWorkspaceStore() {
   return {
     isTrialMode: true,
     hydrating: false,
+    hydrationError: null,
+    hydrationStatus: null,
     onboardingComplete: true,
     preferences: {
       goal: "Ace Midterms & Finals",
@@ -991,17 +995,37 @@ export function normalizeDoi(item) {
 }
 
 /**
+ * Fetches JSON data from an API endpoint while preserving HTTP status & error details.
+ */
+async function fetchJsonWithStatus(path) {
+  try {
+    const res = await apiFetch(path, { method: "GET" });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status,
+        message: json?.message || `Request failed (${res.status})`,
+        data: null,
+      };
+    }
+    return { ok: true, status: res.status, message: "", data: json?.data ?? null };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 0,
+      message: err?.message || "Network error",
+      data: null,
+    };
+  }
+}
+
+/**
  * Fetches JSON data from an API endpoint; returns null on non-OK or network failure.
  */
 async function fetchJsonSafe(path) {
-  try {
-    const res = await apiFetch(path, { method: "GET" });
-    if (!res.ok) return null;
-    const json = await res.json().catch(() => null);
-    return json?.data ?? null;
-  } catch {
-    return null;
-  }
+  const res = await fetchJsonWithStatus(path);
+  return res.ok ? res.data : null;
 }
 
 /**
@@ -1011,8 +1035,8 @@ export async function hydrateWorkspaceFromServer(user) {
   const base = createEmptyWorkspaceStore(user);
   const [
     dashboard,
-    foldersRaw,
-    notesRaw,
+    foldersRes,
+    notesRes,
     decksRaw,
     occlusionRaw,
     quizzesRaw,
@@ -1025,8 +1049,8 @@ export async function hydrateWorkspaceFromServer(user) {
     creditsRaw,
   ] = await Promise.all([
     fetchJsonSafe("/api/dashboard"),
-    fetchJsonSafe("/api/folders"),
-    fetchJsonSafe("/api/notes"),
+    fetchJsonWithStatus("/api/folders"),
+    fetchJsonWithStatus("/api/notes"),
     fetchJsonSafe("/api/flashcards"),
     fetchJsonSafe("/api/flashcards/occlusion"),
     fetchJsonSafe("/api/quizzes"),
@@ -1038,6 +1062,15 @@ export async function hydrateWorkspaceFromServer(user) {
     fetchJsonSafe("/api/rooms"),
     fetchJsonSafe("/api/billing/credits"),
   ]);
+
+  const foldersRaw = foldersRes.ok ? foldersRes.data : null;
+  const notesRaw = notesRes.ok ? notesRes.data : null;
+  const failedSync =
+    !notesRes.ok && notesRes.status !== 401
+      ? notesRes
+      : !foldersRes.ok && foldersRes.status !== 401
+      ? foldersRes
+      : null;
 
   const foldersList = Array.isArray(foldersRaw) ? foldersRaw : foldersRaw?.folders || [];
   const notesList = Array.isArray(notesRaw) ? notesRaw : notesRaw?.notes || [];
@@ -1056,6 +1089,8 @@ export async function hydrateWorkspaceFromServer(user) {
     ...base,
     isTrialMode: false,
     hydrating: false,
+    hydrationError: failedSync ? failedSync.message : null,
+    hydrationStatus: failedSync ? failedSync.status : null,
     onboardingComplete: Boolean(profile.onboardingGoal || user?.onboardingGoal),
     preferences: {
       ...base.preferences,
@@ -1133,7 +1168,15 @@ export function saveWorkspaceStore(store) {
  * - For real users: returns server data or surfaces the real error (never injects fake demo data).
  * - For trial users (or offline fallback when explicitly allowed): falls back to fallbackFn().
  */
-export async function syncWithServerOrLocal(path, options, fallbackFn, { allowFallback = false } = {}) {
+export async function syncWithServerOrLocal(
+  path,
+  options,
+  fallbackFn,
+  { allowFallback = false, localOnly = false } = {}
+) {
+  if (localOnly) {
+    return { fromServer: false, ok: true, data: fallbackFn ? fallbackFn() : null };
+  }
   try {
     const res = await apiFetch(path, options);
     if (res.status === 402) {
