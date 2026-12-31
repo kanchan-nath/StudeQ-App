@@ -598,15 +598,11 @@ function NoteEditorForm({
 }
 
 function SharedPublicNoteViewer({ token, fetchSharedNote }) {
-  const [loading, setLoading] = useState(true);
-  const [note, setNote] = useState(null);
-  const [error, setError] = useState("");
+  const [result, setResult] = useState({ token: null, note: null, error: "" });
   const [tab, setTab] = useState("cornell");
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
     Promise.resolve(
       typeof fetchSharedNote === "function"
         ? fetchSharedNote(token)
@@ -615,21 +611,32 @@ function SharedPublicNoteViewer({ token, fetchSharedNote }) {
       .then((res) => {
         if (!active) return;
         if (res?.ok && res.note) {
-          setNote(res.note);
+          setResult({ token, note: res.note, error: "" });
         } else {
-          setError(res?.error || "Shared note not found or link has expired.");
+          setResult({
+            token,
+            note: null,
+            error: res?.error || "Shared note not found or link has expired.",
+          });
         }
       })
       .catch((err) => {
-        if (active) setError(err?.message || "Could not load shared note.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setResult({
+            token,
+            note: null,
+            error: err?.message || "Could not load shared note.",
+          });
+        }
       });
     return () => {
       active = false;
     };
   }, [token, fetchSharedNote]);
+
+  const loading = result.token !== token;
+  const note = loading ? null : result.note;
+  const error = loading ? "" : result.error;
 
   return (
     <div className="min-h-screen bg-[#fbfaf6] text-[#3e3a47] flex flex-col">
