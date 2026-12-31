@@ -548,10 +548,14 @@ test.describe("Notes & Mind Maps Desktop E2E — Real DB User (1440x900)", () =>
       const anonContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       try {
         const anonPage = await anonContext.newPage();
+        const anonHealth = trackRuntimeHealth(anonPage);
         await anonPage.goto(sharePath);
         await expect(anonPage.getByRole("heading", { name: noteTitle })).toBeVisible({ timeout: 15000 });
         await expect(anonPage.getByText("Read-Only View")).toBeVisible();
         await expectNoHorizontalOverflow(anonPage);
+        expect(anonHealth.pageErrors).toEqual([]);
+        expect(anonHealth.consoleErrors).toEqual([]);
+        expect(anonHealth.httpErrors).toEqual([]);
         await maybeShot(anonPage, "verified-real-desktop-shared.png", true);
         await anonPage.goto("/shared/notes/invalid-nonexistent-token-qa");
         await expect(anonPage.getByRole("heading", { name: "Shared Note Unavailable" })).toBeVisible();
