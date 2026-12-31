@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Presentation, Sparkles, Download, ChevronLeft, ChevronRight } from "lucide-react";
 import { apiFetch } from "../../lib/api.js";
 
@@ -82,12 +82,8 @@ export default function SlideDeckStudioPanel({
   const [exportHtml, setExportHtml] = useState(initialHtml);
   const [activeIdx, setActiveIdx] = useState(0);
 
-  useEffect(() => {
-    if (initialDeck && !deck) {
-      setDeck(initialDeck);
-      setExportHtml(initialHtml || buildPrintableHtml(initialDeck));
-    }
-  }, [initialDeck, initialHtml, deck]);
+  const activeDeck = deck || initialDeck || null;
+  const activeExportHtml = exportHtml || initialHtml || "";
 
   const handleLoadFromNote = (noteId) => {
     setSelectedNoteId(noteId);
@@ -166,14 +162,14 @@ export default function SlideDeckStudioPanel({
   };
 
   const handleDownloadHtml = () => {
-    if (!deck) return;
-    const html = exportHtml || buildPrintableHtml(deck);
+    if (!activeDeck) return;
+    const html = activeExportHtml || buildPrintableHtml(activeDeck);
     try {
       const blob = new Blob([html], { type: "text/html;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${(deck.title || "studeq-slides").replace(/[^a-z0-9-_]+/gi, "_")}.html`;
+      a.download = `${(activeDeck.title || "studeq-slides").replace(/[^a-z0-9-_]+/gi, "_")}.html`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -183,7 +179,7 @@ export default function SlideDeckStudioPanel({
     }
   };
 
-  const currentSlide = deck?.slides?.[activeIdx] || null;
+  const currentSlide = activeDeck?.slides?.[activeIdx] || null;
 
   return (
     <section
@@ -200,7 +196,7 @@ export default function SlideDeckStudioPanel({
             <span>AI Slide Deck Studio</span>
           </h2>
         </div>
-        {deck && (
+        {activeDeck && (
           <button
             type="button"
             onClick={handleDownloadHtml}
@@ -311,13 +307,13 @@ export default function SlideDeckStudioPanel({
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <span className="font-code-mono text-[#686274] px-1">
-                {activeIdx + 1} / {deck.slides.length}
+                {activeIdx + 1} / {activeDeck.slides.length}
               </span>
               <button
                 type="button"
                 aria-label="Next slide"
-                disabled={activeIdx >= deck.slides.length - 1}
-                onClick={() => setActiveIdx((i) => Math.min(deck.slides.length - 1, i + 1))}
+                disabled={activeIdx >= activeDeck.slides.length - 1}
+                onClick={() => setActiveIdx((i) => Math.min(activeDeck.slides.length - 1, i + 1))}
                 className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center rounded-lg bg-white border border-[#e9e4d9] disabled:opacity-40"
               >
                 <ChevronRight className="w-4 h-4" />
