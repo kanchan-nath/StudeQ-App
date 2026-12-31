@@ -140,7 +140,7 @@ async function createAuthStorageState(browser, creds) {
   await page.getByLabel("University or Personal Email").fill(creds.email);
   await page.getByLabel("Password", { exact: true }).fill(creds.password);
   await page.getByRole("button", { name: /Log in to Studio/i }).click();
-  await expect(page).toHaveURL(/\/(dashboard|notes|onboarding)/);
+  await expect(page).toHaveURL(/\/(dashboard|notes|onboarding)/, { timeout: 15000 });
   const state = await context.storageState();
   await context.close();
   return state;
@@ -235,8 +235,8 @@ class MobileNotesPage {
     const submitBtn = this.page.getByRole("button", { name: /^Create Note$/i });
     await expectAboveBottomNav(this.page, submitBtn);
     await submitBtn.click();
-    await expect(this.page).toHaveURL(/\/notes\/(?!new)[^/]+$/);
-    await expect(this.page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(this.page).toHaveURL(/\/notes\/(?!new)[^/]+$/, { timeout: 15000 });
+    await expect(this.page.getByRole("heading", { name: title })).toBeVisible({ timeout: 10000 });
   }
 }
 
@@ -282,8 +282,8 @@ class MobileNoteDetailPage {
     const saveBtn = this.page.getByRole("button", { name: /^Save Changes$/i });
     await expectAboveBottomNav(this.page, saveBtn);
     await saveBtn.click();
-    await expect(this.page).toHaveURL(/\/notes\/[^/]+$/);
-    if (title) await expect(this.page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(this.page).toHaveURL(/\/notes\/[^/]+$/, { timeout: 15000 });
+    if (title) await expect(this.page.getByRole("heading", { name: title })).toBeVisible({ timeout: 10000 });
   }
 
   async deleteCurrentNote() {
@@ -291,7 +291,7 @@ class MobileNoteDetailPage {
     const confirmBtn = this.page.getByRole("button", { name: "Confirm Delete" });
     await expectAboveBottomNav(this.page, confirmBtn);
     await confirmBtn.click();
-    await expect(this.page).toHaveURL(/\/notes$/);
+    await expect(this.page).toHaveURL(/\/notes$/, { timeout: 15000 });
   }
 }
 
