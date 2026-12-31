@@ -48,12 +48,21 @@ export const createFolderService = ({
 
     const createFolder = async ({ userId, name, color = "#7c3aed", parentId = null }) => {
         const uid = Number(userId)
-        if (parentId) {
-            const parent = await FolderModel.findOne({ _id: parentId, userId: uid }).lean()
+        const cleanParentId = parentId || null
+        if (cleanParentId) {
+            const parent = await FolderModel.findOne({ _id: cleanParentId, userId: uid }).lean()
             if (!parent) throw new ApiError(404, "Parent folder not found")
         }
+        const existingDup = await FolderModel.findOne({
+            userId: uid,
+            name,
+            parentId: cleanParentId,
+        }).lean()
+        if (existingDup) {
+            throw new ApiError(409, "A folder with this name already exists here")
+        }
         try {
-            const created = await FolderModel.create({ userId: uid, name, color, parentId })
+            const created = await FolderModel.create({ userId: uid, name, color, parentId: cleanParentId })
             await invalidateCaches(uid)
             return created
         } catch (err) {
@@ -89,6 +98,18 @@ export const createFolderService = ({
                 }
                 cursorId = ancestor.parentId ? String(ancestor.parentId) : null
             }
+        }
+
+        const targetName = patch.name !== undefined ? patch.name : existing.name
+        const targetParentId = patch.parentId !== undefined ? patch.parentId || null : existing.parentId || null
+        const dup = await FolderModel.findOne({
+            userId: uid,
+            name: targetName,
+            parentId: targetParentId,
+            _id: { $ne: id },
+        }).lean()
+        if (dup) {
+            throw new ApiError(409, "A folder with this name already exists here")
         }
 
         try {
