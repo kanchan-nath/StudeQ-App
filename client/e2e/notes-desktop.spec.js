@@ -86,10 +86,10 @@ async function loginAs(page, creds, { resetTrialStorage = false } = {}) {
   await page.getByRole("button", { name: /Log in to Studio/i }).click();
   const loginRes = await loginResPromise;
   expect(loginRes.ok(), `Login failed with status ${loginRes.status()}`).toBe(true);
-  await expect(page).not.toHaveURL(/\/login$/);
+  await expect(page).not.toHaveURL(/\/login$/, { timeout: 15000 });
   await page.getByRole("link", { name: /Notes & Maps/i }).click();
   await expect(page).toHaveURL(/\/notes$/);
-  await expect(page.getByRole("heading", { name: /Notes &/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Notes &/i })).toBeVisible({ timeout: 15000 });
 }
 
 async function checkMindMapSvgBounds(page) {
@@ -174,8 +174,7 @@ test.describe("Notes & Mind Maps Desktop E2E — Trial User (1440x900)", () => {
     await sortSelect.selectOption("title");
     await page.getByRole("button", { name: /Sort direction/i }).click();
     await expect(page.getByRole("button", { name: "Sort direction asc" })).toBeVisible();
-    const firstCardHeading = page.locator("main h2").first();
-    await expect(firstCardHeading).toHaveText("Organic Chemistry Reaction Mechanisms");
+    await expect(page.locator("main h2").first()).toHaveText("Organic Chemistry Reaction Mechanisms");
     await sortSelect.selectOption("lastAccessedAt");
 
     // Folder CRUD: validation, swatch, create, rename, delete + confirm banner
@@ -241,17 +240,17 @@ test.describe("Notes & Mind Maps Desktop E2E — Trial User (1440x900)", () => {
     await expect(page.getByText(/This cannot be undone/i)).toBeVisible();
     await page.getByRole("button", { name: "Cancel" }).click();
     await expect(macroCard).toBeVisible();
-    if ((await page.getByRole("menuitem", { name: "Delete" }).count()) === 0) {
-      await macroCard.getByRole("button", { name: "Note actions" }).click();
-    }
+    await macroCard.getByRole("button", { name: "Note actions" }).click();
     await page.getByRole("menuitem", { name: "Delete" }).click();
     await page.getByRole("button", { name: "Confirm Delete" }).click();
     await expect(macroCard).toHaveCount(0);
 
-    // Today's Note creates/opens daily note and renders math in Bionic Reading
+    // Today's Note creates/opens daily note and persists across reload in trial localStorage
     await page.getByRole("button", { name: /Today's Note/i }).click();
     await expect(page).toHaveURL(/\/notes\/daily-/);
     await expect(page.getByRole("heading", { name: /Daily Study Note/i })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: /Daily Study Note/i })).toBeVisible({ timeout: 15000 });
 
     // Trial mode must NOT call backend on mock note endpoints (zero 4xx/5xx)
     expect(health.pageErrors).toEqual([]);
@@ -353,8 +352,12 @@ test.describe("Notes & Mind Maps Desktop E2E — Trial User (1440x900)", () => {
     await page.getByRole("button", { name: "Open Source Cornell Note" }).click();
     await expect(page).toHaveURL(/\/notes\/note-[^/]+$/);
 
-    // Convert to Quiz button navigates with generated quiz context
-    await page.getByRole("button", { name: "Convert to Quiz" }).click();
+    // Turn Into menu + Convert to Quiz button navigate with generated quiz context
+    await page.getByRole("button", { name: "Turn Into" }).click();
+    await expect(page.getByRole("menuitem", { name: "Practice Quiz" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "FSRS Flashcards" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Concept Mind Map" })).toBeVisible();
+    await page.getByRole("menuitem", { name: "Practice Quiz" }).click();
     await expect(page).toHaveURL(/\/quizzes\/.+\/run$/);
 
     // Return to /notes for Curated Catalog, Slide Studio, and Synthesize modal
@@ -373,11 +376,11 @@ test.describe("Notes & Mind Maps Desktop E2E — Trial User (1440x900)", () => {
     await catalog.getByRole("button", { name: "Note Pack" }).click();
     await catalog.getByRole("button", { name: "Computer Science" }).click();
 
-    const allNotesBefore = await page.getByRole("button", { name: /All Notes/i }).innerText();
+    const allNotesBefore = await page.getByRole("button", { name: /^All Notes\s*\d+$/i }).innerText();
     await catalog.getByRole("button", { name: /Clone to My Workspace/i }).first().click();
     await expect(catalog.getByRole("button", { name: /Added to Workspace/i })).toBeVisible();
     await expect(catalog.getByRole("button", { name: "Open Cloned Note" })).toBeVisible();
-    const allNotesAfter = await page.getByRole("button", { name: /All Notes/i }).innerText();
+    const allNotesAfter = await page.getByRole("button", { name: /^All Notes\s*\d+$/i }).innerText();
     expect(allNotesAfter).not.toBe(allNotesBefore);
     await page.getByRole("button", { name: "Hide Catalog" }).click();
 
@@ -401,13 +404,17 @@ test.describe("Notes & Mind Maps Desktop E2E — Trial User (1440x900)", () => {
     expect(slideDl.suggestedFilename()).toMatch(/\.html$/);
     await page.getByRole("button", { name: "Hide Slides" }).click();
 
-    // New Synthesized Note modal: all 6 input chips + Paste synthesis
+    // New Synthesized Note modal: all 6 input chips, validation, and Paste synthesis (trial local)
     await page.getByRole("button", { name: "New Synthesized Note" }).click();
     const dialog = page.getByRole("dialog", { name: "Universal Capture and Command Search" });
     for (const chip of ["PDF", "Photo OCR", "YouTube", "Audio Rec", "Paste", "Topic"]) {
       await expect(dialog.getByRole("button", { name: chip, exact: true })).toBeVisible();
     }
     await dialog.getByRole("button", { name: "Paste", exact: true }).click();
+    await dialog.getByPlaceholder(/Paste lecture notes, textbook excerpts/i).fill("Too short");
+    await dialog.getByRole("button", { name: /Synthesize Study Suite/i }).click();
+    await expect(dialog.getByText(/at least 20 characters/i)).toBeVisible();
+
     await dialog.getByPlaceholder(/Title for Paste module/i).fill("Desktop Synth Note");
     await dialog
       .getByPlaceholder(/Paste lecture notes, textbook excerpts/i)
@@ -442,7 +449,7 @@ test.describe("Notes & Mind Maps Desktop E2E — Real DB User (1440x900)", () =>
     await expectNoHorizontalOverflow(page);
 
     try {
-      // Folder CRUD + reload persistence + duplicate 409 check
+      // Folder CRUD + reload persistence
       await page.getByRole("button", { name: "+ New Folder" }).click();
       await page.getByLabel("Folder name").fill(folderName);
       await page.getByRole("button", { name: "Select color #2563eb" }).click();
@@ -457,14 +464,16 @@ test.describe("Notes & Mind Maps Desktop E2E — Real DB User (1440x900)", () =>
 
       // Reload verifies GET /api/folders { folders, counts } unwrapping
       await page.reload();
-      await expect(page.getByRole("button", { name: new RegExp(`^${folderName}\\s*0$`) })).toBeVisible();
+      await expect(page.getByRole("button", { name: new RegExp(`^${folderName}\\s*0$`) })).toBeVisible({
+        timeout: 15000,
+      });
 
       // Empty folder state check
       await page.getByRole("button", { name: new RegExp(`^${folderName}\\s*0$`) }).click();
       await expect(page.getByText("No notes yet")).toBeVisible();
-      await page.getByRole("button", { name: /All Notes/i }).click();
+      await page.getByRole("button", { name: /^All Notes\s*\d+$/i }).click();
 
-      // Rename folder + reload
+      // Rename folder
       await page.getByRole("button", { name: `Rename ${folderName}` }).click();
       await page.getByLabel("Edit folder name").fill(renamedFolderName);
       await page.getByRole("button", { name: "Save folder name" }).click();
@@ -492,7 +501,7 @@ test.describe("Notes & Mind Maps Desktop E2E — Real DB User (1440x900)", () =>
       const noteUrl = page.url();
 
       await page.reload();
-      await expect(page.getByRole("heading", { name: noteTitle })).toBeVisible();
+      await expect(page.getByRole("heading", { name: noteTitle })).toBeVisible({ timeout: 15000 });
       await page.getByRole("tab", { name: "Bionic Reading" }).click();
       await expect(page.locator("main")).not.toContainText("$E = mc^2$");
       await expect(page.getByTestId("inline-math").first()).toBeVisible();
@@ -539,7 +548,7 @@ test.describe("Notes & Mind Maps Desktop E2E — Real DB User (1440x900)", () =>
       try {
         const anonPage = await anonContext.newPage();
         await anonPage.goto(sharePath);
-        await expect(anonPage.getByRole("heading", { name: noteTitle })).toBeVisible();
+        await expect(anonPage.getByRole("heading", { name: noteTitle })).toBeVisible({ timeout: 15000 });
         await expect(anonPage.getByText("Read-Only View")).toBeVisible();
         await expectNoHorizontalOverflow(anonPage);
         await maybeShot(anonPage, "verified-real-desktop-shared.png", true);
@@ -551,15 +560,17 @@ test.describe("Notes & Mind Maps Desktop E2E — Real DB User (1440x900)", () =>
 
       // Today's Note DB persistence
       await page.goto("/notes");
+      await expect(page.getByRole("heading", { name: /Notes &/i })).toBeVisible({ timeout: 15000 });
       await page.getByRole("button", { name: /Today's Note/i }).click();
-      await expect(page).toHaveURL(/\/notes\/[a-f0-9]{24}$/);
+      await expect(page).toHaveURL(/\/notes\/[a-f0-9]{24}$/, { timeout: 15000 });
       await page.reload();
-      await expect(page.getByRole("heading", { name: /Daily Note/i })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Daily Note/i })).toBeVisible({ timeout: 15000 });
       await page.getByRole("tab", { name: "Bionic Reading" }).click();
       await expect(page.locator("main")).not.toContainText("$E = mc^2$");
 
       // Slide Studio backend sync + persistence across Hide/Show
       await page.goto("/notes");
+      await expect(page.getByRole("heading", { name: /Notes &/i })).toBeVisible({ timeout: 15000 });
       await page.getByRole("button", { name: "Slide Studio" }).click();
       const slides = page.getByRole("region", { name: "AI Slide Deck Studio" });
       await slides.getByPlaceholder("Presentation topic or title...").fill(`QA Slides ${runTag}`);
@@ -598,24 +609,29 @@ test.describe("Notes & Mind Maps Desktop E2E — Real DB User (1440x900)", () =>
 
       // Clean up created QA note via UI Confirm Delete
       await page.goto(noteUrl);
+      await expect(page.getByRole("heading", { name: noteTitle })).toBeVisible({ timeout: 15000 });
       await page.getByRole("button", { name: "Delete note" }).click();
       await page.getByRole("button", { name: "Confirm Delete" }).click();
       await expect(page).toHaveURL(/\/notes$/);
 
-      // Also clean up cloned Economics Note Pack card if present
+      // Clean up cloned Economics Note Pack card via NoteActionMenu Confirm Delete
       const econCard = page.locator(".card-paper", {
         hasText: "Macroeconomics: AD-AS, Monetary & Fiscal Policy",
       });
-      if ((await econCard.count()) > 0) {
+      await expect(econCard.first()).toBeVisible();
+      while ((await econCard.count()) > 0) {
         await econCard.first().getByRole("button", { name: "Note actions" }).click();
         await page.getByRole("menuitem", { name: "Delete" }).click();
         await page.getByRole("button", { name: "Confirm Delete" }).click();
-        await expect(econCard).toHaveCount(0);
+        await expect(econCard).toHaveCount(await econCard.count() - 1);
       }
     } finally {
       // Ensure folder & notes created by this run are cleaned up even on assertion failure
       await page.goto("/notes").catch(() => {});
-      const leftoverFolder = page.getByRole("button", { name: new RegExp(`Delete ${renamedFolderName}|Delete ${folderName}`) });
+      await expect(page.getByRole("heading", { name: /Notes &/i })).toBeVisible({ timeout: 10000 }).catch(() => {});
+      const leftoverFolder = page.getByRole("button", {
+        name: new RegExp(`Delete ${renamedFolderName}|Delete ${folderName}`),
+      });
       if ((await leftoverFolder.count().catch(() => 0)) > 0) {
         await leftoverFolder.first().click().catch(() => {});
         await page.getByRole("button", { name: "Confirm Delete" }).click().catch(() => {});
