@@ -150,8 +150,10 @@ test.describe("Notes & Mind Maps Desktop E2E — Trial User (1440x900)", () => {
     await loginAs(page, TRIAL_CREDS, { resetTrialStorage: true });
 
     await expect(page.getByRole("heading", { name: "Organic Chemistry Reaction Mechanisms" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /All Notes\s*3/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Unfiled\s*3/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^All Notes\s*3$/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Unfiled\s*1$/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Organic Chemistry\s*1$/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Biology & Exams\s*1$/i })).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await maybeShot(page, "verified-trial-desktop-notes-dir.png", true);
 
@@ -182,30 +184,30 @@ test.describe("Notes & Mind Maps Desktop E2E — Trial User (1440x900)", () => {
     await page.getByLabel("Folder name").fill("Trial Desktop Folder");
     await page.getByRole("button", { name: "Select color #2563eb" }).click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("button", { name: /Trial Desktop Folder/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Trial Desktop Folder\s*0$/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /Untitled Folder/i })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Rename Trial Desktop Folder" }).click();
     await page.getByLabel("Edit folder name").fill("Trial Renamed Folder");
     await page.getByRole("button", { name: "Save folder name" }).click();
-    await expect(page.getByRole("button", { name: /Trial Renamed Folder/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Trial Renamed Folder\s*0$/i })).toBeVisible();
 
     // Move a note into the folder via NoteActionMenu, filter by folder, then delete folder
     const mitosisCard = page.locator(".card-paper", { hasText: "Cell Cycle Checkpoints & Mitosis" });
     await mitosisCard.getByRole("button", { name: "Note actions" }).click();
     await page.getByRole("menuitem", { name: "Move to folder" }).click();
     await page.getByRole("menu").getByRole("button", { name: /Trial Renamed Folder/i }).click();
-    await expect(page.getByRole("button", { name: /Trial Renamed Folder\s*1/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Trial Renamed Folder\s*1$/i })).toBeVisible();
 
-    await page.getByRole("button", { name: /Trial Renamed Folder\s*1/i }).click();
+    await page.getByRole("button", { name: /^Trial Renamed Folder\s*1$/i }).click();
     await expect(page.getByRole("heading", { name: "Cell Cycle Checkpoints & Mitosis" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Organic Chemistry Reaction Mechanisms" })).toBeHidden();
 
     await page.getByRole("button", { name: "Delete Trial Renamed Folder" }).click();
     await expect(page.getByText(/Notes in this folder will move to/i)).toBeVisible();
     await page.getByRole("button", { name: "Confirm Delete" }).click();
-    await expect(page.getByRole("button", { name: /Trial Renamed Folder/i })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Unfiled\s*3/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Trial Renamed Folder\s*\d*$/i })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Unfiled\s*2$/i })).toBeVisible();
 
     // NoteActionMenu: Rename, Pin/Unpin, Share link + open shared view, Delete safety
     await mitosisCard.getByRole("button", { name: "Note actions" }).click();
@@ -239,6 +241,9 @@ test.describe("Notes & Mind Maps Desktop E2E — Trial User (1440x900)", () => {
     await expect(page.getByText(/This cannot be undone/i)).toBeVisible();
     await page.getByRole("button", { name: "Cancel" }).click();
     await expect(macroCard).toBeVisible();
+    if ((await page.getByRole("menuitem", { name: "Delete" }).count()) === 0) {
+      await macroCard.getByRole("button", { name: "Note actions" }).click();
+    }
     await page.getByRole("menuitem", { name: "Delete" }).click();
     await page.getByRole("button", { name: "Confirm Delete" }).click();
     await expect(macroCard).toHaveCount(0);
@@ -447,15 +452,15 @@ test.describe("Notes & Mind Maps Desktop E2E — Real DB User (1440x900)", () =>
       await page.getByRole("button", { name: "Save", exact: true }).click();
       const folderCreateRes = await folderCreateP;
       expect(folderCreateRes.status()).toBe(201);
-      await expect(page.getByRole("button", { name: new RegExp(folderName) })).toBeVisible();
+      await expect(page.getByRole("button", { name: new RegExp(`^${folderName}\\s*0$`) })).toBeVisible();
       await expect(page.getByRole("button", { name: /Untitled Folder/i })).toHaveCount(0);
 
       // Reload verifies GET /api/folders { folders, counts } unwrapping
       await page.reload();
-      await expect(page.getByRole("button", { name: new RegExp(folderName) })).toBeVisible();
+      await expect(page.getByRole("button", { name: new RegExp(`^${folderName}\\s*0$`) })).toBeVisible();
 
       // Empty folder state check
-      await page.getByRole("button", { name: new RegExp(folderName) }).click();
+      await page.getByRole("button", { name: new RegExp(`^${folderName}\\s*0$`) }).click();
       await expect(page.getByText("No notes yet")).toBeVisible();
       await page.getByRole("button", { name: /All Notes/i }).click();
 
@@ -463,7 +468,7 @@ test.describe("Notes & Mind Maps Desktop E2E — Real DB User (1440x900)", () =>
       await page.getByRole("button", { name: `Rename ${folderName}` }).click();
       await page.getByLabel("Edit folder name").fill(renamedFolderName);
       await page.getByRole("button", { name: "Save folder name" }).click();
-      await expect(page.getByRole("button", { name: new RegExp(renamedFolderName) })).toBeVisible();
+      await expect(page.getByRole("button", { name: new RegExp(`^${renamedFolderName}\\s*0$`) })).toBeVisible();
 
       // Manual Create (/notes/new) inside folder + reload persistence
       await page.getByRole("button", { name: "Write Note" }).click();
@@ -589,7 +594,7 @@ test.describe("Notes & Mind Maps Desktop E2E — Real DB User (1440x900)", () =>
       // Clean delete folder -> unfiles note cleanly
       await page.getByRole("button", { name: `Delete ${renamedFolderName}` }).click();
       await page.getByRole("button", { name: "Confirm Delete" }).click();
-      await expect(page.getByRole("button", { name: new RegExp(renamedFolderName) })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: new RegExp(`^${renamedFolderName}\\s*\\d*$`) })).toHaveCount(0);
 
       // Clean up created QA note via UI Confirm Delete
       await page.goto(noteUrl);
