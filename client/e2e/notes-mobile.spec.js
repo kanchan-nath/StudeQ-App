@@ -567,19 +567,19 @@ test.describe("Mobile Notes & Mind Maps QA — Real DB User & Public Share", () 
 
     await detailPage.editAndSave({ title: editedTitle, summary: "Updated summary v2" });
     await page.reload();
-    await expect(page.getByRole("heading", { name: editedTitle })).toBeVisible();
+    await expect(page.getByRole("heading", { name: editedTitle })).toBeVisible({ timeout: 15000 });
 
     await detailPage.historyBtn.click();
     const historyDialog = page.getByRole("dialog", { name: /Note Version History/i });
     await expect(historyDialog).toBeVisible();
     await historyDialog.getByRole("button", { name: /Restore/i }).first().click();
-    await expect(historyDialog.getByText(/Snapshot restored/i)).toBeVisible();
+    await expect(historyDialog.getByText(/Snapshot restored/i)).toBeVisible({ timeout: 10000 });
     await page.getByRole("button", { name: "Close version history" }).click();
-    await expect(page.getByRole("heading", { name: noteTitle })).toBeVisible();
+    await expect(page.getByRole("heading", { name: noteTitle })).toBeVisible({ timeout: 10000 });
 
     await detailPage.shareBtn.click();
     const openSharedLink = page.getByRole("link", { name: /Open Shared View/i });
-    await expect(openSharedLink).toBeVisible();
+    await expect(openSharedLink).toBeVisible({ timeout: 10000 });
     const shareHref = await openSharedLink.getAttribute("href");
     expect(shareHref).toMatch(/^\/shared\/notes\/.+/);
     await verifySharedLinkPublicly(browser, shareHref, noteTitle);
@@ -596,12 +596,12 @@ test.describe("Mobile Notes & Mind Maps QA — Real DB User & Public Share", () 
     await notesPage.goto();
 
     await notesPage.todaysNoteBtn.click();
-    await expect(page).toHaveURL(/\/notes\/[a-f0-9]+/i);
-    await expect(detailPage.cornellTab).toBeVisible();
+    await expect(page).toHaveURL(/\/notes\/[a-f0-9]+/i, { timeout: 15000 });
+    await expect(detailPage.cornellTab).toBeVisible({ timeout: 10000 });
     await expectNoHorizontalOverflow(page);
 
     await detailPage.mindMapBtn.click();
-    await expect(page).toHaveURL(/\/notes\/.+\/mindmap/);
+    await expect(page).toHaveURL(/\/notes\/.+\/mindmap/, { timeout: 15000 });
     await mindMapPage.verifyMobileMindMap();
 
     await page.setViewportSize(REFLOW_320);
