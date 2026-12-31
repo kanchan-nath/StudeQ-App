@@ -2,7 +2,7 @@ import { asyncHandler } from "../utils/asyncHandler.js"
 import { ApiResponse } from "../utils/Async.js"
 import mongoose from "mongoose"
 import prisma from "../lib/prisma.js"
-import redisClient from "../lib/redisClient.js"
+import redisClient, { ensureRedisConnected } from "../lib/redisClient.js"
 
 const withTimeout = (promise, ms = 3000, name = "check") =>
     Promise.race([
@@ -26,7 +26,7 @@ const liveness = asyncHandler(async (req, res) => {
 const readiness = asyncHandler(async (req, res) => {
     const checks = await Promise.allSettled([
         withTimeout(checkMongo(), 3000, "MongoDB"),
-        withTimeout(checkPostgres(), 3000, "PostgreSQL"),
+        withTimeout(checkPostgres(), 10000, "PostgreSQL"),
         withTimeout(checkRedis(), 3000, "Redis"),
     ])
 
