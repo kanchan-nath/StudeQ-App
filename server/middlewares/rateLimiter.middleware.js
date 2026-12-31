@@ -1,6 +1,6 @@
 import { rateLimit } from "express-rate-limit"
 import { RedisStore } from "rate-limit-redis"
-import redisClient from "../lib/redisClient.js"
+import redisClient, { ensureRedisConnected } from "../lib/redisClient.js"
 
 const shouldUseRedisStore = () =>
     process.env.NODE_ENV !== "test" && Boolean(process.env.REDIS_URL)
@@ -9,7 +9,8 @@ const createLimiter = ({ windowMs, limit, prefix }) => {
     const store = shouldUseRedisStore()
         ? new RedisStore({
               sendCommand: async (...args) => {
-                  if (redisClient.status !== "ready") {
+                  const ready = await ensureRedisConnected()
+                  if (!ready) {
                       throw new Error("Redis unavailable")
                   }
                   return redisClient.call(...args)
