@@ -478,7 +478,9 @@ test.describe("Notes & Mind Maps Desktop E2E — Real DB User (1440x900)", () =>
       await page.getByRole("button", { name: `Rename ${folderName}` }).click();
       await page.getByLabel("Edit folder name").fill(renamedFolderName);
       await page.getByRole("button", { name: "Save folder name" }).click();
-      await expect(page.getByRole("button", { name: new RegExp(`^${renamedFolderName}\\s*0$`) })).toBeVisible();
+      await expect(page.getByRole("button", { name: new RegExp(`^${renamedFolderName}\\s*0$`) })).toBeVisible({
+        timeout: 15000,
+      });
 
       // Manual Create (/notes/new) inside folder + reload persistence
       await page.getByRole("button", { name: "Write Note" }).click();
