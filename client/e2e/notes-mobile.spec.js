@@ -53,12 +53,9 @@ function attachErrorWatchers(page) {
 async function expectNoHorizontalOverflow(page) {
   await expect
     .poll(() =>
-      page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        innerWidth: window.innerWidth,
-      }))
+      page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
     )
-    .toSatisfy(({ scrollWidth, innerWidth }) => scrollWidth <= innerWidth + 1);
+    .toBe(true);
 }
 
 async function expectMinTouchTarget(locator, minW = 24, minH = 24) {
