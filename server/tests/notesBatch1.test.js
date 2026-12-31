@@ -81,6 +81,7 @@ describe("Batch 1: Notes, Folders, Daily Note, Share, Version History, MindMap &
     beforeAll(async () => {
         mongoServer = await MongoMemoryServer.create()
         await mongoose.connect(mongoServer.getUri())
+        await Promise.all([Note.init(), Folder.init()])
     })
 
     afterEach(async () => {
