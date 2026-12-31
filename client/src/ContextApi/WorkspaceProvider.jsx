@@ -7,6 +7,7 @@ import {
   createInitialWorkspaceStore,
   createEmptyWorkspaceStore,
   hydrateWorkspaceFromServer,
+  mergeHydratedWorkspaceState,
   syncWithServerOrLocal,
   applyCardGradeToStore,
   normalizeFolder,
@@ -105,6 +106,77 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   const activeFocusBlockRef = useRef(null);
   const activeFocusDurationRef = useRef(25);
   const updateTimetableEventRef = useRef(null);
+  const hydrationSessionRef = useRef({
+    epoch: 0,
+    noteUpserts: new Map(),
+    noteDeletes: new Set(),
+    folderUpserts: new Map(),
+    folderDeletes: new Set(),
+    deckUpserts: new Map(),
+    deckDeletes: new Set(),
+    quizUpserts: new Map(),
+    quizDeletes: new Set(),
+  });
+
+  const resetHydrationMutations = useCallback(() => {
+    const nextEpoch = hydrationSessionRef.current.epoch + 1;
+    hydrationSessionRef.current = {
+      epoch: nextEpoch,
+      noteUpserts: new Map(),
+      noteDeletes: new Set(),
+      folderUpserts: new Map(),
+      folderDeletes: new Set(),
+      deckUpserts: new Map(),
+      deckDeletes: new Set(),
+      quizUpserts: new Map(),
+      quizDeletes: new Set(),
+    };
+    return nextEpoch;
+  }, []);
+
+  const recordNoteMutation = useCallback((type, noteOrId) => {
+    const m = hydrationSessionRef.current;
+    if (type === "delete") {
+      m.noteDeletes.add(String(noteOrId));
+      m.noteUpserts.delete(String(noteOrId));
+    } else if (noteOrId?.id) {
+      m.noteUpserts.set(noteOrId.id, noteOrId);
+      m.noteDeletes.delete(noteOrId.id);
+    }
+  }, []);
+
+  const recordFolderMutation = useCallback((type, folderOrId) => {
+    const m = hydrationSessionRef.current;
+    if (type === "delete") {
+      m.folderDeletes.add(String(folderOrId));
+      m.folderUpserts.delete(String(folderOrId));
+    } else if (folderOrId?.id) {
+      m.folderUpserts.set(folderOrId.id, folderOrId);
+      m.folderDeletes.delete(folderOrId.id);
+    }
+  }, []);
+
+  const recordDeckMutation = useCallback((type, deckOrId) => {
+    const m = hydrationSessionRef.current;
+    if (type === "delete") {
+      m.deckDeletes.add(String(deckOrId));
+      m.deckUpserts.delete(String(deckOrId));
+    } else if (deckOrId?.id) {
+      m.deckUpserts.set(deckOrId.id, deckOrId);
+      m.deckDeletes.delete(deckOrId.id);
+    }
+  }, []);
+
+  const recordQuizMutation = useCallback((type, quizOrId) => {
+    const m = hydrationSessionRef.current;
+    if (type === "delete") {
+      m.quizDeletes.add(String(quizOrId));
+      m.quizUpserts.delete(String(quizOrId));
+    } else if (quizOrId?.id) {
+      m.quizUpserts.set(quizOrId.id, quizOrId);
+      m.quizDeletes.delete(quizOrId.id);
+    }
+  }, []);
 
   useEffect(() => {
     synthesisJobRef.current = synthesisJob;
@@ -121,20 +193,24 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   const refreshWorkspace = useCallback(async () => {
     if (initialStore) return;
     if (!user) {
+      resetHydrationMutations();
       setStore(createEmptyWorkspaceStore(null));
       return;
     }
     if (user.isTrial) {
+      resetHydrationMutations();
       setStore(loadWorkspaceStore(true, user));
       return;
     }
+    const epoch = resetHydrationMutations();
     setStore((prev) => ({
       ...(prev.isTrialMode ? createEmptyWorkspaceStore(user) : prev),
       isTrialMode: false,
       hydrating: true,
     }));
     const hydrated = await hydrateWorkspaceFromServer(user);
-    setStore(hydrated);
+    if (hydrationSessionRef.current.epoch !== epoch) return;
+    setStore((prev) => mergeHydratedWorkspaceState(prev, hydrated, hydrationSessionRef.current));
     if (hydrated?.hydrationError) {
       setErrorState({
         code: hydrated.hydrationStatus || "SYNC_ERROR",
@@ -142,26 +218,33 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         message: hydrated.hydrationError,
       });
     }
-  }, [user, initialStore]);
+  }, [user, initialStore, resetHydrationMutations]);
 
   // Hydrate cleanly whenever authenticated user changes
   useEffect(() => {
     if (initialStore) return;
     let active = true;
     if (!user) {
+      resetHydrationMutations();
       setStore(createEmptyWorkspaceStore(null));
       setActiveCourse("All Courses");
       setLatestSlideDeck(null);
       return undefined;
     }
     if (user.isTrial) {
+      resetHydrationMutations();
       setStore(loadWorkspaceStore(true, user));
       return undefined;
     }
+    const epoch = resetHydrationMutations();
     setStore({ ...createEmptyWorkspaceStore(user), hydrating: true });
     hydrateWorkspaceFromServer(user).then((hydrated) => {
-      if (!active) return;
-      setStore(hydrated);
+      if (!active || hydrationSessionRef.current.epoch !== epoch) return;
+      setStore((prev) =>
+        mergeHydratedWorkspaceState(prev, hydrated, hydrationSessionRef.current, {
+          preserveUnseenPrev: true,
+        })
+      );
       if (hydrated?.hydrationError) {
         setErrorState({
           code: hydrated.hydrationStatus || "SYNC_ERROR",
@@ -173,7 +256,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     return () => {
       active = false;
     };
-  }, [user?.id, user?.isTrial, initialStore]);
+  }, [user?.id, user?.isTrial, initialStore, resetHydrationMutations]);
 
   useEffect(() => {
     if (store?.isTrialMode) {
@@ -1287,6 +1370,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         : localNote;
 
       const applyNote = () => {
+        if (normalized) recordNoteMutation("upsert", normalized);
         setStore((prev) => ({
           ...prev,
           xp: prev.xp + 30,
@@ -1417,6 +1501,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }
 
       if (saved) {
+        recordNoteMutation("upsert", saved);
         setStore((prev) => ({
           ...prev,
           notes: [saved, ...(prev.notes || []).filter((n) => n.id !== saved.id)],
@@ -1424,7 +1509,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }
       return { ok: true, id: saved?.id, note: saved };
     },
-    [resolveCourse, store.isTrialMode, initialStore]
+    [resolveCourse, store.isTrialMode, initialStore, recordNoteMutation]
   );
 
   const updateNote = useCallback(
@@ -1537,6 +1622,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }
 
       if (saved) {
+        recordNoteMutation("upsert", saved);
         setStore((prev) => ({
           ...prev,
           notes: (prev.notes || []).map((n) => (n.id === noteId ? saved : n)),
@@ -1544,7 +1630,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }
       return { ok: true, id: saved?.id, note: saved };
     },
-    [store.notes, store.isTrialMode, initialStore, resolveCourse]
+    [store.notes, store.isTrialMode, initialStore, resolveCourse, recordNoteMutation]
   );
 
   const togglePinNote = useCallback(
@@ -1574,13 +1660,14 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       const updated = res.fromServer
         ? normalizeNote(res.data)
         : normalizeNote({ ...target, isPinned: nextPinned, updatedAtIso: nowIso, lastAccessedAt: nowIso });
+      if (updated) recordNoteMutation("upsert", updated);
       setStore((prev) => ({
         ...prev,
         notes: prev.notes.map((n) => (n.id === noteId ? updated : n)),
       }));
       return updated;
     },
-    [store.notes, store.isTrialMode, initialStore]
+    [store.notes, store.isTrialMode, initialStore, recordNoteMutation]
   );
 
   const deleteNote = useCallback(
@@ -1602,13 +1689,14 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         });
         return false;
       }
+      recordNoteMutation("delete", noteId);
       setStore((prev) => ({
         ...prev,
         notes: prev.notes.filter((n) => n.id !== noteId),
       }));
       return true;
     },
-    [store.isTrialMode, initialStore]
+    [store.isTrialMode, initialStore, recordNoteMutation]
   );
 
   const generateNoteMindMap = useCallback(
@@ -1646,6 +1734,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }
       const updated = res.fromServer ? normalizeNote(res.data) : normalizeNote(res.data);
       if (updated) {
+        recordNoteMutation("upsert", updated);
         setStore((prev) => ({
           ...prev,
           notes: prev.notes.map((n) => (n.id === noteId ? updated : n)),
@@ -1653,7 +1742,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }
       return updated;
     },
-    [store.notes, store.isTrialMode, initialStore]
+    [store.notes, store.isTrialMode, initialStore, recordNoteMutation]
   );
 
   const createFolder = useCallback(
@@ -1695,10 +1784,11 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         setErrorState({ code: "ERROR", title: "Create Folder Failed", message: msg });
         throw new Error(msg);
       }
+      recordFolderMutation("upsert", saved);
       setStore((prev) => ({ ...prev, folders: [...(prev.folders || []), saved] }));
       return saved;
     },
-    [store.folders, store.isTrialMode, initialStore]
+    [store.folders, store.isTrialMode, initialStore, recordFolderMutation]
   );
 
   const renameFolder = useCallback(
@@ -1746,6 +1836,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         return null;
       }
       const normalized = res.fromServer ? normalizeFolder(res.data?.folder || res.data) : null;
+      if (normalized) recordFolderMutation("upsert", normalized);
       setStore((prev) => ({
         ...prev,
         folders: (prev.folders || []).map((f) => {
@@ -1757,7 +1848,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }));
       return normalized || true;
     },
-    [store.folders, store.isTrialMode, initialStore]
+    [store.folders, store.isTrialMode, initialStore, recordFolderMutation]
   );
 
   const deleteFolder = useCallback(
@@ -1779,6 +1870,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         });
         return false;
       }
+      recordFolderMutation("delete", folderId);
       setStore((prev) => ({
         ...prev,
         folders: (prev.folders || [])
@@ -1790,7 +1882,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }));
       return true;
     },
-    [store.isTrialMode, initialStore]
+    [store.isTrialMode, initialStore, recordFolderMutation]
   );
 
   const moveNoteToFolder = useCallback(
@@ -1826,6 +1918,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         return null;
       }
       const updated = res.fromServer && res.data ? normalizeNote(res.data) : res.data;
+      if (updated && updated.id) recordNoteMutation("upsert", updated);
       setStore((prev) => ({
         ...prev,
         notes: (prev.notes || []).map((n) =>
@@ -1838,7 +1931,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }));
       return updated || true;
     },
-    [store.notes, store.folders, store.isTrialMode, initialStore]
+    [store.notes, store.folders, store.isTrialMode, initialStore, recordNoteMutation]
   );
 
   const renameNote = useCallback(
@@ -1881,6 +1974,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         return null;
       }
       const updated = res.fromServer && res.data ? normalizeNote(res.data) : res.data;
+      if (updated && updated.id) recordNoteMutation("upsert", updated);
       setStore((prev) => ({
         ...prev,
         notes: (prev.notes || []).map((n) =>
@@ -1889,7 +1983,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }));
       return updated || true;
     },
-    [store.notes, store.isTrialMode, initialStore]
+    [store.notes, store.isTrialMode, initialStore, recordNoteMutation]
   );
 
   const shareNoteLink = useCallback(
@@ -1927,13 +2021,14 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         return null;
       }
       const sharePath = res.data?.sharePath || `/shared/notes/${shareToken}`;
+      if (existing) recordNoteMutation("upsert", { ...existing, shareToken });
       setStore((prev) => ({
         ...prev,
         notes: (prev.notes || []).map((n) => (n.id === noteId ? { ...n, shareToken } : n)),
       }));
       return { noteId: res.data?.noteId || noteId, shareToken, sharePath };
     },
-    [store.notes, store.isTrialMode, initialStore]
+    [store.notes, store.isTrialMode, initialStore, recordNoteMutation]
   );
 
   const fetchSharedNote = useCallback(
@@ -2024,6 +2119,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }
       const saved = res.fromServer ? normalizeNote(res.data?.note || res.data) : localDaily;
       if (saved) {
+        recordNoteMutation("upsert", saved);
         setStore((prev) => ({
           ...prev,
           notes: [saved, ...(prev.notes || []).filter((n) => n.id !== saved.id)],
@@ -2031,7 +2127,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }
       return saved;
     },
-    [store.notes, activeCourse, store.isTrialMode, initialStore]
+    [store.notes, activeCourse, store.isTrialMode, initialStore, recordNoteMutation]
   );
 
   const fetchNoteVersions = useCallback(
@@ -2189,6 +2285,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }
       const updated = res.fromServer ? normalizeNote(res.data?.note || res.data) : res.data;
       if (updated) {
+        recordNoteMutation("upsert", updated);
         setStore((prev) => ({
           ...prev,
           notes: (prev.notes || []).map((n) => (n.id === noteId ? updated : n)),
@@ -2196,7 +2293,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }
       return updated;
     },
-    [store.notes, store.isTrialMode, initialStore]
+    [store.notes, store.isTrialMode, initialStore, recordNoteMutation]
   );
 
   const generateSlideDeck = useCallback(
@@ -2310,10 +2407,11 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }
 
       const saved = res.fromServer ? normalizeDeck(res.data) : localDeck;
+      if (saved) recordDeckMutation("upsert", saved);
       setStore((prev) => ({ ...prev, decks: [saved, ...prev.decks] }));
       return saved;
     },
-    [resolveCourse, store.isTrialMode, initialStore]
+    [resolveCourse, store.isTrialMode, initialStore, recordDeckMutation]
   );
 
   const cloneCuratedPack = useCallback(
@@ -2495,6 +2593,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }
 
       const saved = res.fromServer ? normalizeDeck(res.data) : localDeck;
+      if (saved) recordDeckMutation("upsert", saved);
       setStore((prev) => ({
         ...prev,
         decks: [saved, ...prev.decks.filter((d) => d.id !== saved.id)],
@@ -2675,10 +2774,11 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         return null;
       }
       const saved = res.fromServer ? normalizeDeck(res.data) : localDeck;
+      if (saved) recordDeckMutation("upsert", saved);
       setStore((prev) => ({ ...prev, decks: [saved, ...prev.decks] }));
       return saved;
     },
-    [resolveCourse, store.isTrialMode, initialStore]
+    [resolveCourse, store.isTrialMode, initialStore, recordDeckMutation]
   );
 
   const bulkUpdateFlashcards = useCallback(
@@ -2776,10 +2876,11 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         return null;
       }
       const saved = res.fromServer ? normalizeDeck(res.data) : localDeck;
+      if (saved) recordDeckMutation("upsert", saved);
       setStore((prev) => ({ ...prev, decks: [saved, ...prev.decks] }));
       return saved;
     },
-    [resolveCourse, store.isTrialMode, initialStore]
+    [resolveCourse, store.isTrialMode, initialStore, recordDeckMutation]
   );
 
   const addOcclusionMask = useCallback(
@@ -3115,10 +3216,11 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       }
 
       const saved = res.fromServer ? normalizeQuiz(res.data) : localQuiz;
+      if (saved) recordQuizMutation("upsert", saved);
       setStore((prev) => ({ ...prev, quizzes: [saved, ...prev.quizzes] }));
       return saved;
     },
-    [store.quizzes, resolveCourse, store.isTrialMode, initialStore]
+    [store.quizzes, resolveCourse, store.isTrialMode, initialStore, recordQuizMutation]
   );
 
   const resetQuizAttempts = useCallback(
