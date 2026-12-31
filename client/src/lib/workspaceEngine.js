@@ -133,7 +133,7 @@ export function scoreQuizSubmission(
     const isUnattempted = selected === undefined || selected === null || selected === "";
     const isCorrect = !isUnattempted && String(selected) === String(q.correctOption);
 
-    let marksAwarded = 0;
+    let marksAwarded;
     if (isUnattempted) {
       unattemptedCount += 1;
       unattemptedQuestionIds.push(q.id);
