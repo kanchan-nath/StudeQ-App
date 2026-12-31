@@ -60,6 +60,7 @@ const App = () => {
             <Route path="/verify-email" element={<VerifyOtp />} />
             <Route path="/reset-password" element={<ResetPassword />} />
           </Route>
+          <Route path="/shared/notes/:token" element={<NotesStudioPage forceView="shared" />} />
 
           <Route
             element={<ProtectedRoute component={<AppShell />} />}
@@ -74,9 +75,9 @@ const App = () => {
 
             {/* Batch 2: Notes Directory, Active Note Studio & Mind Maps */}
             <Route path="/notes" element={<ProtectedRoute component={<NotesStudioPage />} />} />
-            <Route path="/notes/new" element={<ProtectedRoute component={<NotesStudioPage forceView="detail" />} />} />
+            <Route path="/notes/new" element={<ProtectedRoute component={<NotesStudioPage forceView="new" />} />} />
             <Route path="/notes/:id" element={<ProtectedRoute component={<NotesStudioPage forceView="detail" />} />} />
-            <Route path="/notes/:id/edit" element={<ProtectedRoute component={<NotesStudioPage forceView="detail" />} />} />
+            <Route path="/notes/:id/edit" element={<ProtectedRoute component={<NotesStudioPage forceView="edit" />} />} />
             <Route path="/notes/:id/mindmap" element={<ProtectedRoute component={<NotesStudioPage forceView="mindmap" />} />} />
 
             {/* Batch 3: Source-Cited RAG Notebooks & Dual-Host AI Podcasts (+ legacy aliases) */}

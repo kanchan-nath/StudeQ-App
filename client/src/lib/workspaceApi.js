@@ -16,6 +16,8 @@ export function createEmptyWorkspaceStore(user = null) {
   return {
     isTrialMode: false,
     hydrating: false,
+    hydrationError: null,
+    hydrationStatus: null,
     onboardingComplete: Boolean(user?.onboardingGoal),
     preferences: {
       goal: user?.onboardingGoal || "",
@@ -76,6 +78,8 @@ export function createInitialWorkspaceStore() {
   return {
     isTrialMode: true,
     hydrating: false,
+    hydrationError: null,
+    hydrationStatus: null,
     onboardingComplete: true,
     preferences: {
       goal: "Ace Midterms & Finals",
@@ -121,10 +125,16 @@ export function createInitialWorkspaceStore() {
         id: "note-chem-sn2",
         title: "Organic Chemistry Reaction Mechanisms",
         course: "Organic Chemistry II",
+        sourceType: "PDF",
+        folderId: "folder-orgo",
         updatedAt: "2h ago",
+        updatedAtIso: "2026-12-30T10:00:00.000Z",
+        createdAt: "2026-12-28T09:00:00.000Z",
+        lastAccessedAt: "2026-12-30T10:00:00.000Z",
         retentionScore: 94,
         isPinned: true,
         summary: "Detailed breakdown of SN1, SN2 pathways, stereochemistry inversion, and polar aprotic solvents.",
+        content: "Rate = k[Substrate][Nucleophile]. Backside attack proceeds with 100% Walden inversion in polar aprotic solvents.",
         cues: [
           "What governs SN2 rate law?",
           "Why does stereochemistry invert?",
@@ -143,6 +153,7 @@ export function createInitialWorkspaceStore() {
           },
         ],
         keyTakeaway: "SN2 is a single concerted step favored by primary substrates, strong nucleophiles, and polar aprotic solvents.",
+        versions: [],
         mindMap: {
           center: "Nucleophilic Substitution",
           nodes: [
@@ -157,10 +168,16 @@ export function createInitialWorkspaceStore() {
         id: "note-bio-mitosis",
         title: "Cell Cycle Checkpoints & Mitosis",
         course: "Cell Biology & Genetics",
+        sourceType: "Topic",
+        folderId: "folder-bio",
         updatedAt: "Yesterday",
+        updatedAtIso: "2026-12-29T14:00:00.000Z",
+        createdAt: "2026-12-27T11:00:00.000Z",
+        lastAccessedAt: "2026-12-29T14:00:00.000Z",
         retentionScore: 89,
         isPinned: false,
         summary: "G1/S restriction point, Cyclin-CDK phosphorylation cascades, and spindle assembly checkpoint.",
+        content: "Mitotic CDK stays constant while Cyclin B builds through G2 to drive nuclear envelope breakdown.",
         cues: ["Role of MPF?", "How is anaphase triggered?"],
         sections: [
           {
@@ -170,6 +187,7 @@ export function createInitialWorkspaceStore() {
           },
         ],
         keyTakeaway: "APC/C ubiquitinates securin to free separase, cleaving cohesin rings at the metaphase-anaphase transition.",
+        versions: [],
         mindMap: {
           center: "Cell Cycle Control",
           nodes: [
@@ -182,10 +200,16 @@ export function createInitialWorkspaceStore() {
         id: "note-macro-policy",
         title: "Fiscal Multipliers & IS-LM Equilibrium",
         course: "Macroeconomics",
+        sourceType: "Paste",
+        folderId: null,
         updatedAt: "5d ago",
+        updatedAtIso: "2026-12-25T16:00:00.000Z",
+        createdAt: "2026-12-24T12:00:00.000Z",
+        lastAccessedAt: "2026-12-25T16:00:00.000Z",
         retentionScore: 91,
         isPinned: false,
         summary: "Keynesian spending multipliers, crowding-out mechanics, and liquidity trap boundary cases.",
+        content: "Expansionary fiscal policy shifts IS right; crowding out vanishes when rates hit the zero lower bound.",
         cues: ["Spending multiplier formula?", "When is crowding out zero?"],
         sections: [
           {
@@ -195,6 +219,7 @@ export function createInitialWorkspaceStore() {
           },
         ],
         keyTakeaway: "Fiscal multiplier = 1 / (1 - MPC); maximizes during liquidity traps.",
+        versions: [],
         mindMap: {
           center: "Fiscal Policy",
           nodes: [
@@ -491,41 +516,91 @@ const formatRelativeDate = (iso) => {
   return `${Math.round(diffHr / 24)}d ago`;
 };
 
+const isParsableDate = (val) => {
+  if (!val) return false;
+  const d = new Date(val);
+  return !Number.isNaN(d.getTime());
+};
+
 export function normalizeFolder(f) {
   if (!f) return null;
+  const raw = !f._id && !f.id && f.folder ? f.folder : f;
+  const rawId = raw?._id || raw?.id;
+  if (!rawId) return null;
   return {
-    id: String(f._id || f.id),
-    name: f.name || "Untitled Folder",
-    color: f.color || "#7c3aed",
-    parentId: f.parentId ? String(f.parentId) : null,
-    createdAt: f.createdAt || null,
-    updatedAt: f.updatedAt || null,
+    id: String(rawId),
+    name: raw.name || "Untitled Folder",
+    color: raw.color || "#7c3aed",
+    parentId: raw.parentId ? String(raw.parentId) : null,
+    ...(typeof raw.noteCount === "number" ? { noteCount: raw.noteCount } : {}),
+    createdAt: raw.createdAt || null,
+    updatedAt: raw.updatedAt || null,
   };
 }
 
 export function normalizeNote(n) {
   if (!n) return null;
+  const raw = !n._id && !n.id && n.note ? n.note : n;
+  const rawId = raw?._id || raw?.id || raw?.noteId;
+  if (!rawId) return null;
+
+  const updatedAtIso = isParsableDate(raw.updatedAtIso)
+    ? raw.updatedAtIso
+    : isParsableDate(raw.updatedAt)
+    ? raw.updatedAt
+    : isParsableDate(raw.createdAt)
+    ? raw.createdAt
+    : null;
+
+  const updatedAtDisplay =
+    raw.updatedAt && !isParsableDate(raw.updatedAt)
+      ? String(raw.updatedAt)
+      : formatRelativeDate(updatedAtIso || raw.createdAt);
+
+  const rawMap = raw.mindMap && typeof raw.mindMap === "object" ? raw.mindMap : {};
+  const mindMap = {
+    center: rawMap.center || raw.title || "Concept Map",
+    nodes: Array.isArray(rawMap.nodes)
+      ? rawMap.nodes.map((nd, idx) => ({
+          id: String(nd?.id || nd?._id || `mm-${idx}`),
+          label: nd?.label || "Concept",
+          branch: nd?.branch || "General",
+          detail: nd?.detail || "",
+        }))
+      : [],
+  };
+
   return {
-    id: String(n._id || n.id),
-    title: n.title || "Untitled Note",
-    course: n.course || "General",
-    sourceType: n.sourceType || "Manual",
-    folderId: n.folderId ? String(n.folderId) : null,
-    shareToken: n.shareToken || null,
-    isDailyNote: Boolean(n.isDailyNote),
-    dailyDate: n.dailyDate || null,
-    lastAccessedAt: n.lastAccessedAt || n.updatedAt || n.createdAt || null,
-    updatedAtIso: n.updatedAt || n.createdAt || null,
-    createdAt: n.createdAt || null,
-    updatedAt: formatRelativeDate(n.updatedAt || n.createdAt),
-    retentionScore: Number(n.retentionScore ?? 90),
-    isPinned: Boolean(n.isPinned),
-    summary: n.summary || "",
-    cues: Array.isArray(n.cues) ? n.cues : [],
-    sections: Array.isArray(n.sections) ? n.sections : [],
-    keyTakeaway: n.keyTakeaway || "",
-    mindMap: n.mindMap || { center: n.title || "Concept Map", nodes: [] },
-    versions: Array.isArray(n.versions) ? n.versions : [],
+    id: String(rawId),
+    title: raw.title || "Untitled Note",
+    course: raw.course || "General",
+    sourceType: raw.sourceType || "Manual",
+    folderId: raw.folderId ? String(raw.folderId) : null,
+    shareToken: raw.shareToken || null,
+    isDailyNote: Boolean(raw.isDailyNote),
+    dailyDate: raw.dailyDate || null,
+    lastAccessedAt: raw.lastAccessedAt || updatedAtIso || raw.createdAt || null,
+    updatedAtIso,
+    createdAt: raw.createdAt || null,
+    updatedAt: updatedAtDisplay,
+    retentionScore: Number(raw.retentionScore ?? 90),
+    isPinned: Boolean(raw.isPinned),
+    summary: raw.summary || "",
+    content: typeof raw.content === "string" ? raw.content : "",
+    cues: Array.isArray(raw.cues) ? raw.cues : [],
+    sections: Array.isArray(raw.sections) ? raw.sections : [],
+    keyTakeaway: raw.keyTakeaway || "",
+    mindMap,
+    versions: (Array.isArray(raw.versions) ? raw.versions : []).map((v, idx) => ({
+      versionId: v?.versionId ? String(v.versionId) : String(v?.id || `v-${idx}`),
+      title: v?.title || "",
+      summary: v?.summary || "",
+      content: typeof v?.content === "string" ? v.content : "",
+      sections: Array.isArray(v?.sections) ? v.sections : [],
+      keyTakeaway: v?.keyTakeaway || "",
+      savedAt: v?.savedAt || null,
+      reason: v?.reason || "manual_edit",
+    })),
   };
 }
 
@@ -920,17 +995,37 @@ export function normalizeDoi(item) {
 }
 
 /**
+ * Fetches JSON data from an API endpoint while preserving HTTP status & error details.
+ */
+async function fetchJsonWithStatus(path) {
+  try {
+    const res = await apiFetch(path, { method: "GET" });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status,
+        message: json?.message || `Request failed (${res.status})`,
+        data: null,
+      };
+    }
+    return { ok: true, status: res.status, message: "", data: json?.data ?? null };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 0,
+      message: err?.message || "Network error",
+      data: null,
+    };
+  }
+}
+
+/**
  * Fetches JSON data from an API endpoint; returns null on non-OK or network failure.
  */
 async function fetchJsonSafe(path) {
-  try {
-    const res = await apiFetch(path, { method: "GET" });
-    if (!res.ok) return null;
-    const json = await res.json().catch(() => null);
-    return json?.data ?? null;
-  } catch {
-    return null;
-  }
+  const res = await fetchJsonWithStatus(path);
+  return res.ok ? res.data : null;
 }
 
 /**
@@ -940,8 +1035,8 @@ export async function hydrateWorkspaceFromServer(user) {
   const base = createEmptyWorkspaceStore(user);
   const [
     dashboard,
-    foldersRaw,
-    notesRaw,
+    foldersRes,
+    notesRes,
     decksRaw,
     occlusionRaw,
     quizzesRaw,
@@ -954,8 +1049,8 @@ export async function hydrateWorkspaceFromServer(user) {
     creditsRaw,
   ] = await Promise.all([
     fetchJsonSafe("/api/dashboard"),
-    fetchJsonSafe("/api/folders"),
-    fetchJsonSafe("/api/notes"),
+    fetchJsonWithStatus("/api/folders"),
+    fetchJsonWithStatus("/api/notes"),
     fetchJsonSafe("/api/flashcards"),
     fetchJsonSafe("/api/flashcards/occlusion"),
     fetchJsonSafe("/api/quizzes"),
@@ -968,6 +1063,17 @@ export async function hydrateWorkspaceFromServer(user) {
     fetchJsonSafe("/api/billing/credits"),
   ]);
 
+  const foldersRaw = foldersRes.ok ? foldersRes.data : null;
+  const notesRaw = notesRes.ok ? notesRes.data : null;
+  const failedSync =
+    !notesRes.ok && notesRes.status !== 401
+      ? notesRes
+      : !foldersRes.ok && foldersRes.status !== 401
+      ? foldersRes
+      : null;
+
+  const foldersList = Array.isArray(foldersRaw) ? foldersRaw : foldersRaw?.folders || [];
+  const notesList = Array.isArray(notesRaw) ? notesRaw : notesRaw?.notes || [];
   const decksList = Array.isArray(decksRaw) ? decksRaw : decksRaw?.decks || [];
   const profile = dashboard?.profile || {};
   const credits = creditsRaw || dashboard?.credits || {};
@@ -983,6 +1089,8 @@ export async function hydrateWorkspaceFromServer(user) {
     ...base,
     isTrialMode: false,
     hydrating: false,
+    hydrationError: failedSync ? failedSync.message : null,
+    hydrationStatus: failedSync ? failedSync.status : null,
     onboardingComplete: Boolean(profile.onboardingGoal || user?.onboardingGoal),
     preferences: {
       ...base.preferences,
@@ -1014,8 +1122,8 @@ export async function hydrateWorkspaceFromServer(user) {
       meanQuizScore: Number(analyticsRaw?.meanQuizScore ?? 0),
       cardsStabilized: Number(analyticsRaw?.cardsStabilized ?? 0),
     },
-    folders: Array.isArray(foldersRaw) ? foldersRaw.map(normalizeFolder).filter(Boolean) : [],
-    notes: Array.isArray(notesRaw) ? notesRaw.map(normalizeNote).filter(Boolean) : [],
+    folders: foldersList.map(normalizeFolder).filter(Boolean),
+    notes: notesList.map(normalizeNote).filter(Boolean),
     decks: decksList.map(normalizeDeck).filter(Boolean),
     occlusionDecks: Array.isArray(occlusionRaw) ? occlusionRaw.map(normalizeOcclusion).filter(Boolean) : [],
     quizzes: Array.isArray(quizzesRaw) ? quizzesRaw.map(normalizeQuiz).filter(Boolean) : [],
@@ -1029,6 +1137,96 @@ export async function hydrateWorkspaceFromServer(user) {
     doiCatalog: Array.isArray(analyticsRaw?.pinnedDois)
       ? analyticsRaw.pinnedDois.map(normalizeDoi).filter(Boolean)
       : [],
+  };
+}
+
+/**
+ * Merges a completed server hydration payload with any concurrent local mutations
+ * made while the hydration request was in flight so newly created/edited/deleted
+ * items are never overwritten by a stale hydration snapshot.
+ */
+export function mergeHydratedWorkspaceState(
+  prev = {},
+  hydrated = {},
+  mutations = {},
+  { preserveUnseenPrev = false } = {}
+) {
+  const mergeCollection = (
+    hydratedList = [],
+    prevList = [],
+    upserts = new Map(),
+    deletes = new Set()
+  ) => {
+    const upsertMap = upserts instanceof Map ? upserts : new Map();
+    const deleteSet = deletes instanceof Set ? deletes : new Set();
+
+    const baseFiltered = (Array.isArray(hydratedList) ? hydratedList : [])
+      .filter((item) => item?.id && !deleteSet.has(item.id))
+      .map((item) => (upsertMap.has(item.id) ? upsertMap.get(item.id) : item));
+
+    const seenIds = new Set(baseFiltered.map((item) => item.id));
+    const prepended = [];
+
+    for (const item of upsertMap.values()) {
+      if (item?.id && !deleteSet.has(item.id) && !seenIds.has(item.id)) {
+        prepended.push(item);
+        seenIds.add(item.id);
+      }
+    }
+
+    if (preserveUnseenPrev && Array.isArray(prevList)) {
+      for (const item of prevList) {
+        if (item?.id && !deleteSet.has(item.id) && !seenIds.has(item.id)) {
+          prepended.push(item);
+          seenIds.add(item.id);
+        }
+      }
+    }
+
+    return [...prepended, ...baseFiltered];
+  };
+
+  const folderDeletes =
+    mutations?.folderDeletes instanceof Set ? mutations.folderDeletes : new Set();
+
+  const mergedFolders = mergeCollection(
+    hydrated.folders,
+    prev?.folders,
+    mutations?.folderUpserts,
+    folderDeletes
+  ).map((f) =>
+    f.parentId && folderDeletes.has(f.parentId) ? { ...f, parentId: null } : f
+  );
+
+  const mergedNotes = mergeCollection(
+    hydrated.notes,
+    prev?.notes,
+    mutations?.noteUpserts,
+    mutations?.noteDeletes
+  ).map((n) =>
+    n.folderId && folderDeletes.has(n.folderId) ? { ...n, folderId: null } : n
+  );
+
+  const mergedDecks = mergeCollection(
+    hydrated.decks,
+    prev?.decks,
+    mutations?.deckUpserts,
+    mutations?.deckDeletes
+  );
+
+  const mergedQuizzes = mergeCollection(
+    hydrated.quizzes,
+    prev?.quizzes,
+    mutations?.quizUpserts,
+    mutations?.quizDeletes
+  );
+
+  return {
+    ...hydrated,
+    folders: mergedFolders,
+    notes: mergedNotes,
+    decks: mergedDecks,
+    quizzes: mergedQuizzes,
   };
 }
 
@@ -1060,7 +1258,15 @@ export function saveWorkspaceStore(store) {
  * - For real users: returns server data or surfaces the real error (never injects fake demo data).
  * - For trial users (or offline fallback when explicitly allowed): falls back to fallbackFn().
  */
-export async function syncWithServerOrLocal(path, options, fallbackFn, { allowFallback = false } = {}) {
+export async function syncWithServerOrLocal(
+  path,
+  options,
+  fallbackFn,
+  { allowFallback = false, localOnly = false } = {}
+) {
+  if (localOnly) {
+    return { fromServer: false, ok: true, data: fallbackFn ? fallbackFn() : null };
+  }
   try {
     const res = await apiFetch(path, options);
     if (res.status === 402) {

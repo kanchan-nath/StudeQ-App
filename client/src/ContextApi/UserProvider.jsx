@@ -22,8 +22,11 @@ const shouldSkipInitialFetch = () => {
   const PUBLIC_PATHS = isDevPreview
     ? ["/login", "/register", "/verify-email", "/reset-password"]
     : ["/", "/login", "/register", "/verify-email", "/reset-password"];
+  const pathname = typeof window !== "undefined" ? window.location.pathname : "/";
+  const isPublicPath =
+    PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/shared/");
   const hasStoredTokens = Boolean(getAccessToken() || getRefreshToken());
-  return PUBLIC_PATHS.includes(window.location.pathname) && !hasStoredTokens;
+  return isPublicPath && !hasStoredTokens;
 };
 
 const UserProvider = ({ children }) => {

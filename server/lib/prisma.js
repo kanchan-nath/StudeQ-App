@@ -25,7 +25,13 @@ if (isTestWithoutDb) {
         connectionString: process.env.POSTGRES_URL,
         max: Number(process.env.DB_POOL_MAX) || 10,
         idleTimeoutMillis: 30_000,
-        connectionTimeoutMillis: 5_000,
+        connectionTimeoutMillis: Number(process.env.PG_CONNECTION_TIMEOUT_MS) || 15_000,
+        keepAlive: true,
+        keepAliveInitialDelayMillis: 10_000,
+    })
+
+    pool.on("error", (err) => {
+        logger.error("PostgreSQL pool error:", err.message)
     })
 
     const adapter = new PrismaPg(pool)

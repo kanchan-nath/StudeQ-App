@@ -1,4 +1,3 @@
-import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -6,11 +5,11 @@ import App from "../App.jsx";
 import LoaderProvider from "../ContextApi/LoaderProvider.jsx";
 import UserContext from "../ContextApi/UserContext.js";
 
-function renderAppAt(route) {
+function renderAppAt(route, user = { id: "u1", name: "Trial Task", isTrial: true }) {
   return render(
     <LoaderProvider>
       <UserContext.Provider
-        value={{ user: { id: "u1", name: "Trial Task", isTrial: true }, setUser: vi.fn(), loading: false, status: "success" }}
+        value={{ user, setUser: vi.fn(), loading: false, status: "success" }}
       >
         <MemoryRouter initialEntries={[route]}>
           <App />
@@ -83,7 +82,7 @@ describe("Extended Workspace Flows: Capture, Card Builder, Study Room Chat, Bill
 
   it("Server 402 response triggers instant 8B Paywall dialog cleanly", async () => {
     fetch.mockResolvedValue({ status: 402, ok: false });
-    renderAppAt("/dashboard");
+    renderAppAt("/dashboard", { id: "real-402", name: "Real Scholar", isTrial: false });
 
     fireEvent.click(await screen.findByRole("button", { name: /^Topic$/i }));
     const topicInput = await screen.findByPlaceholderText(/What topic do you want to master/i);

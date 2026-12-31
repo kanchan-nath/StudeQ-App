@@ -3,6 +3,17 @@
 All notable changes to **StudeQ** are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`), synchronized across `package.json`, `client/package.json`, `server/package.json`, and displayed subtly in the private workspace footer (`vX.Y.Z`).
 
+## [2.9.0] - 2026-12-31
+### Added
+- Manual Cornell note creator and editor (`/notes/new` and `/notes/:id/edit`) wired to `createManualNote` (`POST /api/notes`) and `updateNote` (`PATCH /api/notes/:id`), automatically recording version history snapshots on edit.
+- Public read-only note sharing route `/shared/notes/:token` backed by unauthenticated `GET /api/notes/shared/:token` returning sanitized public note fields only (`SharedPublicNoteViewer` + `fetchSharedNote`).
+- Dedicated `notesStateAndApi.test.jsx` Vitest suite, `notesBatch1.test.js` Jest+Supertest suite, and Desktop (`notes-desktop.spec.js`) + Mobile (`notes-mobile.spec.js`) Playwright E2E suites.
+
+### Fixed
+- Notes & Folders state sync (`WorkspaceProvider.jsx`, `workspaceApi.js`): unwrapped `GET /api/folders` `{ folders, counts }` and `POST`/`PATCH` `{ folder }` responses, fixed `restoreNoteVersion` to resolve `versionId` UUIDs instead of array indices, enforced `localOnly` trial isolation across Notes/Synthesis/Quiz/Deck flows, fixed initial hydration race merging concurrent local mutations, and skipped unauthenticated `/api/auth/me` on `/shared/` routes (`UserProvider.jsx`).
+- Notes Studio UI & WCAG 2.2 AA (`NotesStudioPage.jsx`, `NoteActionMenu.jsx`, `FolderSidebarStrip.jsx`, `CuratedCatalogPanel.jsx`, `SlideDeckStudioPanel.jsx`, `AppShell.jsx`, `global.css`): fixed Curated Note Pack cloning (`cloneCuratedPack` -> Note instead of Deck), Bionic Reading KaTeX math (`transformToBionicSegments`), dynamic Mind Map SVG layout/wrap/zoom, mobile `NoteActionMenu` bottom sheet, `FolderSidebarStrip` touch targets, `AppShell` 320px header, `:focus-visible` outlines, and `scroll-padding`.
+- Backend Notes, Mind Map & DB hardening (`batch2.validator.js`, `notes.controller.js`, `noteService.js`, `folderService.js`, `aiStudio.route.js`, `prisma.js`, `health.controller.js`, `redisClient.js`, `rateLimiter.middleware.js`): removed `.partial()` defaults wiping omitted fields on `PATCH /api/notes/:id`, refunded credits on invalid IDs or empty LLM mind maps, validated `POST /api/ai/slide-deck`, bumped Postgres connection timeout to 15s, and deduped Redis `lazyConnect` handshake.
+
 ## [2.8.2] - 2026-12-27
 ### Fixed
 - Persistent 90-day sessions across tabs and popups: added `maxAge` to `accessToken` (1d) and `refreshToken` (90d) cookies in `server/controllers/auth.controller.js`, updated default token lifetimes in `server/helpers/generateToken.js` and `render.yaml`, and returned `refreshToken` in login/refresh payloads for cross-site browser compatibility.

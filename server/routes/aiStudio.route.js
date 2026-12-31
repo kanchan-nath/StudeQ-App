@@ -8,6 +8,7 @@ import { TUTOR_PERSONAS, SUPPORTED_LANGUAGES } from "../utils/tutorPrompt.util.j
 import { gradeEssayWithFallback } from "../utils/essayGrader.util.js"
 import { generateSlideDeckFromText, exportSlideDeckHtml } from "../utils/slideDeck.util.js"
 import { validateAndRedeemPromoCode } from "../utils/promoCode.util.js"
+import { slideDeckBodySchema } from "../validators/batch2.validator.js"
 import defaultLlmRouter from "../adapters/llm/llmRouter.js"
 
 const router = Router()
@@ -92,11 +93,17 @@ router.post(
     "/ai/slide-deck",
     verifyJWT,
     asyncHandler(async (req, res) => {
-        const { title = "Study Presentation", sourceText = "", slideCount = 6, language = "en" } = req.body || {}
-        if (!String(title || "").trim() && !String(sourceText || "").trim()) {
-            throw new ApiError(400, "Provide a title or sourceText to generate slides.")
+        const parsed = slideDeckBodySchema.safeParse(req.body ?? {})
+        if (!parsed.success) {
+            throw new ApiError(400, parsed.error.issues.map((e) => e.message).join(", "))
         }
-        const deck = generateSlideDeckFromText({ title, sourceText, slideCount, language })
+        const { title, sourceText, slideCount, language } = parsed.data
+        const deck = generateSlideDeckFromText({
+            title: title || "Study Presentation",
+            sourceText,
+            slideCount,
+            language,
+        })
         const html = exportSlideDeckHtml(deck)
         return res.status(200).json(new ApiResponse(200, { deck, html }, "Slide deck generated"))
     })

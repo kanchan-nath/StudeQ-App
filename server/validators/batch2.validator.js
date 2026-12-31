@@ -1,34 +1,66 @@
 import { z } from "zod"
 
+const objectIdOrNull = z
+    .string()
+    .refine((val) => /^[a-fA-F0-9]{24}$/.test(val), "Invalid folder ID format")
+    .nullable()
+
+const noteSectionSchema = z.object({
+    heading: z.string().trim().min(1, "Section heading is required"),
+    body: z.string().trim().min(1, "Section body is required"),
+    highlight: z.string().trim().optional().default(""),
+})
+
 export const createManualNoteSchema = z.object({
     title: z.string().trim().min(1, "Title is required").max(160),
     course: z.string().trim().max(80).default("General"),
-    summary: z.string().trim().max(1000).optional().default(""),
+    folderId: objectIdOrNull.optional(),
+    summary: z.string().trim().max(2000).optional().default(""),
     content: z.string().trim().max(80000).optional().default(""),
     cues: z.array(z.string().trim()).optional().default([]),
-    sections: z
-        .array(
-            z.object({
-                heading: z.string().trim().min(1),
-                body: z.string().trim().min(1),
-                highlight: z.string().trim().optional().default(""),
-            })
-        )
-        .optional()
-        .default([]),
-    keyTakeaway: z.string().trim().optional().default(""),
+    sections: z.array(noteSectionSchema).optional().default([]),
+    keyTakeaway: z.string().trim().max(4000).optional().default(""),
 })
 
-export const updateNoteSchema = createManualNoteSchema.partial()
+// Separate optional schema (without defaults) so partial PATCH never overwrites omitted fields
+export const updateNoteSchema = z
+    .object({
+        title: z.string().trim().min(1, "Title is required").max(160).optional(),
+        course: z.string().trim().max(80).optional(),
+        folderId: objectIdOrNull.optional(),
+        summary: z.string().trim().max(2000).optional(),
+        content: z.string().trim().max(80000).optional(),
+        cues: z.array(z.string().trim()).optional(),
+        sections: z.array(noteSectionSchema).optional(),
+        keyTakeaway: z.string().trim().max(4000).optional(),
+    })
+    .refine((data) => Object.keys(data).length > 0, {
+        message: "At least one note field is required to update",
+    })
 
 export const togglePinSchema = z.object({
     isPinned: z.boolean(),
 })
 
-const objectIdOrNull = z
-    .string()
-    .refine((val) => /^[a-fA-F0-9]{24}$/.test(val), "Invalid folder ID format")
-    .nullable()
+export const shareTokenParamSchema = z.object({
+    token: z
+        .string()
+        .trim()
+        .min(8, "Invalid share token")
+        .max(128, "Invalid share token")
+        .regex(/^[A-Za-z0-9_-]+$/, "Invalid share token format"),
+})
+
+export const slideDeckBodySchema = z
+    .object({
+        title: z.string().trim().max(200).optional().default(""),
+        sourceText: z.string().trim().max(50000).optional().default(""),
+        slideCount: z.coerce.number().optional().default(6),
+        language: z.string().trim().min(1).max(12).optional().default("en"),
+    })
+    .refine((d) => Boolean(d.title || d.sourceText), {
+        message: "Provide a title or sourceText to generate slides.",
+    })
 
 const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/
 const isValidCalendarDate = (value) => {
