@@ -440,7 +440,7 @@ export function filterUnifiedSearch(query = "", workspaceData = {}, courseFilter
       if (courseFilter !== "All Courses" && item.course && item.course !== courseFilter) {
         continue;
       }
-      const haystack = `${item.title || ""} ${item.course || ""} ${item.summary || ""}`.toLowerCase();
+      const haystack = `${item.title || ""} ${item.course || ""} ${item.summary || ""} ${item.keyTakeaway || ""}`.toLowerCase();
       if (!q || haystack.includes(q)) {
         results.push({
           id: item.id,
