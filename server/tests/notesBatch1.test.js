@@ -17,8 +17,11 @@ const { createNotesController } = await import("../controllers/notes.controller.
 const { createFolderController } = await import("../controllers/folder.controller.js")
 const { requireCredits } = await import("../middlewares/requireCredits.middleware.js")
 const { CREDIT_COSTS } = await import("../constants/credits.constant.js")
+const { slideDeckBodySchema } = await import("../validators/batch2.validator.js")
+const { generateSlideDeckFromText, exportSlideDeckHtml } = await import("../utils/slideDeck.util.js")
 const { default: aiStudioRouter } = await import("../routes/aiStudio.route.js")
 const { default: redisClient, ensureRedisConnected } = await import("../lib/redisClient.js")
+await import("web-push")
 const { createApp } = await import("../app.js")
 
 function makeMemoryCache() {
@@ -364,7 +367,6 @@ describe("Batch 1: Notes, Folders, Daily Note, Share, Version History, MindMap &
     test("Mind Map normalizes nodes and refunds credits on invalid ID, LLM error, or empty nodes", async () => {
         // 1) Normal generation normalizes missing node id/branch
         const okStack = buildStack({ llmMode: "ok", bonusCredits: 0 })
-        const noteRes = await okStack.app.post ? null : null
         const created = await request(okStack.app).post("/api/notes").send({ title: "SN2", course: "Chem" })
         const noteId = created.body.data._id
 
@@ -398,23 +400,27 @@ describe("Batch 1: Notes, Folders, Daily Note, Share, Version History, MindMap &
         expect(balEmpty.dailyRemaining).toBe(15)
     })
 
-    test("Slide Deck endpoint rejects empty payload with 400 and generates XSS-safe HTML", async () => {
-        const jwt = (await import("jsonwebtoken")).default
-        const token = jwt.sign({ userId: 1, type: "access" }, process.env.ACCESS_TOKEN_SECRET, { expiresIn: "15m" })
-
+    test("Slide Deck schema rejects empty payload and utility exports XSS-safe HTML", async () => {
         const { app } = buildStack()
-        // Wait: verifyJWT reads prisma.user.findUnique — use slideDeck util + schema check directly if DB mocked,
-        // or test slideDeckBodySchema + exportSlideDeckHtml directly
-        const { slideDeckBodySchema } = await import("../validators/batch2.validator.js")
         expect(slideDeckBodySchema.safeParse({}).success).toBe(false)
         expect(slideDeckBodySchema.safeParse({ title: "   ", sourceText: "   " }).success).toBe(false)
         expect(slideDeckBodySchema.safeParse({ title: "Organic Chemistry" }).success).toBe(true)
         expect(slideDeckBodySchema.safeParse({ sourceText: "SN2 is a concerted mechanism." }).success).toBe(true)
 
+        const deck = generateSlideDeckFromText({
+            title: "Chem <script>alert(1)</script>",
+            sourceText: "SN2 proceeds by concerted backside nucleophilic substitution. Polar aprotic solvents speed up the reaction.",
+            slideCount: 4,
+            language: "en",
+        })
+        expect(deck.slides).toHaveLength(4)
+        const html = exportSlideDeckHtml(deck)
+        expect(html).not.toContain("<script>alert(1)</script>")
+        expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;")
+
         // Ensure unauthenticated request to /api/ai/slide-deck is blocked with 401
         const unauth = await request(app).post("/api/ai/slide-deck").send({})
         expect(unauth.status).toBe(401)
-        expect(token).toBeTruthy()
     })
 
     test("ensureRedisConnected fails fast when client status is end", async () => {
