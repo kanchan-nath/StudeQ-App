@@ -482,8 +482,8 @@ test.describe("Mobile Notes & Mind Maps QA — Trial User", () => {
 
     await detailPage.bionicTab.click();
     await expect(page.getByText(/Bionic Reading Mode/i)).toBeVisible();
-    // KaTeX renders formula nodes without an ARIA role; verify math DOM exists instead of raw "$E = mc^2$"
-    await expect(page.locator(".katex").first()).toBeVisible();
+    await expect(page.getByTestId("inline-math").first()).toBeVisible();
+    await expect(page.getByText("$E = mc^2$")).toBeHidden();
     await detailPage.cornellTab.click();
 
     await detailPage.editAndSave({ title: "Mobile Trial Kinetics v2" });
