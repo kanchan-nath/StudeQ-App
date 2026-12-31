@@ -134,9 +134,9 @@ async function expectKeyboardFocusVisible(page, locator) {
 }
 
 async function createAuthStorageState(browser, creds) {
-  const context = await browser.newContext({ viewport: MOBILE_390, hasTouch: true });
+  const context = await browser.newContext({ baseURL: BASE_URL, viewport: MOBILE_390, hasTouch: true });
   const page = await context.newPage();
-  await page.goto(`${BASE_URL}/login`);
+  await page.goto("/login");
   await page.getByLabel("University or Personal Email").fill(creds.email);
   await page.getByLabel("Password", { exact: true }).fill(creds.password);
   await page.getByRole("button", { name: /Log in to Studio/i }).click();
@@ -144,6 +144,18 @@ async function createAuthStorageState(browser, creds) {
   const state = await context.storageState();
   await context.close();
   return state;
+}
+
+async function verifySharedLinkPublicly(browser, shareHref, expectedTitle) {
+  const anonCtx = await browser.newContext({ baseURL: BASE_URL, viewport: REFLOW_320, hasTouch: true });
+  const anonPage = await anonCtx.newPage();
+  const anonWatchers = attachErrorWatchers(anonPage);
+  await anonPage.goto(shareHref);
+  await expect(anonPage.getByText("Read-Only View")).toBeVisible();
+  await expect(anonPage.getByRole("heading", { name: expectedTitle })).toBeVisible();
+  await expectNoHorizontalOverflow(anonPage);
+  anonWatchers.assertClean();
+  await anonCtx.close();
 }
 
 class MobileNotesPage {
@@ -342,6 +354,7 @@ test.describe("Mobile Notes & Mind Maps QA — Trial User", () => {
 
   test.beforeEach(async ({ browser }) => {
     context = await browser.newContext({
+      baseURL: BASE_URL,
       storageState: trialStorageState,
       viewport: MOBILE_390,
       hasTouch: true,
@@ -472,6 +485,7 @@ test.describe("Mobile Notes & Mind Maps QA — Trial User", () => {
 
     await detailPage.bionicTab.click();
     await expect(page.getByText(/Bionic Reading Mode/i)).toBeVisible();
+    // KaTeX renders formula nodes without an ARIA role; verify math DOM exists instead of raw "$E = mc^2$"
     await expect(page.locator(".katex").first()).toBeVisible();
     await detailPage.cornellTab.click();
 
@@ -517,6 +531,7 @@ test.describe("Mobile Notes & Mind Maps QA — Real DB User & Public Share", () 
 
   test.beforeEach(async ({ browser }) => {
     context = await browser.newContext({
+      baseURL: BASE_URL,
       storageState: realStorageState,
       viewport: MOBILE_390,
       hasTouch: true,
@@ -570,19 +585,8 @@ test.describe("Mobile Notes & Mind Maps QA — Real DB User & Public Share", () 
     await expect(openSharedLink).toBeVisible();
     const shareHref = await openSharedLink.getAttribute("href");
     expect(shareHref).toMatch(/^\/shared\/notes\/.+/);
+    await verifySharedLinkPublicly(browser, shareHref, noteTitle);
 
-    // Verify public shared route works unauthenticated on 320px mobile
-    const anonCtx = await browser.newContext({ viewport: REFLOW_320, hasTouch: true });
-    const anonPage = await anonCtx.newPage();
-    const anonWatchers = attachErrorWatchers(anonPage);
-    await anonPage.goto(shareHref);
-    await expect(anonPage.getByText("Read-Only View")).toBeVisible();
-    await expect(anonPage.getByRole("heading", { name: noteTitle })).toBeVisible();
-    await expectNoHorizontalOverflow(anonPage);
-    anonWatchers.assertClean();
-    await anonCtx.close();
-
-    // Clean up real DB artifacts
     await detailPage.deleteCurrentNote();
     await notesPage.deleteFolder(folderName);
     watchers.assertClean();
