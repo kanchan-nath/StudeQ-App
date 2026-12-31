@@ -703,11 +703,61 @@ describe("WorkspaceProvider Notes & Mind Maps — Trial User (isTrial: true)", (
       expect(slides.deck.slides.length).toBeGreaterThanOrEqual(3);
     });
 
-    // Verify ZERO network requests hit backend during trial Notes operations
-    const notesOrFolderCalls = fetchMock.mock.calls.filter(([u]) =>
-      String(u).includes("/api/notes") || String(u).includes("/api/folders") || String(u).includes("/api/ai/slide-deck")
-    );
-    expect(notesOrFolderCalls).toHaveLength(0);
+    // Synthesize note, Turn Into Quiz / Flashcards & Question Bank clone stay local in trial mode
+    let synthOut;
+    await act(async () => {
+      synthOut = await ctx.synthesizeMaterial({
+        sourceType: "Paste",
+        title: "Trial Pasted Synthesis",
+        rawText: "Entropy increases in spontaneous irreversible processes.",
+      });
+    });
+    expect(synthOut?.id).toMatch(/^note-/);
+    expect(synthOut?.note?.sourceType).toBe("Paste");
+
+    let quizOut;
+    await act(async () => {
+      quizOut = await ctx.addCustomQuiz({
+        title: "Trial Note Quiz",
+        sourceType: "Note",
+        noteId: created.id,
+        topic: created.title,
+      });
+    });
+    expect(quizOut?.id).toMatch(/^quiz-/);
+
+    let deckOut;
+    await act(async () => {
+      deckOut = await ctx.generateAiFlashcardDeck({
+        title: "Trial Note Deck",
+        sourceType: "Note",
+        noteId: created.id,
+        topic: created.title,
+      });
+    });
+    expect(deckOut?.id).toMatch(/^deck-/);
+
+    const qBank = CATALOG_ITEMS.find((i) => i.type === "Question Bank");
+    await act(async () => {
+      const clonedBank = await ctx.cloneCuratedPack(qBank);
+      expect(clonedBank.ok).toBe(true);
+      expect(clonedBank.kind).toBe("deck");
+      expect(clonedBank.deck?.id).toMatch(/^deck-/);
+    });
+
+    // Verify ZERO network requests hit backend during trial Notes, Synthesis, Quiz, or Deck operations
+    const trialNetworkCalls = fetchMock.mock.calls.filter(([u]) => {
+      const s = String(u);
+      return (
+        s.includes("/api/notes") ||
+        s.includes("/api/folders") ||
+        s.includes("/api/ai/slide-deck") ||
+        s.includes("/api/capture/synthesize") ||
+        s.includes("/api/quizzes/generate") ||
+        s.includes("/api/flashcards")
+      );
+    });
+    expect(trialNetworkCalls).toHaveLength(0);
 
     // Verify localStorage persistence
     const persisted = JSON.parse(localStorage.getItem("studeq_workspace_trial_v1"));
