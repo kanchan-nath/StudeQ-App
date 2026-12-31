@@ -27,7 +27,14 @@ import {
   scoreQuizSubmission,
   buildLocalQuizCoaching,
   generateExamDayPlan,
+  hasTrackedNoteFieldChanged,
+  buildLocalNoteVersionSnapshot,
+  sortNoteVersionsNewestFirst,
+  buildFallbackMindMap,
+  buildLocalSlideDeck,
+  buildPrintableSlideDeckHtml,
 } from "../lib/workspaceEngine.js";
+import { buildNotePayloadFromCatalogPack } from "../lib/studyCatalog.js";
 import {
   initNotificationAudioUnlock,
   isNotificationSoundEnabled,
@@ -1148,14 +1155,21 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         background: false,
       });
 
+      const nowIso = new Date().toISOString();
       const localNoteId = `note-${Date.now()}`;
-      const localNote = {
+      const localNote = normalizeNote({
         id: localNoteId,
         title: cleanTitle,
         course: targetCourse,
+        sourceType,
+        folderId: null,
+        createdAt: nowIso,
+        updatedAtIso: nowIso,
+        lastAccessedAt: nowIso,
         updatedAt: "Just now",
         retentionScore: 95,
         isPinned: false,
+        content: rawText.trim(),
         summary:
           rawText.trim() ||
           `AI-synthesized ${sourceType} study guide with Cornell cues, bionic highlights, and linked recall questions.`,
@@ -1170,6 +1184,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
           },
         ],
         keyTakeaway: `${cleanTitle} ready for active recall and FSRS scheduling.`,
+        versions: [],
         mindMap: {
           center: cleanTitle,
           nodes: [
@@ -1177,7 +1192,7 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
             { id: "n-b", label: "Exam Trap", branch: "Remediation", detail: "Watch boundary conditions and rate limits." },
           ],
         },
-      };
+      });
 
       let requestOptions;
       if (fileList.length > 0) {
@@ -1281,24 +1296,260 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   );
 
   // --- Section 2: Notes & Mind Maps ---
+  const createManualNote = useCallback(
+    async ({
+      title = "",
+      course = "All Courses",
+      summary = "",
+      content = "",
+      cues = [],
+      sections = [],
+      keyTakeaway = "",
+      folderId = null,
+    } = {}) => {
+      const cleanTitle = String(title || "").trim();
+      if (!cleanTitle) {
+        return { ok: false, error: "Title is required", status: 400 };
+      }
+
+      const targetCourse = resolveCourse(course);
+      const cleanSummary = String(summary || "").trim();
+      const cleanContent = String(content || "").trim();
+      const cleanCues = (Array.isArray(cues) ? cues : [])
+        .map((c) => String(c || "").trim())
+        .filter(Boolean);
+      const cleanSections = (Array.isArray(sections) ? sections : [])
+        .map((s) => ({
+          heading: String(s?.heading || "").trim(),
+          body: String(s?.body || "").trim(),
+          highlight: String(s?.highlight || "").trim(),
+        }))
+        .filter((s) => s.heading && s.body);
+      const cleanKeyTakeaway = String(keyTakeaway || "").trim();
+      const targetFolderId = folderId ? String(folderId) : null;
+      const nowIso = new Date().toISOString();
+
+      const localNote = normalizeNote({
+        id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        title: cleanTitle,
+        course: targetCourse,
+        sourceType: "Manual",
+        folderId: targetFolderId,
+        summary: cleanSummary || (cleanContent ? cleanContent.slice(0, 180) : ""),
+        content: cleanContent,
+        cues: cleanCues,
+        sections: cleanSections,
+        keyTakeaway: cleanKeyTakeaway,
+        retentionScore: 92,
+        isPinned: false,
+        createdAt: nowIso,
+        updatedAtIso: nowIso,
+        lastAccessedAt: nowIso,
+        updatedAt: "Just now",
+        versions: [],
+        mindMap: { center: cleanTitle, nodes: [] },
+      });
+
+      const requestBody = {
+        title: cleanTitle,
+        course: targetCourse,
+        summary: cleanSummary,
+        content: cleanContent,
+        cues: cleanCues,
+        sections: cleanSections,
+        keyTakeaway: cleanKeyTakeaway,
+        ...(targetFolderId ? { folderId: targetFolderId } : {}),
+      };
+
+      const res = await syncWithServerOrLocal(
+        "/api/notes",
+        { method: "POST", body: JSON.stringify(requestBody) },
+        () => localNote,
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+
+      if (res.quotaExceeded) {
+        setPaywallState({ open: true, reason: "Credits exhausted for creating notes." });
+        return { ok: false, blockedByQuota: true, status: 402, error: "Credits exhausted" };
+      }
+
+      if (!res.ok) {
+        const msg = res.message || "Could not create note";
+        setErrorState({ code: res.status || "ERROR", title: "Create Note Failed", message: msg });
+        return { ok: false, error: msg, status: res.status };
+      }
+
+      let saved = res.fromServer ? normalizeNote(res.data?.note || res.data) : localNote;
+
+      if (res.fromServer && targetFolderId && saved && saved.folderId !== targetFolderId) {
+        const moveRes = await syncWithServerOrLocal(
+          `/api/notes/${saved.id}/move`,
+          { method: "PATCH", body: JSON.stringify({ folderId: targetFolderId }) },
+          null,
+          { allowFallback: false }
+        );
+        if (moveRes.ok && moveRes.data) {
+          saved = normalizeNote(moveRes.data);
+        }
+      }
+
+      if (saved) {
+        setStore((prev) => ({
+          ...prev,
+          notes: [saved, ...(prev.notes || []).filter((n) => n.id !== saved.id)],
+        }));
+      }
+      return { ok: true, id: saved?.id, note: saved };
+    },
+    [resolveCourse, store.isTrialMode, initialStore]
+  );
+
+  const updateNote = useCallback(
+    async (noteId, updates = {}) => {
+      const existing = (store.notes || []).find((n) => n.id === noteId);
+      if (!existing) {
+        const msg = "Note not found";
+        if (!store.isTrialMode && !initialStore) {
+          setErrorState({ code: 404, title: "Update Note Failed", message: msg });
+        }
+        return { ok: false, error: msg, status: 404 };
+      }
+
+      const sanitized = {};
+      if (updates.title !== undefined) {
+        const cleanTitle = String(updates.title || "").trim();
+        if (!cleanTitle) {
+          return { ok: false, error: "Title is required", status: 400 };
+        }
+        sanitized.title = cleanTitle;
+      }
+      if (updates.course !== undefined) {
+        sanitized.course = resolveCourse(updates.course);
+      }
+      if (updates.summary !== undefined) {
+        sanitized.summary = String(updates.summary || "").trim();
+      }
+      if (updates.content !== undefined) {
+        sanitized.content = String(updates.content || "").trim();
+      }
+      if (updates.cues !== undefined) {
+        sanitized.cues = (Array.isArray(updates.cues) ? updates.cues : [])
+          .map((c) => String(c || "").trim())
+          .filter(Boolean);
+      }
+      if (updates.sections !== undefined) {
+        sanitized.sections = (Array.isArray(updates.sections) ? updates.sections : [])
+          .map((s) => ({
+            heading: String(s?.heading || "").trim(),
+            body: String(s?.body || "").trim(),
+            highlight: String(s?.highlight || "").trim(),
+          }))
+          .filter((s) => s.heading && s.body);
+      }
+      if (updates.keyTakeaway !== undefined) {
+        sanitized.keyTakeaway = String(updates.keyTakeaway || "").trim();
+      }
+
+      const hasBodyUpdates = Object.keys(sanitized).length > 0;
+      const hasFolderUpdate = updates.folderId !== undefined;
+
+      const buildLocalUpdated = () => {
+        const nowIso = new Date().toISOString();
+        const nextVersions = [...(existing.versions || [])];
+        if (hasTrackedNoteFieldChanged(existing, sanitized)) {
+          nextVersions.push(buildLocalNoteVersionSnapshot(existing, "manual_edit"));
+        }
+        return normalizeNote({
+          ...existing,
+          ...sanitized,
+          ...(hasFolderUpdate ? { folderId: updates.folderId ? String(updates.folderId) : null } : {}),
+          versions: nextVersions.slice(-20),
+          updatedAt: "Just now",
+          updatedAtIso: nowIso,
+          lastAccessedAt: nowIso,
+        });
+      };
+
+      let saved = existing;
+      if (hasBodyUpdates || !hasFolderUpdate) {
+        const res = await syncWithServerOrLocal(
+          `/api/notes/${noteId}`,
+          { method: "PATCH", body: JSON.stringify(sanitized) },
+          buildLocalUpdated,
+          { allowFallback: store.isTrialMode || Boolean(initialStore) }
+        );
+        if (res.quotaExceeded) {
+          setPaywallState({ open: true, reason: "Credits exhausted for updating notes." });
+          return { ok: false, blockedByQuota: true, status: 402, error: "Credits exhausted" };
+        }
+        if (!res.ok) {
+          const msg = res.message || "Could not update note";
+          setErrorState({ code: res.status || "ERROR", title: "Update Note Failed", message: msg });
+          return { ok: false, error: msg, status: res.status };
+        }
+        saved = res.fromServer ? normalizeNote(res.data?.note || res.data) : res.data;
+      } else if (store.isTrialMode || initialStore) {
+        saved = buildLocalUpdated();
+      }
+
+      if (hasFolderUpdate && !store.isTrialMode && !initialStore) {
+        const targetFolderId = updates.folderId ? String(updates.folderId) : null;
+        if (String(saved?.folderId || "") !== String(targetFolderId || "")) {
+          const moveRes = await syncWithServerOrLocal(
+            `/api/notes/${noteId}/move`,
+            { method: "PATCH", body: JSON.stringify({ folderId: targetFolderId }) },
+            null,
+            { allowFallback: false }
+          );
+          if (!moveRes.ok) {
+            const msg = moveRes.message || "Could not move note to folder";
+            setErrorState({ code: moveRes.status || "ERROR", title: "Move Note Failed", message: msg });
+            return { ok: false, error: msg, status: moveRes.status };
+          }
+          if (moveRes.data) saved = normalizeNote(moveRes.data);
+        }
+      }
+
+      if (saved) {
+        setStore((prev) => ({
+          ...prev,
+          notes: (prev.notes || []).map((n) => (n.id === noteId ? saved : n)),
+        }));
+      }
+      return { ok: true, id: saved?.id, note: saved };
+    },
+    [store.notes, store.isTrialMode, initialStore, resolveCourse]
+  );
+
   const togglePinNote = useCallback(
     async (noteId) => {
       const target = store.notes.find((n) => n.id === noteId);
-      if (!target) return;
+      if (!target) return null;
       const nextPinned = !target.isPinned;
+      const nowIso = new Date().toISOString();
 
       const res = await syncWithServerOrLocal(
         `/api/notes/${noteId}/pin`,
         { method: "PATCH", body: JSON.stringify({ isPinned: nextPinned }) },
-        () => ({ ...target, isPinned: nextPinned }),
+        () => normalizeNote({ ...target, isPinned: nextPinned, updatedAtIso: nowIso, lastAccessedAt: nowIso }),
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
-      if (!res.ok) return;
-      const updated = res.fromServer ? normalizeNote(res.data) : { ...target, isPinned: nextPinned };
+      if (!res.ok) {
+        setErrorState({
+          code: res.status || "ERROR",
+          title: "Pin Note Failed",
+          message: res.message || "Could not update pin state.",
+        });
+        return null;
+      }
+      const updated = res.fromServer
+        ? normalizeNote(res.data)
+        : normalizeNote({ ...target, isPinned: nextPinned, updatedAtIso: nowIso, lastAccessedAt: nowIso });
       setStore((prev) => ({
         ...prev,
         notes: prev.notes.map((n) => (n.id === noteId ? updated : n)),
       }));
+      return updated;
     },
     [store.notes, store.isTrialMode, initialStore]
   );
@@ -1311,7 +1562,14 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         () => ({}),
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
-      if (!res.ok) return false;
+      if (!res.ok) {
+        setErrorState({
+          code: res.status || "ERROR",
+          title: "Delete Note Failed",
+          message: res.message || "Could not delete note.",
+        });
+        return false;
+      }
       setStore((prev) => ({
         ...prev,
         notes: prev.notes.filter((n) => n.id !== noteId),
@@ -1323,66 +1581,142 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
 
   const generateNoteMindMap = useCallback(
     async (noteId) => {
+      const existing = (store.notes || []).find((n) => n.id === noteId);
       const res = await syncWithServerOrLocal(
         `/api/notes/${noteId}/mindmap`,
         { method: "POST" },
-        () => null,
+        () => {
+          if (!existing) return null;
+          const nowIso = new Date().toISOString();
+          return normalizeNote({
+            ...existing,
+            mindMap: buildFallbackMindMap(existing),
+            updatedAtIso: nowIso,
+            lastAccessedAt: nowIso,
+          });
+        },
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
       if (res.quotaExceeded) {
         setPaywallState({ open: true, reason: "Credits exhausted for Mind Map generation." });
         return null;
       }
-      if (res.ok && res.fromServer && res.data) {
-        const updated = normalizeNote(res.data);
+      if (!res.ok) {
+        setErrorState({
+          code: res.status || "ERROR",
+          title: "Mind Map Generation Failed",
+          message: res.message || "Could not generate concept mind map.",
+        });
+        return null;
+      }
+      const updated = res.fromServer ? normalizeNote(res.data) : normalizeNote(res.data);
+      if (updated) {
         setStore((prev) => ({
           ...prev,
           notes: prev.notes.map((n) => (n.id === noteId ? updated : n)),
         }));
-        return updated;
       }
-      return null;
+      return updated;
     },
-    [store.isTrialMode, initialStore]
+    [store.notes, store.isTrialMode, initialStore]
   );
 
   const createFolder = useCallback(
     async ({ name, color = "#7c3aed", parentId = null }) => {
       const clean = String(name || "").trim();
       if (!clean) return null;
-      const localFolder = { id: `folder-${Date.now()}`, name: clean, color, parentId };
+      const targetParent = parentId ? String(parentId) : null;
+      if (store.isTrialMode || initialStore) {
+        const dup = (store.folders || []).some(
+          (f) =>
+            String(f.name || "").trim().toLowerCase() === clean.toLowerCase() &&
+            String(f.parentId || "") === String(targetParent || "")
+        );
+        if (dup) {
+          const msg = "A folder with this name already exists here";
+          setErrorState({ code: 409, title: "Create Folder Failed", message: msg });
+          throw new Error(msg);
+        }
+      }
+
+      const localFolder = { id: `folder-${Date.now()}`, name: clean, color, parentId: targetParent };
       const res = await syncWithServerOrLocal(
         "/api/folders",
-        { method: "POST", body: JSON.stringify({ name: clean, color, parentId }) },
+        { method: "POST", body: JSON.stringify({ name: clean, color, parentId: targetParent }) },
         () => localFolder,
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
-      if (!res.ok) return null;
-      const saved = res.fromServer ? normalizeFolder(res.data) : localFolder;
+      if (!res.ok) {
+        const msg = res.message || "Could not create folder";
+        setErrorState({ code: res.status || "ERROR", title: "Create Folder Failed", message: msg });
+        throw new Error(msg);
+      }
+      const saved = res.fromServer ? normalizeFolder(res.data?.folder || res.data) : localFolder;
+      if (!saved) {
+        const msg = "Invalid folder payload received from server";
+        setErrorState({ code: "ERROR", title: "Create Folder Failed", message: msg });
+        throw new Error(msg);
+      }
       setStore((prev) => ({ ...prev, folders: [...(prev.folders || []), saved] }));
       return saved;
     },
-    [store.isTrialMode, initialStore]
+    [store.folders, store.isTrialMode, initialStore]
   );
 
   const renameFolder = useCallback(
-    async (folderId, { name, color } = {}) => {
+    async (folderId, patchOrName = {}) => {
+      const patch = typeof patchOrName === "string" ? { name: patchOrName } : patchOrName || {};
+      const cleanName = patch.name !== undefined ? String(patch.name || "").trim() : undefined;
+      if (patch.name !== undefined && !cleanName) return null;
+
+      const existing = (store.folders || []).find((f) => String(f.id) === String(folderId));
+      if ((store.isTrialMode || initialStore) && cleanName && existing) {
+        const dup = (store.folders || []).some(
+          (f) =>
+            String(f.id) !== String(folderId) &&
+            String(f.name || "").trim().toLowerCase() === cleanName.toLowerCase() &&
+            String(f.parentId || "") === String(existing.parentId || "")
+        );
+        if (dup) {
+          const msg = "A folder with this name already exists here";
+          setErrorState({ code: 409, title: "Update Folder Failed", message: msg });
+          return null;
+        }
+      }
+
+      const bodyPatch = {
+        ...(cleanName !== undefined ? { name: cleanName } : {}),
+        ...(patch.color !== undefined ? { color: patch.color } : {}),
+        ...(patch.parentId !== undefined ? { parentId: patch.parentId } : {}),
+      };
+
       const res = await syncWithServerOrLocal(
         `/api/folders/${folderId}`,
-        { method: "PATCH", body: JSON.stringify({ name, color }) },
-        () => ({ id: folderId, name, color }),
+        { method: "PATCH", body: JSON.stringify(bodyPatch) },
+        () => ({ ...(existing || { id: folderId }), ...bodyPatch }),
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
-      if (!res.ok) return null;
+      if (!res.ok) {
+        setErrorState({
+          code: res.status || "ERROR",
+          title: "Update Folder Failed",
+          message: res.message || "Could not update folder.",
+        });
+        return null;
+      }
+      const normalized = res.fromServer ? normalizeFolder(res.data?.folder || res.data) : null;
       setStore((prev) => ({
         ...prev,
-        folders: (prev.folders || []).map((f) =>
-          f.id === folderId ? { ...f, ...(name ? { name } : {}), ...(color ? { color } : {}) } : f
-        ),
+        folders: (prev.folders || []).map((f) => {
+          if (String(f.id) !== String(folderId)) return f;
+          return normalized
+            ? { ...f, ...normalized, ...(typeof f.noteCount === "number" ? { noteCount: f.noteCount } : {}) }
+            : { ...f, ...bodyPatch };
+        }),
       }));
-      return true;
+      return normalized || true;
     },
-    [store.isTrialMode, initialStore]
+    [store.folders, store.isTrialMode, initialStore]
   );
 
   const deleteFolder = useCallback(
@@ -1393,11 +1727,22 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         () => ({ deleted: true }),
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
-      if (!res.ok) return false;
+      if (!res.ok) {
+        setErrorState({
+          code: res.status || "ERROR",
+          title: "Delete Folder Failed",
+          message: res.message || "Could not delete folder.",
+        });
+        return false;
+      }
       setStore((prev) => ({
         ...prev,
-        folders: (prev.folders || []).filter((f) => f.id !== folderId),
-        notes: (prev.notes || []).map((n) => (n.folderId === folderId ? { ...n, folderId: null } : n)),
+        folders: (prev.folders || [])
+          .filter((f) => String(f.id) !== String(folderId))
+          .map((f) => (String(f.parentId || "") === String(folderId) ? { ...f, parentId: null } : f)),
+        notes: (prev.notes || []).map((n) =>
+          String(n.folderId || "") === String(folderId) ? { ...n, folderId: null } : n
+        ),
       }));
       return true;
     },
@@ -1406,42 +1751,95 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
 
   const moveNoteToFolder = useCallback(
     async (noteId, folderId) => {
+      const targetFolderId = folderId ? String(folderId) : null;
+      const existing = (store.notes || []).find((n) => n.id === noteId);
+      if ((store.isTrialMode || initialStore) && targetFolderId) {
+        const folderExists = (store.folders || []).some((f) => String(f.id) === targetFolderId);
+        if (!folderExists) {
+          setErrorState({ code: 404, title: "Move Note Failed", message: "Target folder not found" });
+          return null;
+        }
+      }
+      const nowIso = new Date().toISOString();
       const res = await syncWithServerOrLocal(
         `/api/notes/${noteId}/move`,
-        { method: "PATCH", body: JSON.stringify({ folderId: folderId || null }) },
-        () => ({ id: noteId, folderId: folderId || null }),
+        { method: "PATCH", body: JSON.stringify({ folderId: targetFolderId }) },
+        () =>
+          existing
+            ? normalizeNote({ ...existing, folderId: targetFolderId, updatedAtIso: nowIso, lastAccessedAt: nowIso })
+            : { id: noteId, folderId: targetFolderId },
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
-      if (!res.ok) return null;
+      if (!res.ok) {
+        setErrorState({
+          code: res.status || "ERROR",
+          title: "Move Note Failed",
+          message: res.message || "Could not move note.",
+        });
+        return null;
+      }
+      const updated = res.fromServer && res.data ? normalizeNote(res.data) : res.data;
       setStore((prev) => ({
         ...prev,
         notes: (prev.notes || []).map((n) =>
-          n.id === noteId ? { ...n, folderId: folderId || null } : n
+          n.id === noteId
+            ? updated && updated.id
+              ? updated
+              : { ...n, folderId: targetFolderId, updatedAtIso: nowIso, lastAccessedAt: nowIso }
+            : n
         ),
       }));
-      return true;
+      return updated || true;
     },
-    [store.isTrialMode, initialStore]
+    [store.notes, store.folders, store.isTrialMode, initialStore]
   );
 
   const renameNote = useCallback(
     async (noteId, title) => {
       const clean = String(title || "").trim();
       if (!clean) return null;
+      const existing = (store.notes || []).find((n) => n.id === noteId);
+      const nowIso = new Date().toISOString();
+      const buildLocalRenamed = () => {
+        if (!existing) return { id: noteId, title: clean };
+        const nextVersions = [...(existing.versions || [])];
+        if (existing.title !== clean) {
+          nextVersions.push(buildLocalNoteVersionSnapshot(existing, "manual_edit"));
+        }
+        return normalizeNote({
+          ...existing,
+          title: clean,
+          versions: nextVersions.slice(-20),
+          updatedAt: "Just now",
+          updatedAtIso: nowIso,
+          lastAccessedAt: nowIso,
+        });
+      };
+
       const res = await syncWithServerOrLocal(
         `/api/notes/${noteId}/rename`,
         { method: "PATCH", body: JSON.stringify({ title: clean }) },
-        () => ({ id: noteId, title: clean }),
+        buildLocalRenamed,
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
-      if (!res.ok) return null;
+      if (!res.ok) {
+        setErrorState({
+          code: res.status || "ERROR",
+          title: "Rename Note Failed",
+          message: res.message || "Could not rename note.",
+        });
+        return null;
+      }
+      const updated = res.fromServer && res.data ? normalizeNote(res.data) : res.data;
       setStore((prev) => ({
         ...prev,
-        notes: (prev.notes || []).map((n) => (n.id === noteId ? { ...n, title: clean } : n)),
+        notes: (prev.notes || []).map((n) =>
+          n.id === noteId ? (updated && updated.id ? updated : { ...n, title: clean }) : n
+        ),
       }));
-      return true;
+      return updated || true;
     },
-    [store.isTrialMode, initialStore]
+    [store.notes, store.isTrialMode, initialStore]
   );
 
   const shareNoteLink = useCallback(
@@ -1451,16 +1849,72 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       const res = await syncWithServerOrLocal(
         `/api/notes/${noteId}/share`,
         { method: "POST" },
-        () => ({ shareToken: fallbackToken }),
+        () => ({
+          noteId,
+          shareToken: fallbackToken,
+          sharePath: `/shared/notes/${fallbackToken}`,
+        }),
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
-      if (!res.ok) return null;
-      const shareToken = res.data?.shareToken || fallbackToken;
+      if (!res.ok) {
+        setErrorState({
+          code: res.status || "ERROR",
+          title: "Share Note Failed",
+          message: res.message || "Could not generate share link.",
+        });
+        return null;
+      }
+      const shareToken = res.data?.shareToken;
+      if (!shareToken) {
+        setErrorState({
+          code: "ERROR",
+          title: "Share Note Failed",
+          message: "Server did not return a share token.",
+        });
+        return null;
+      }
+      const sharePath = res.data?.sharePath || `/shared/notes/${shareToken}`;
       setStore((prev) => ({
         ...prev,
         notes: (prev.notes || []).map((n) => (n.id === noteId ? { ...n, shareToken } : n)),
       }));
-      return { shareToken };
+      return { noteId: res.data?.noteId || noteId, shareToken, sharePath };
+    },
+    [store.notes, store.isTrialMode, initialStore]
+  );
+
+  const fetchSharedNote = useCallback(
+    async (token) => {
+      const cleanToken = String(token || "").trim();
+      if (!cleanToken) {
+        return { ok: false, error: "Invalid share link", status: 400 };
+      }
+
+      if (store.isTrialMode || initialStore) {
+        const localMatch = (store.notes || []).find((n) => n.shareToken === cleanToken);
+        if (localMatch) {
+          return { ok: true, note: localMatch };
+        }
+      }
+
+      const res = await syncWithServerOrLocal(
+        `/api/notes/shared/${encodeURIComponent(cleanToken)}`,
+        { method: "GET" },
+        null,
+        { allowFallback: false }
+      );
+      if (!res.ok || !res.data) {
+        return {
+          ok: false,
+          error: res.message || "Shared note not found",
+          status: res.status || 404,
+        };
+      }
+      const note = normalizeNote(res.data?.note || res.data);
+      if (!note) {
+        return { ok: false, error: "Shared note not found", status: 404 };
+      }
+      return { ok: true, note };
     },
     [store.notes, store.isTrialMode, initialStore]
   );
@@ -1470,30 +1924,52 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       const today = dateStr || new Date().toISOString().slice(0, 10);
       const existing = (store.notes || []).find((n) => n.isDailyNote && n.dailyDate === today);
       if (existing) return existing;
+      const nowIso = new Date().toISOString();
+      const targetCourse = activeCourse === "All Courses" ? "Daily Notes" : activeCourse;
       const localDaily = normalizeNote({
         id: `daily-${today}`,
         title: `Daily Study Note — ${today}`,
-        course: activeCourse === "All Courses" ? "Daily Journal" : activeCourse,
-        sourceType: "Daily Note",
+        course: targetCourse,
+        sourceType: "Daily",
         isDailyNote: true,
         dailyDate: today,
+        createdAt: nowIso,
+        updatedAtIso: nowIso,
+        lastAccessedAt: nowIso,
+        updatedAt: "Just now",
         summary: "Today's focus goals, lecture highlights, and key recall questions.",
         cues: ["What is the #1 concept to master today?"],
         sections: [{ heading: "Today's Study Log", body: "Capture formulas, questions, and takeaways here.", highlight: "Daily review" }],
         keyTakeaway: "Review today's notes before sleep for stronger consolidation.",
+        versions: [],
       });
       const res = await syncWithServerOrLocal(
         "/api/notes/daily",
-        { method: "POST", body: JSON.stringify({ date: today }) },
+        {
+          method: "POST",
+          body: JSON.stringify({
+            date: today,
+            ...(activeCourse && activeCourse !== "All Courses" ? { course: activeCourse } : {}),
+          }),
+        },
         () => localDaily,
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
-      if (!res.ok) return null;
-      const saved = res.fromServer ? normalizeNote(res.data) : localDaily;
-      setStore((prev) => ({
-        ...prev,
-        notes: [saved, ...(prev.notes || []).filter((n) => n.id !== saved.id)],
-      }));
+      if (!res.ok) {
+        setErrorState({
+          code: res.status || "ERROR",
+          title: "Daily Note Failed",
+          message: res.message || "Could not open daily note.",
+        });
+        return null;
+      }
+      const saved = res.fromServer ? normalizeNote(res.data?.note || res.data) : localDaily;
+      if (saved) {
+        setStore((prev) => ({
+          ...prev,
+          notes: [saved, ...(prev.notes || []).filter((n) => n.id !== saved.id)],
+        }));
+      }
       return saved;
     },
     [store.notes, activeCourse, store.isTrialMode, initialStore]
@@ -1502,38 +1978,151 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
   const fetchNoteVersions = useCallback(
     async (noteId) => {
       const existing = (store.notes || []).find((n) => n.id === noteId);
+      const buildTrialVersions = () => {
+        const list = (existing?.versions || []).map((v, idx) => ({
+          versionId: v?.versionId ? String(v.versionId) : String(v?.id || `v-${idx}`),
+          title: v?.title || "",
+          summary: v?.summary || "",
+          content: typeof v?.content === "string" ? v.content : "",
+          sections: Array.isArray(v?.sections) ? v.sections : [],
+          keyTakeaway: v?.keyTakeaway || "",
+          savedAt: v?.savedAt || null,
+          reason: v?.reason || "manual_edit",
+        }));
+        return sortNoteVersionsNewestFirst(list);
+      };
+
       const res = await syncWithServerOrLocal(
         `/api/notes/${noteId}/versions`,
         { method: "GET" },
-        () => existing?.versions || [],
+        buildTrialVersions,
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
-      if (!res.ok) return existing?.versions || [];
-      return Array.isArray(res.data) ? res.data : res.data?.versions || existing?.versions || [];
+      if (!res.ok) {
+        setErrorState({
+          code: res.status || "ERROR",
+          title: "Version History Failed",
+          message: res.message || "Could not load version history.",
+        });
+        return [];
+      }
+      const rawList = Array.isArray(res.data) ? res.data : res.data?.versions || [];
+      const sorted = sortNoteVersionsNewestFirst(
+        rawList.map((v, idx) => ({
+          versionId: v?.versionId ? String(v.versionId) : String(v?.id || `v-${idx}`),
+          title: v?.title || "",
+          summary: v?.summary || "",
+          content: typeof v?.content === "string" ? v.content : "",
+          sections: Array.isArray(v?.sections) ? v.sections : [],
+          keyTakeaway: v?.keyTakeaway || "",
+          savedAt: v?.savedAt || null,
+          reason: v?.reason || "manual_edit",
+        }))
+      );
+      if (res.fromServer) {
+        setStore((prev) => ({
+          ...prev,
+          notes: (prev.notes || []).map((n) =>
+            n.id === noteId ? { ...n, versions: sorted } : n
+          ),
+        }));
+      }
+      return sorted;
     },
     [store.notes, store.isTrialMode, initialStore]
   );
 
   const restoreNoteVersion = useCallback(
-    async (noteId, versionIndex) => {
+    async (noteId, versionIdOrIndex) => {
       const existing = (store.notes || []).find((n) => n.id === noteId);
-      const target = existing?.versions?.[versionIndex];
+      const requestedRaw =
+        versionIdOrIndex && typeof versionIdOrIndex === "object"
+          ? versionIdOrIndex.versionId || versionIdOrIndex.id
+          : versionIdOrIndex;
+      const requestedStr = requestedRaw !== undefined && requestedRaw !== null ? String(requestedRaw) : "";
+      const isNumericIdx = /^\d+$/.test(requestedStr);
+      const sortedExisting = sortNoteVersionsNewestFirst(existing?.versions || []);
+
+      const resolveLocalTarget = (versionsList) => {
+        if (!Array.isArray(versionsList) || versionsList.length === 0) return null;
+        const byId = versionsList.find(
+          (v, idx) => String(v?.versionId || v?.id || `v-${idx}`) === requestedStr
+        );
+        if (byId) return byId;
+        if (isNumericIdx) {
+          const idx = Number(requestedStr);
+          return versionsList[idx] || existing?.versions?.[idx] || null;
+        }
+        return null;
+      };
+
+      let target = resolveLocalTarget(sortedExisting);
+      let resolvedVersionId = target?.versionId && !/^v-\d+$/.test(target.versionId)
+        ? target.versionId
+        : !isNumericIdx && requestedStr.length >= 4
+        ? requestedStr
+        : "";
+
+      if (!store.isTrialMode && !initialStore && !resolvedVersionId && isNumericIdx) {
+        const fetchedRes = await syncWithServerOrLocal(
+          `/api/notes/${noteId}/versions`,
+          { method: "GET" },
+          null,
+          { allowFallback: false }
+        );
+        if (fetchedRes.ok) {
+          const list = sortNoteVersionsNewestFirst(
+            Array.isArray(fetchedRes.data) ? fetchedRes.data : fetchedRes.data?.versions || []
+          );
+          target = list[Number(requestedStr)] || null;
+          resolvedVersionId = target?.versionId ? String(target.versionId) : "";
+        }
+      }
+
+      if (!store.isTrialMode && !initialStore && !resolvedVersionId) {
+        setErrorState({
+          code: 400,
+          title: "Restore Version Failed",
+          message: "Could not resolve version snapshot ID.",
+        });
+        return null;
+      }
+
+      const buildTrialRestored = () => {
+        if (!existing || !target) return existing || null;
+        const nowIso = new Date().toISOString();
+        const backupSnapshot = buildLocalNoteVersionSnapshot(existing, "restore_backup");
+        const nextVersions = [...(existing.versions || []), backupSnapshot].slice(-20);
+        return normalizeNote({
+          ...existing,
+          title: target.title || existing.title,
+          summary: target.summary ?? existing.summary,
+          content: typeof target.content === "string" ? target.content : existing.content,
+          sections: Array.isArray(target.sections) ? target.sections : existing.sections,
+          keyTakeaway: target.keyTakeaway ?? existing.keyTakeaway,
+          versions: nextVersions,
+          updatedAt: "Just now",
+          updatedAtIso: nowIso,
+          lastAccessedAt: nowIso,
+        });
+      };
+
+      const apiVersionId = resolvedVersionId || requestedStr;
       const res = await syncWithServerOrLocal(
-        `/api/notes/${noteId}/versions/${versionIndex}/restore`,
+        `/api/notes/${noteId}/versions/${encodeURIComponent(apiVersionId)}/restore`,
         { method: "POST" },
-        () =>
-          target
-            ? {
-                ...existing,
-                title: target.title || existing.title,
-                summary: target.summary ?? existing.summary,
-                sections: target.sections || existing.sections,
-              }
-            : existing,
+        buildTrialRestored,
         { allowFallback: store.isTrialMode || Boolean(initialStore) }
       );
-      if (!res.ok) return null;
-      const updated = res.fromServer ? normalizeNote(res.data) : res.data;
+      if (!res.ok) {
+        setErrorState({
+          code: res.status || "ERROR",
+          title: "Restore Version Failed",
+          message: res.message || "Could not restore note version.",
+        });
+        return null;
+      }
+      const updated = res.fromServer ? normalizeNote(res.data?.note || res.data) : res.data;
       if (updated) {
         setStore((prev) => ({
           ...prev,
@@ -1543,6 +2132,48 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       return updated;
     },
     [store.notes, store.isTrialMode, initialStore]
+  );
+
+  const generateSlideDeck = useCallback(
+    async ({ title = "Study Presentation", sourceText = "", slideCount = 5, language = "en" } = {}) => {
+      const cleanTitle = String(title || "").trim() || "Study Presentation";
+      const cleanText = String(sourceText || "").trim();
+      const count = Math.max(3, Math.min(12, Number(slideCount) || 5));
+
+      const res = await syncWithServerOrLocal(
+        "/api/ai/slide-deck",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            title: cleanTitle,
+            sourceText: cleanText,
+            slideCount: count,
+            language,
+          }),
+        },
+        () => {
+          const deck = buildLocalSlideDeck({ title: cleanTitle, sourceText: cleanText, slideCount: count, language });
+          return { deck, html: buildPrintableSlideDeckHtml(deck) };
+        },
+        { allowFallback: store.isTrialMode || Boolean(initialStore) }
+      );
+
+      if (res.quotaExceeded) {
+        setPaywallState({ open: true, reason: "Credits exhausted for AI Slide Deck generation." });
+        return { ok: false, blockedByQuota: true, status: 402, error: "Credits exhausted" };
+      }
+
+      if (!res.ok || !res.data?.deck) {
+        const msg = res.message || "Could not generate slide deck.";
+        setErrorState({ code: res.status || "ERROR", title: "Slide Deck Failed", message: msg });
+        return { ok: false, error: msg, status: res.status };
+      }
+
+      const deck = res.data.deck;
+      const html = res.data.html || buildPrintableSlideDeckHtml(deck);
+      return { ok: true, deck, html };
+    },
+    [store.isTrialMode, initialStore]
   );
 
   // --- Section 4: Flashcards & Image Occlusion ---
@@ -1611,6 +2242,36 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       return saved;
     },
     [resolveCourse, store.isTrialMode, initialStore]
+  );
+
+  const cloneCuratedPack = useCallback(
+    async (pack = {}) => {
+      if (!pack || !pack.title) {
+        return { ok: false, error: "Catalog item is missing" };
+      }
+      if (pack.type === "Note Pack") {
+        const payload = buildNotePayloadFromCatalogPack(pack);
+        const created = await createManualNote(payload);
+        return {
+          ok: Boolean(created?.ok),
+          kind: "note",
+          note: created?.note || null,
+          error: created?.error || null,
+        };
+      }
+      const deck = await createDeck({
+        title: pack.title,
+        course: pack.subject || "General",
+        cards: pack.cards || [],
+      });
+      return {
+        ok: Boolean(deck),
+        kind: "deck",
+        deck: deck || null,
+        error: deck ? null : "Could not clone question bank",
+      };
+    },
+    [createManualNote, createDeck]
   );
 
   const deleteDeck = useCallback(
@@ -1945,6 +2606,36 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     [resolveCourse, store.isTrialMode, initialStore]
   );
 
+  const cloneCuratedPack = useCallback(
+    async (pack = {}) => {
+      if (!pack || !pack.title) {
+        return { ok: false, error: "Catalog item is missing" };
+      }
+      if (pack.type === "Note Pack") {
+        const payload = buildNotePayloadFromCatalogPack(pack);
+        const created = await createManualNote(payload);
+        return {
+          ok: Boolean(created?.ok),
+          kind: "note",
+          note: created?.note || null,
+          error: created?.error || null,
+        };
+      }
+      const deck = await createDeck({
+        title: pack.title,
+        course: pack.subject || "General",
+        cards: pack.cards || [],
+      });
+      return {
+        ok: Boolean(deck),
+        kind: "deck",
+        deck: deck || null,
+        error: deck ? null : "Could not clone question bank",
+      };
+    },
+    [createManualNote, createDeck]
+  );
+
   const bulkUpdateFlashcards = useCallback(
     async (deckId, { cardIds = [], action, tag = "" }) => {
       if (!deckId || !Array.isArray(cardIds) || cardIds.length === 0) return null;
@@ -2044,6 +2735,36 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
       return saved;
     },
     [resolveCourse, store.isTrialMode, initialStore]
+  );
+
+  const cloneCuratedPack = useCallback(
+    async (pack = {}) => {
+      if (!pack || !pack.title) {
+        return { ok: false, error: "Catalog item is missing" };
+      }
+      if (pack.type === "Note Pack") {
+        const payload = buildNotePayloadFromCatalogPack(pack);
+        const created = await createManualNote(payload);
+        return {
+          ok: Boolean(created?.ok),
+          kind: "note",
+          note: created?.note || null,
+          error: created?.error || null,
+        };
+      }
+      const deck = await createDeck({
+        title: pack.title,
+        course: pack.subject || "General",
+        cards: pack.cards || [],
+      });
+      return {
+        ok: Boolean(deck),
+        kind: "deck",
+        deck: deck || null,
+        error: deck ? null : "Could not clone question bank",
+      };
+    },
+    [createManualNote, createDeck]
   );
 
   const addOcclusionMask = useCallback(
@@ -4870,6 +5591,8 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     resetTimer,
     lastQuizResult,
     synthesizeMaterial,
+    createManualNote,
+    updateNote,
     togglePinNote,
     deleteNote,
     generateNoteMindMap,
@@ -4879,9 +5602,12 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
     moveNoteToFolder,
     renameNote,
     shareNoteLink,
+    fetchSharedNote,
     openDailyNote,
     fetchNoteVersions,
     restoreNoteVersion,
+    cloneCuratedPack,
+    generateSlideDeck,
     gradeFlashcard,
     createDeck,
     deleteDeck,
