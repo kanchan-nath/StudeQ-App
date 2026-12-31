@@ -375,25 +375,27 @@ export default function AppShell() {
         </header>
 
         {/* Mobile Sticky Top Header */}
-        <header className="md:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between bg-[#fbfaf6]/95 backdrop-blur-md border-b border-[#e9e4d9]">
-          <div className="flex items-center gap-2.5">
+        <header className="md:hidden sticky top-0 z-30 h-14 px-2.5 sm:px-4 flex items-center justify-between gap-1.5 bg-[#fbfaf6]/95 backdrop-blur-md border-b border-[#e9e4d9]">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             <button
               type="button"
               aria-label="Open navigation menu"
               onClick={() => setDrawerOpen(true)}
-              className="p-2 -ml-1 rounded-lg text-[#1c1926] hover:bg-[#f3efe6]"
+              className="shrink-0 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg text-[#1c1926] hover:bg-[#f3efe6]"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <BrandLogo />
+            <div className="min-w-0">
+              <BrandLogo size="sm" />
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={toggleTimer}
               aria-label="Mobile Focus Timer"
-              className="px-2.5 py-1.5 min-h-[32px] rounded-lg bg-white border border-[#e9e4d9] text-xs font-code-mono font-semibold text-[#1c1926]"
+              className="shrink-0 px-2 sm:px-2.5 py-1.5 min-h-[36px] min-w-[36px] rounded-lg bg-white border border-[#e9e4d9] text-xs font-code-mono font-semibold text-[#1c1926] inline-flex items-center justify-center"
             >
               {timerRunning ? formatTimerSeconds(timerSeconds) : "25m"}
             </button>
@@ -401,7 +403,7 @@ export default function AppShell() {
               type="button"
               aria-label="Open Command Search"
               onClick={() => openCaptureModal("search")}
-              className="p-2 rounded-lg bg-white border border-[#e9e4d9] text-[#3e3a47]"
+              className="shrink-0 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg bg-white border border-[#e9e4d9] text-[#3e3a47]"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -410,7 +412,7 @@ export default function AppShell() {
               type="button"
               aria-label="Quick Capture Session"
               onClick={() => openCaptureModal("capture")}
-              className="w-8 h-8 rounded-lg bg-[#7c3aed] text-white inline-flex items-center justify-center shadow-[0_2px_0_#5b21b6]"
+              className="shrink-0 w-9 h-9 min-w-[36px] min-h-[36px] rounded-lg bg-[#7c3aed] text-white inline-flex items-center justify-center shadow-[0_2px_0_#5b21b6]"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -529,7 +531,7 @@ export default function AppShell() {
                 key={to}
                 to={to}
                 className={({ isActive }) =>
-                  `flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+                  `min-h-[44px] py-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
                     isActive ? "text-[#7c3aed] font-semibold" : "text-[#686274]"
                   }`
                 }
