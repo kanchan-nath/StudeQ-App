@@ -13,6 +13,7 @@ import {
     renameNoteSchema,
     dailyNoteBodySchema,
     restoreVersionParamSchema,
+    shareTokenParamSchema,
 } from "../validators/batch2.validator.js"
 
 const assertObjectId = (id, label = "note") => {
@@ -132,6 +133,15 @@ export const createNotesController = ({
         return res.status(200).json(new ApiResponse(200, shareData, "Share link ready"))
     })
 
+    const getSharedNote = asyncHandler(async (req, res) => {
+        const parsed = shareTokenParamSchema.safeParse(req.params)
+        if (!parsed.success) {
+            throw new ApiError(400, parsed.error.issues.map((e) => e.message).join(", "))
+        }
+        const note = await noteSvc.getSharedNote({ token: parsed.data.token })
+        return res.status(200).json(new ApiResponse(200, note, "Shared note fetched"))
+    })
+
     const getNoteVersions = asyncHandler(async (req, res) => {
         assertObjectId(req.params.id, "note")
         const versions = await noteSvc.getNoteVersions({ id: req.params.id, userId: req.user.id })
@@ -161,8 +171,8 @@ export const createNotesController = ({
     })
 
     const generateMindMap = asyncHandler(async (req, res) => {
-        assertObjectId(req.params.id, "note")
         try {
+            assertObjectId(req.params.id, "note")
             const updated = await noteSvc.generateMindMap({ id: req.params.id, userId: req.user.id })
             analytics.captureEvent({
                 distinctId: req.user.id,
@@ -188,6 +198,7 @@ export const createNotesController = ({
         moveNote,
         renameNote,
         shareNote,
+        getSharedNote,
         getNoteVersions,
         restoreNoteVersion,
         deleteNote,
@@ -206,6 +217,7 @@ export const {
     moveNote,
     renameNote,
     shareNote,
+    getSharedNote,
     getNoteVersions,
     restoreNoteVersion,
     deleteNote,
