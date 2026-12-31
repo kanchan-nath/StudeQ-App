@@ -1,3 +1,5 @@
+import { tokenizeMathText } from "./mathRenderer.js";
+
 /**
  * Pure domain logic for StudeQ Private Workspace (FSRS scheduling, quiz diagnostics,
  * exam planning, ICS calendar generation, bionic reading, search, and billing quota math).
@@ -399,6 +401,19 @@ export function transformToBionicReading(text = "") {
       const splitAt = Math.ceil(word.length * 0.45);
       return { lead: word.slice(0, splitAt), tail: word.slice(splitAt) };
     });
+}
+
+/**
+ * Splits prose into mixed Bionic text segments and preserved LaTeX math segments
+ * so inline/block math formulas ($...$, $$...$$) render via KaTeX/MathText cleanly.
+ */
+export function transformToBionicSegments(text = "") {
+  if (!text) return [];
+  return tokenizeMathText(String(text)).map((seg) =>
+    seg.type === "text"
+      ? { type: "text", tokens: transformToBionicReading(seg.value) }
+      : seg
+  );
 }
 
 /**
