@@ -313,6 +313,7 @@ test.describe("Notes & Mind Maps Desktop E2E — Trial User (1440x900)", () => {
     await expect(page).toHaveURL(/\/notes\/[^/]+\/edit$/);
     await expect(page.getByRole("heading", { name: "Edit Cornell Note" })).toBeVisible();
     await page.getByLabel(/Note Title/i).fill("Quantum Energy Formula v2");
+    await expect(page.getByLabel(/Note Title/i)).toHaveValue("Quantum Energy Formula v2");
     await page.getByRole("button", { name: "Save Changes" }).click();
     await expect(page.getByRole("heading", { name: "Quantum Energy Formula v2" })).toBeVisible();
 
@@ -412,7 +413,7 @@ test.describe("Notes & Mind Maps Desktop E2E — Trial User (1440x900)", () => {
     await dialog.getByRole("button", { name: "Paste", exact: true }).click();
     await dialog.getByPlaceholder(/Paste lecture notes, textbook excerpts/i).fill("Too short");
     await dialog.getByRole("button", { name: /Synthesize Study Suite/i }).click();
-    await expect(dialog.getByText(/at least 20 characters/i)).toBeVisible();
+    await expect(dialog.getByText(/Please paste at least 20 characters of study material/i)).toBeVisible();
 
     await dialog.getByPlaceholder(/Title for Paste module/i).fill("Desktop Synth Note");
     await dialog
@@ -436,7 +437,7 @@ test.describe("Notes & Mind Maps Desktop E2E — Real DB User (1440x900)", () =>
     browser,
   }) => {
     test.setTimeout(120000);
-    const runTag = Date.now().toString(36).slice(-5);
+    const runTag = `${Date.now().toString(36).slice(-4)}${Math.random().toString(36).slice(2, 5)}`;
     const folderName = `QA Folder ${runTag}`;
     const renamedFolderName = `QA Renamed ${runTag}`;
     const noteTitle = `QA Note ${runTag}`;
@@ -618,12 +619,11 @@ test.describe("Notes & Mind Maps Desktop E2E — Real DB User (1440x900)", () =>
         hasText: "Macroeconomics: AD-AS, Monetary & Fiscal Policy",
       });
       await expect(econCard.first()).toBeVisible();
-      while ((await econCard.count()) > 0) {
-        await econCard.first().getByRole("button", { name: "Note actions" }).click();
-        await page.getByRole("menuitem", { name: "Delete" }).click();
-        await page.getByRole("button", { name: "Confirm Delete" }).click();
-        await expect(econCard).toHaveCount(await econCard.count() - 1);
-      }
+      const beforeEconCount = await econCard.count();
+      await econCard.first().getByRole("button", { name: "Note actions" }).click();
+      await page.getByRole("menuitem", { name: "Delete" }).click();
+      await page.getByRole("button", { name: "Confirm Delete" }).click();
+      await expect(econCard).toHaveCount(beforeEconCount - 1);
     } finally {
       // Ensure folder & notes created by this run are cleaned up even on assertion failure
       await page.goto("/notes").catch(() => {});
