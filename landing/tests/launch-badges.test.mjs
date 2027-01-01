@@ -27,9 +27,16 @@ const EXPECTED_BADGES = [
       "https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=featured&theme=light",
     width: "250",
   },
+  {
+    name: "tinylaunch-launching-soon",
+    href: "https://tinylaunch.com",
+    imgSrc: "https://tinylaunch.com/tinylaunch_badge_launching_soon.svg",
+    rawImgSrc: "https://tinylaunch.com/tinylaunch_badge_launching_soon.svg",
+    width: "202",
+  },
 ];
 
-test("LAUNCH_BADGES registry in site.js defines both Fazier badges", () => {
+test("LAUNCH_BADGES registry in site.js defines Fazier and TinyLaunch badges", () => {
   const siteJs = fs.readFileSync(path.join(landingRoot, "src/data/site.js"), "utf8");
   assert.match(siteJs, /export const LAUNCH_BADGES\s*=/);
   for (const badge of EXPECTED_BADGES) {
@@ -38,7 +45,7 @@ test("LAUNCH_BADGES registry in site.js defines both Fazier badges", () => {
   }
 });
 
-test("static export renders both Fazier dofollow backlinks in footer across public pages", () => {
+test("static export renders Fazier and TinyLaunch dofollow backlinks in footer across public pages", () => {
   assert.ok(fs.existsSync(outDir), "Expected landing/out directory from `npm run build`");
 
   for (const rel of ["index.html", "pricing/index.html", "blog/index.html"]) {
@@ -58,12 +65,13 @@ test("static export renders both Fazier dofollow backlinks in footer across publ
         html.includes(`width="${badge.width}"`),
         `${rel} missing width=${badge.width} for ${badge.name}`
       );
-    }
 
-    assert.doesNotMatch(
-      html,
-      /<a[^>]*href="https:\/\/fazier\.com\/launches\/studeq\.onrender\.com"[^>]*rel="[^"]*nofollow/i,
-      `${rel} must keep Fazier backlink dofollow (no rel="nofollow")`
-    );
+      const escapedHref = badge.href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      assert.doesNotMatch(
+        html,
+        new RegExp(`<a[^>]*href="${escapedHref}"[^>]*rel="[^"]*nofollow`, "i"),
+        `${rel} must keep ${badge.name} backlink dofollow (no rel="nofollow")`
+      );
+    }
   }
 });
