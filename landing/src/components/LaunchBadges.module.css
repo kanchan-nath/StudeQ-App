@@ -1,0 +1,48 @@
+.wrapper {
+  padding: 20px 0;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+}
+
+.badgeLink {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  border-radius: 8px;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.badgeLink:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.badgeLink:focus-visible {
+  outline: 2px solid var(--brand-violet);
+  outline-offset: 3px;
+}
+
+.badgeImg {
+  display: block;
+  height: auto;
+  max-width: 100%;
+}

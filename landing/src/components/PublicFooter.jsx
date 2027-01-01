@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Mail, BookOpen } from "lucide-react";
 import BrandLogo from "./BrandLogo";
+import LaunchBadges from "./LaunchBadges";
 import { FOOTER_COLUMNS } from "@/data/site";
 import styles from "./PublicFooter.module.css";
 
@@ -30,6 +31,8 @@ export default function PublicFooter() {
             </div>
           ))}
         </div>
+
+        <LaunchBadges />
 
         <div className={styles.bottomRow}>
           <div className={styles.brandCopy}>

@@ -3,6 +3,11 @@
 All notable changes to **StudeQ** are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`), synchronized across `package.json`, `client/package.json`, `server/package.json`, and displayed subtly in the private workspace footer (`vX.Y.Z`).
 
+## [2.9.1] - 2027-01-01
+### Added
+- Reusable `LaunchBadges` component and `LAUNCH_BADGES` registry (`landing/src/data/site.js`, `landing/src/components/LaunchBadges.jsx`, `landing/src/components/LaunchBadges.module.css`) rendered in `PublicFooter.jsx` across the homepage and all public pages, keeping future platform badge additions config-driven.
+- Added Fazier **Launched** (`width=120`) and **Featured** (`width=250`) side-by-side dofollow backlink badges pointing to `https://fazier.com/launches/studeq.onrender.com`, covered by `landing/tests/launch-badges.test.mjs`.
+
 ## [2.9.0] - 2026-12-31
 ### Added
 - Manual Cornell note creator and editor (`/notes/new` and `/notes/:id/edit`) wired to `createManualNote` (`POST /api/notes`) and `updateNote` (`PATCH /api/notes/:id`), automatically recording version history snapshots on edit.

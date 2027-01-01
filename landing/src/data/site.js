@@ -71,6 +71,29 @@ export const FOOTER_COLUMNS = [
   },
 ];
 
+// Reusable directory & launch-platform badges rendered in PublicFooter.
+// Append future platform badges (e.g., Product Hunt, Toolify) to this array.
+export const LAUNCH_BADGES = [
+  {
+    id: "fazier-launched",
+    platform: "Fazier",
+    href: "https://fazier.com/launches/studeq.onrender.com",
+    imgSrc:
+      "https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=launched&theme=light",
+    alt: "Fazier badge",
+    width: 120,
+  },
+  {
+    id: "fazier-featured",
+    platform: "Fazier",
+    href: "https://fazier.com/launches/studeq.onrender.com",
+    imgSrc:
+      "https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=featured&theme=light",
+    alt: "Fazier badge",
+    width: 250,
+  },
+];
+
 export const COGNITIVE_PILLARS = [
   {
     step: "01",
