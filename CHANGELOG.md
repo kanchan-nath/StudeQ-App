@@ -3,6 +3,10 @@
 All notable changes to **StudeQ** are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`), synchronized across `package.json`, `client/package.json`, `server/package.json`, and displayed subtly in the private workspace footer (`vX.Y.Z`).
 
+## [2.9.2] - 2027-01-01
+### Added
+- Added **TinyLaunch** (`tinylaunch-launching-soon`, `width=202`, dofollow `rel="noopener"`) badge to `LAUNCH_BADGES` in `landing/src/data/site.js` and updated `landing/tests/launch-badges.test.mjs`.
+
 ## [2.9.1] - 2027-01-01
 ### Added
 - Reusable `LaunchBadges` component and `LAUNCH_BADGES` registry (`landing/src/data/site.js`, `landing/src/components/LaunchBadges.jsx`, `landing/src/components/LaunchBadges.module.css`) rendered in `PublicFooter.jsx` across the homepage and all public pages, keeping future platform badge additions config-driven.
