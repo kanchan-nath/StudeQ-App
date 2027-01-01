@@ -22,3 +22,7 @@ logs/
 repomix-output.xml
 .DS_Store
 client/stats.html
+
+# Local launch kit assets (keep on disk, excluded from public GitHub)
+output/launch-kit/
+output/launch-kit.zip
