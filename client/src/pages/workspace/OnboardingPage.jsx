@@ -29,6 +29,8 @@ export default function OnboardingPage() {
     store.preferences?.courses || COURSE_PRESETS.slice(0, 4)
   );
   const [customCourse, setCustomCourse] = useState("");
+  const [courseError, setCourseError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [dailyMinutesGoal, setDailyMinutesGoal] = useState(
     store.preferences?.dailyMinutesGoal || 45
   );
@@ -37,6 +39,7 @@ export default function OnboardingPage() {
   );
 
   const toggleCourse = (c) => {
+    setCourseError("");
     setCourses((prev) =>
       prev.includes(c) ? prev.filter((item) => item !== c) : [...prev, c]
     );
@@ -45,19 +48,33 @@ export default function OnboardingPage() {
   const handleAddCustom = (e) => {
     e.preventDefault();
     const clean = customCourse.trim();
-    if (!clean) return;
-    if (!courses.includes(clean)) setCourses((prev) => [...prev, clean]);
+    if (!clean) {
+      setCourseError("Please enter a course name before adding.");
+      return;
+    }
+    if (courses.some((c) => c.toLowerCase() === clean.toLowerCase())) {
+      setCourseError(`"${clean}" is already in your active courses.`);
+      return;
+    }
+    setCourseError("");
+    setCourses((prev) => [...prev, clean]);
     setCustomCourse("");
   };
 
   const handleFinish = async () => {
-    await completeOnboarding({
-      goal,
-      courses: courses.length ? courses : COURSE_PRESETS.slice(0, 2),
-      dailyMinutesGoal,
-      preferredFormat,
-    });
-    navigate("/dashboard");
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      await completeOnboarding({
+        goal,
+        courses: courses.length ? courses : COURSE_PRESETS.slice(0, 2),
+        dailyMinutesGoal,
+        preferredFormat,
+      });
+      navigate("/dashboard");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -135,8 +152,12 @@ export default function OnboardingPage() {
             <form onSubmit={handleAddCustom} className="flex gap-2 pt-2">
               <input
                 type="text"
+                aria-label="Custom course name"
                 value={customCourse}
-                onChange={(e) => setCustomCourse(e.target.value)}
+                onChange={(e) => {
+                  setCustomCourse(e.target.value);
+                  if (courseError) setCourseError("");
+                }}
                 placeholder="Add custom course (e.g., Quantum Mechanics)..."
                 className="flex-1 px-3.5 py-2 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm"
               />
@@ -147,6 +168,11 @@ export default function OnboardingPage() {
                 + Add Course
               </button>
             </form>
+            {courseError && (
+              <p role="alert" className="text-xs font-medium text-[#b91c1c] bg-[#fef2f2] border border-[#b91c1c]/20 rounded-xl px-3 py-2">
+                {courseError}
+              </p>
+            )}
           </div>
         )}
 
@@ -224,10 +250,11 @@ export default function OnboardingPage() {
           ) : (
             <button
               type="button"
+              disabled={submitting}
               onClick={handleFinish}
-              className="btn-violet px-5 py-2 text-sm inline-flex items-center gap-1.5"
+              className="btn-violet px-5 py-2 text-sm inline-flex items-center gap-1.5 disabled:opacity-60"
             >
-              Finish &amp; Launch Dashboard
+              {submitting ? "Saving..." : "Finish & Launch Dashboard"}
               <ArrowRight className="w-4 h-4" />
             </button>
           )}
