@@ -441,11 +441,11 @@ export function parseClozeDeletions(template = "") {
 export function filterUnifiedSearch(query = "", workspaceData = {}, courseFilter = "All Courses") {
   const q = String(query).trim().toLowerCase();
   const buckets = [
-    { key: "notes", type: "Notes", pathPrefix: "/notes" },
-    { key: "decks", type: "Flashcards", pathPrefix: "/flashcards" },
-    { key: "quizzes", type: "Quizzes", pathPrefix: "/quizzes" },
-    { key: "ragDocs", type: "RAG Notebook", pathPrefix: "/rag" },
-    { key: "assignments", type: "Assignments", pathPrefix: "/exam-plan" },
+    { key: "notes", type: "Notes", buildPath: (item) => `/notes/${item.id}` },
+    { key: "decks", type: "Flashcards", buildPath: (item) => `/flashcards/${item.id}/study` },
+    { key: "quizzes", type: "Quizzes", buildPath: (item) => `/quizzes/${item.id}/run` },
+    { key: "ragDocs", type: "RAG Notebook", buildPath: (item) => `/rag/${item.id}` },
+    { key: "assignments", type: "Assignments", buildPath: () => "/exam-plan" },
   ];
 
   const results = [];
@@ -463,7 +463,7 @@ export function filterUnifiedSearch(query = "", workspaceData = {}, courseFilter
           title: item.title,
           course: item.course || "General",
           subtitle: item.summary || item.subtitle || "",
-          to: item.route || `${bucket.pathPrefix}/${item.id}`,
+          to: item.route || bucket.buildPath(item),
         });
       }
     }
