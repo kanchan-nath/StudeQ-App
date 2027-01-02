@@ -220,7 +220,7 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSynthesize} className="card-paper p-5 space-y-4">
+        <form onSubmit={handleSynthesize} noValidate className="card-paper p-5 space-y-4">
           <div className="flex flex-wrap gap-2">
             {CAPTURE_SOURCES.map(({ id, label, icon: Icon }) => (
               <button
@@ -326,7 +326,10 @@ export default function DashboardPage() {
           )}
 
           {captureError && sourceType !== "PDF" && (
-            <p className="text-xs font-medium text-[#b91c1c] bg-[#fef2f2] border border-[#b91c1c]/20 rounded-xl px-3 py-2">
+            <p
+              role="alert"
+              className="text-xs font-medium text-[#b91c1c] bg-[#fef2f2] border border-[#b91c1c]/20 rounded-xl px-3 py-2"
+            >
               {captureError}
             </p>
           )}

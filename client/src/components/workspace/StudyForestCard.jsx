@@ -78,20 +78,22 @@ export default function StudyForestCard({
         </span>
       </div>
 
-      <div className="grid grid-cols-7 gap-2">
+      <div className="grid grid-cols-7 gap-1 sm:gap-2">
         {forest.slots.map((slot) => (
           <div
             key={slot.date}
             title={`${slot.dayLabel} (${slot.date}): ${slot.completedCount} completed (${slot.stage})`}
-            className={`rounded-xl border p-2 flex flex-col items-center gap-1 text-center ${
+            className={`min-w-0 rounded-xl border p-1 sm:p-2 flex flex-col items-center gap-0.5 sm:gap-1 text-center ${
               slot.isToday
                 ? "bg-[#efe9fd]/45 border-[#7c3aed]"
                 : "bg-[#fbfaf6] border-[#e9e4d9]"
             }`}
           >
-            <TreeSvg stage={slot.stage} />
-            <span className="text-[11px] font-semibold text-[#1c1926]">{slot.dayLabel}</span>
-            <span className="text-[10px] font-code-mono text-[#686274]">
+            <div className="w-7 h-7 sm:w-10 sm:h-10 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full">
+              <TreeSvg stage={slot.stage} />
+            </div>
+            <span className="text-[10px] sm:text-[11px] font-semibold text-[#1c1926] truncate w-full">{slot.dayLabel}</span>
+            <span className="text-[9px] sm:text-[10px] font-code-mono text-[#686274]">
               {slot.completedCount > 0 ? `${slot.completedCount}✓` : "—"}
             </span>
           </div>

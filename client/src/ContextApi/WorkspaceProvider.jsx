@@ -3582,7 +3582,20 @@ export default function WorkspaceProvider({ children, initialStore = null }) {
         ...prev,
         ragDocs: prev.ragDocs.map((doc) => {
           if (doc.id !== docId) return doc;
-          const sources = (doc.sources || []).map((s) =>
+          const baseSources =
+            Array.isArray(doc.sources) && doc.sources.length > 0
+              ? doc.sources
+              : [
+                  {
+                    sourceId: "src-primary",
+                    title: doc.title,
+                    sourceType: "PDF",
+                    pages: doc.pages || 1,
+                    chunkCount: Math.max(1, Object.keys(doc.pageExcerpts || {}).length),
+                    selected: true,
+                  },
+                ];
+          const sources = baseSources.map((s) =>
             s.sourceId === sourceId ? { ...s, selected: Boolean(selected) } : s
           );
           return { ...doc, sources };

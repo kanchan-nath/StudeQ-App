@@ -92,6 +92,14 @@ export const LAUNCH_BADGES = [
     alt: "Fazier badge",
     width: 250,
   },
+  {
+    id: "tinylaunch-launching-soon",
+    platform: "TinyLaunch",
+    href: "https://tinylaunch.com",
+    imgSrc: "https://tinylaunch.com/tinylaunch_badge_launching_soon.svg",
+    alt: "TinyLaunch Badge",
+    width: 202,
+  },
 ];
 
 export const COGNITIVE_PILLARS = [
