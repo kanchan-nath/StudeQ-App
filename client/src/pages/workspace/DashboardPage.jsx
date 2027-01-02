@@ -220,7 +220,7 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSynthesize} className="card-paper p-5 space-y-4">
+        <form onSubmit={handleSynthesize} noValidate className="card-paper p-5 space-y-4">
           <div className="flex flex-wrap gap-2">
             {CAPTURE_SOURCES.map(({ id, label, icon: Icon }) => (
               <button
