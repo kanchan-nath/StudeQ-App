@@ -1,0 +1,11 @@
+Priority,Platform,Where to Submit,Free Status (2027),Link Type / SEO Note,Template File,Status,Date Submitted,Live Listing URL,Notes
+1,Product Hunt,Product Hunt -> Submit New Product,100% Free,High authority brand + launch traffic,04-platform-templates/01-product-hunt.md,Not Started,,,Launch at 12:01 AM PT (1:30 PM IST)
+2,G2,G2 -> Create a Free Software Profile,100% Free (Basic),DA 90 / DR 91; 3-5 business days vetting,04-platform-templates/02-g2-and-capterra.md,Not Started,,,Claim profile after conditional approval
+3,Capterra,Capterra For Vendors (routed via G2),100% Free (Basic),Owned by G2 (2026); manage via G2 account,04-platform-templates/02-g2-and-capterra.md,Not Started,,,Request Capterra sync via G2 after G2 approval
+4,AlternativeTo,AlternativeTo -> Suggest new application,100% Free Queue,DR 83; nofollow on new apps; months wait,04-platform-templates/03-alternativeto.md,Not Started,,,After approval suggest as alternative to Mindgrasp/StudyFetch/Quizlet/Anki/RemNote
+5,Peerlist Launchpad,Peerlist -> Work tab -> New project -> Launchpad,100% Free,Weekly Monday launches; verified personal profile required,04-platform-templates/04-peerlist-launchpad.md,Not Started,,,Project must be 100% complete before Monday
+6,Uneed,Uneed -> Submit a tool -> Join the line (Free),100% Free Line,DR 77; 50+ day wait; 10 upvotes to stay live / 20 for dofollow,04-platform-templates/05-uneed.md,Not Started,,,Free line reopens Jan 1 2027
+7,AI Tools by Neil Patel,AI Tools by Neil Patel -> Submit Tool,100% Free,DR 91; dofollow; replaces paid TAAFT,04-platform-templates/06-free-ai-directories-pack.md,Not Started,,,Free replacement #1
+8,MicroLaunch,MicroLaunch -> Submit Product,100% Free,DR 58; dofollow; replaces paid Toolify,04-platform-templates/06-free-ai-directories-pack.md,Not Started,,,Free replacement #2
+9,ToolPilot AI,ToolPilot -> Submit Tool,100% Free,DR 76; nofollow; replaces closed Futurepedia,04-platform-templates/06-free-ai-directories-pack.md,Not Started,,,Free replacement #3
+10,SaaSHub (ON HOLD),SaaSHub -> Submit a Product,100% Free (Blocked on .onrender.com),Rejects free subdomains; submit after custom domain,04-platform-templates/07-HOLD-saashub-custom-domain.md,On Hold,,,Wait until custom domain (e.g. studeq.com / studeq.app) is live
