@@ -88,10 +88,13 @@ test.describe("Batch 3 Mobile (390x844) — RAG Notebooks & Audio Podcasts", () 
     await page.goto("/podcasts", { waitUntil: "networkidle" });
     await assertNoHorizontalOverflow(page, "mobile /podcasts");
 
-    // Cleanup created notebook
+    // Cleanup created notebook(s)
     await page.goto("/rag", { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: `Delete notebook ${title}` }).click();
-    await page.getByRole("button", { name: `Confirm delete notebook ${title}` }).click();
+    while ((await page.getByRole("button", { name: `Delete notebook ${title}` }).count()) > 0) {
+      await page.getByRole("button", { name: `Delete notebook ${title}` }).first().click();
+      await page.getByRole("button", { name: `Confirm delete notebook ${title}` }).first().click();
+      await page.waitForTimeout(400);
+    }
     await expect(page.getByRole("heading", { name: title })).toHaveCount(0, { timeout: 15000 });
 
     expect(consoleErrors, `Console errors: ${consoleErrors.join(" | ")}`).toEqual([]);
