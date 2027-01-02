@@ -187,7 +187,7 @@ export default function CaptureSearchPage() {
             )}
           </div>
         ) : (
-          <div className="divide-y divide-[#e9e4d9]">
+          <div data-testid="search-results" className="divide-y divide-[#e9e4d9]">
             {results.map((item) => (
               <button
                 key={`${item.type}-${item.id}`}
