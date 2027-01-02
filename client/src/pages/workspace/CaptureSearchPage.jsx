@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Search, Sparkles, ArrowRight } from "lucide-react";
 import useWorkspace from "../../ContextApi/useWorkspace.js";
@@ -28,14 +28,12 @@ export default function CaptureSearchPage() {
   const { tab } = useParams();
 
   const [query, setQuery] = useState("");
-  const [activeTab, setActiveTab] = useState(() => resolveTabId(tab));
+  const [tabOverride, setTabOverride] = useState(null);
+  const activeTab = tabOverride?.param === tab ? tabOverride.id : resolveTabId(tab);
+  const setActiveTab = (id) => setTabOverride({ param: tab, id });
   const [quickTopic, setQuickTopic] = useState("");
   const [quickError, setQuickError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    setActiveTab(resolveTabId(tab));
-  }, [tab]);
 
   const allResults = useMemo(
     () => filterUnifiedSearch(query, store, activeCourse),
