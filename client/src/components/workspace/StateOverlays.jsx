@@ -168,6 +168,9 @@ export function CaptureCommandModal() {
       role="dialog"
       aria-modal="true"
       aria-label="Universal Capture and Command Search"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setCaptureOpen(false);
+      }}
       className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#1c1926]/45 backdrop-blur-xs p-0 md:p-4"
     >
       <div className="w-full max-w-2xl bg-white border border-[#e9e4d9] rounded-t-2xl md:rounded-2xl shadow-2xl overflow-hidden animate-fade-slide">
@@ -307,7 +310,10 @@ export function CaptureCommandModal() {
             )}
 
             {captureError && sourceType !== "PDF" && (
-              <p className="text-xs font-medium text-[#b91c1c] bg-[#fef2f2] border border-[#b91c1c]/20 rounded-xl px-3 py-2">
+              <p
+                role="alert"
+                className="text-xs font-medium text-[#b91c1c] bg-[#fef2f2] border border-[#b91c1c]/20 rounded-xl px-3 py-2"
+              >
                 {captureError}
               </p>
             )}
@@ -702,6 +708,9 @@ export function PaywallModal() {
       role="dialog"
       aria-modal="true"
       aria-label="Upgrade StudeQ Plan"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setPaywallState({ open: false, reason: "" });
+      }}
       className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#1c1926]/50 backdrop-blur-xs p-0 md:p-4"
     >
       <div className="w-full max-w-lg bg-white border border-[#e9e4d9] rounded-t-2xl md:rounded-2xl shadow-2xl p-6 space-y-5 animate-fade-slide">
