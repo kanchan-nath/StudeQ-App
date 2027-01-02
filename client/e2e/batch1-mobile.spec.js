@@ -144,7 +144,7 @@ test.describe("Batch 1 Mobile E2E — Trial Account (390x844)", () => {
     await expect(page.getByRole("heading", { name: /Search Knowledge or/i })).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await page.getByRole("tab", { name: /^Flashcards/i }).click();
-    await page.locator("section button", { hasText: "Flashcards" }).first().click();
+    await page.getByTestId("search-results").locator("button").first().click();
     await expect(page).toHaveURL(/\/flashcards\/[^/]+\/study$/);
 
     expect(health.pageErrors).toEqual([]);
