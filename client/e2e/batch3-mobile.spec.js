@@ -90,10 +90,12 @@ test.describe("Batch 3 Mobile (390x844) — RAG Notebooks & Audio Podcasts", () 
 
     // Cleanup created notebook(s)
     await page.goto("/rag", { waitUntil: "networkidle" });
-    while ((await page.getByRole("button", { name: `Delete notebook ${title}` }).count()) > 0) {
-      await page.getByRole("button", { name: `Delete notebook ${title}` }).first().click();
+    const deleteBtns = page.getByRole("button", { name: `Delete notebook ${title}` });
+    while ((await deleteBtns.count()) > 0) {
+      const before = await deleteBtns.count();
+      await deleteBtns.first().click();
       await page.getByRole("button", { name: `Confirm delete notebook ${title}` }).first().click();
-      await page.waitForTimeout(400);
+      await expect(deleteBtns).toHaveCount(before - 1, { timeout: 15000 });
     }
     await expect(page.getByRole("heading", { name: title })).toHaveCount(0, { timeout: 15000 });
 
