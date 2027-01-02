@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   BookOpenCheck,
   Headphones,
@@ -97,6 +97,7 @@ const exportChatToMarkdown = (doc) => {
 
 export default function RagNotebookPage({ forceMode = null }) {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const {
     store,
@@ -168,15 +169,23 @@ export default function RagNotebookPage({ forceMode = null }) {
 
   // Podcast view state
   const [podcastTopic, setPodcastTopic] = useState("");
+  const [podcastDocId, setPodcastDocId] = useState(() => searchParams.get("docId") || "");
+  const [podcastSubmitting, setPodcastSubmitting] = useState(false);
+  const [podcastError, setPodcastError] = useState("");
+  const [showNewPodcastForm, setShowNewPodcastForm] = useState(false);
   const [podPlaying, setPodPlaying] = useState(false);
   const [podSpeed, setPodSpeed] = useState("1x");
   const [podTimeSec, setPodTimeSec] = useState(0);
   const [hostQuestion, setHostQuestion] = useState("");
   const [hostReply, setHostReply] = useState("");
+  const [hostAsking, setHostAsking] = useState(false);
+  const [hostError, setHostError] = useState("");
+  const [confirmDeleteDocId, setConfirmDeleteDocId] = useState(null);
 
-  // Refs for double-send lock & stale-doc guard
+  // Refs for double-send lock, audio playback & stale-doc guard
   const askInFlightRef = useRef(false);
   const activeDocIdRef = useRef(null);
+  const audioRef = useRef(null);
 
   const filteredDocs = useMemo(() => {
     const q = hubSearch.trim().toLowerCase();
@@ -240,6 +249,162 @@ export default function RagNotebookPage({ forceMode = null }) {
 
   const isPodcastView = forceMode === "podcast";
   const isDetailView = forceMode === "detail" || (Boolean(id) && !isPodcastView);
+  const podPlaybackRate = Number.parseFloat(podSpeed) || 1;
+
+  // Reset podcast playback when switching episodes
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      setPodPlaying(false);
+      setPodTimeSec(0);
+      setHostReply("");
+      setHostError("");
+    });
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore speechSynthesis restrictions
+      }
+    }
+    return () => cancelAnimationFrame(raf);
+  }, [currentPodcast?.id]);
+
+  // Pre-fill podcast generator when arriving from a specific RAG notebook (?docId=...)
+  useEffect(() => {
+    const qpDocId = searchParams.get("docId");
+    if (!qpDocId) return;
+    const matchedDoc = (store.ragDocs || []).find((d) => d.id === qpDocId);
+    const raf = requestAnimationFrame(() => {
+      setPodcastDocId(qpDocId);
+      if (matchedDoc?.title) setPodcastTopic(matchedDoc.title);
+      setShowNewPodcastForm(true);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [searchParams, store.ragDocs]);
+
+  // Sync real audio playback rate
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = podPlaybackRate;
+    }
+  }, [podPlaybackRate]);
+
+  // Real playback + Web Speech fallback + live timer progression
+  useEffect(() => {
+    if (!isPodcastView || !currentPodcast) return undefined;
+    const duration = Math.max(10, Number(currentPodcast.durationSec || 180));
+    const audioEl = audioRef.current;
+    const hasAudioData = Boolean(currentPodcast.audioBase64);
+
+    if (!podPlaying) {
+      if (audioEl) audioEl.pause();
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // ignore
+        }
+      }
+      return undefined;
+    }
+
+    if (hasAudioData && audioEl) {
+      audioEl.playbackRate = podPlaybackRate;
+      audioEl.play().catch(() => {});
+    } else if (typeof window !== "undefined" && window.speechSynthesis) {
+      const transcript = currentPodcast.transcript || [];
+      const nextLine = transcript.find((l) => Number(l.timeSec || 0) >= podTimeSec) || transcript[0];
+      if (nextLine?.line) {
+        try {
+          speakText(`${nextLine.speaker}: ${nextLine.line}`);
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    const timer = window.setInterval(() => {
+      setPodTimeSec((prev) => {
+        const next = Math.min(duration, prev + Math.max(1, Math.round(podPlaybackRate)));
+        if (next >= duration) {
+          setPodPlaying(false);
+        }
+        return next;
+      });
+    }, 1000);
+
+    return () => {
+      window.clearInterval(timer);
+      if (audioEl) audioEl.pause();
+    };
+  }, [isPodcastView, podPlaying, podPlaybackRate, currentPodcast]);
+
+  const handleGeneratePodcastSubmit = async (e) => {
+    e.preventDefault();
+    setPodcastError("");
+    const topicClean = podcastTopic.trim();
+    if (!topicClean && !podcastDocId) {
+      setPodcastError("Enter a topic or select a notebook to generate a podcast episode.");
+      return;
+    }
+    setPodcastSubmitting(true);
+    try {
+      const ep = await generatePodcastEpisode({
+        topic: topicClean || undefined,
+        docId: podcastDocId || undefined,
+        course: activeCourse,
+      });
+      if (ep?.error) {
+        setPodcastError(ep.error);
+        return;
+      }
+      setPodcastTopic("");
+      setPodcastDocId("");
+      setShowNewPodcastForm(false);
+      if (ep?.id) navigate(`/podcasts/${ep.id}`);
+    } catch (err) {
+      setPodcastError(err?.message || "Could not generate podcast episode right now.");
+    } finally {
+      setPodcastSubmitting(false);
+    }
+  };
+
+  const handleHostInterruptSubmit = async (e) => {
+    e.preventDefault();
+    if (!currentPodcast || hostAsking) return;
+    setHostError("");
+    const q = hostQuestion.trim();
+    if (!q) {
+      setHostError("Enter a question to ask the podcast hosts.");
+      return;
+    }
+    setHostAsking(true);
+    try {
+      const reply = await interruptPodcastHost(currentPodcast.id, q);
+      if (reply) {
+        setHostReply(reply);
+        setHostQuestion("");
+      } else {
+        setHostError("Hosts could not respond right now. Please try again.");
+      }
+    } catch (err) {
+      setHostError(err?.message || "Could not interrupt hosts right now.");
+    } finally {
+      setHostAsking(false);
+    }
+  };
+
+  const handlePodcastSeek = (targetSec) => {
+    const sec = Math.max(0, Number(targetSec || 0));
+    setPodTimeSec(sec);
+    if (audioRef.current && Number.isFinite(audioRef.current.duration)) {
+      audioRef.current.currentTime = Math.min(sec, audioRef.current.duration);
+    }
+  };
 
   // =========================================================================
   // VIEW 1: PODCAST STUDIO (/podcasts & /podcasts/:id)
@@ -257,55 +422,172 @@ export default function RagNotebookPage({ forceMode = null }) {
           </p>
         </div>
         <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (!podcastTopic.trim()) return;
-            const ep = await generatePodcastEpisode({ topic: podcastTopic, course: activeCourse });
-            setPodcastTopic("");
-            if (ep?.id) navigate(`/podcasts/${ep.id}`);
-          }}
-          className="card-paper p-5 flex flex-col sm:flex-row gap-3"
+          noValidate
+          onSubmit={handleGeneratePodcastSubmit}
+          className="card-paper p-5 space-y-3"
         >
-          <input
-            type="text"
-            value={podcastTopic}
-            onChange={(e) => setPodcastTopic(e.target.value)}
-            placeholder="Enter topic to generate dual-host episode..."
-            className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm"
-          />
-          <button type="submit" className="btn-violet px-4 py-2.5 text-xs inline-flex items-center justify-center gap-1.5">
-            <Headphones className="w-4 h-4" />
-            Generate Episode
-          </button>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              value={podcastTopic}
+              onChange={(e) => {
+                setPodcastTopic(e.target.value);
+                setPodcastError("");
+              }}
+              placeholder="Enter topic to generate dual-host episode..."
+              className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm"
+            />
+            <button
+              type="submit"
+              disabled={podcastSubmitting}
+              className="btn-violet px-4 py-2.5 text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+            >
+              <Headphones className="w-4 h-4" />
+              {podcastSubmitting ? "Generating..." : "Generate Episode"}
+            </button>
+          </div>
+          {(store.ragDocs || []).length > 0 && (
+            <select
+              aria-label="Link podcast to RAG notebook"
+              value={podcastDocId}
+              onChange={(e) => setPodcastDocId(e.target.value)}
+              className="w-full px-3.5 py-2 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-xs text-[#1c1926]"
+            >
+              <option value="">Optional: Ground episode in a RAG Notebook...</option>
+              {(store.ragDocs || []).map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.title} ({d.course})
+                </option>
+              ))}
+            </select>
+          )}
+          {podcastError && (
+            <p role="alert" className="text-xs text-rose-600 font-medium">
+              {podcastError}
+            </p>
+          )}
         </form>
       </div>
     );
   }
 
   if (isPodcastView && currentPodcast) {
+    const allPodcasts = store.podcasts || [];
+    const linkedDocId = currentPodcast.docId || store.ragDocs?.[0]?.id || null;
     return (
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link to="/rag" className="p-2 rounded-xl bg-white border border-[#e9e4d9]">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link to="/rag" className="p-2 rounded-xl bg-white border border-[#e9e4d9] shrink-0">
               <ArrowLeft className="w-4 h-4" />
             </Link>
-            <div>
+            <div className="min-w-0">
               <span className="text-xs font-code-mono text-[#7c3aed]">DUAL-HOST AI PODCAST STUDIO</span>
-              <h1 className="font-display-serif text-2xl font-semibold text-[#1c1926]">
+              <h1 className="font-display-serif text-xl sm:text-2xl font-semibold text-[#1c1926] break-words">
                 {currentPodcast.title}
               </h1>
             </div>
           </div>
-          <Link to="/rag" className="px-3.5 py-2 rounded-xl bg-[#efe9fd] text-[#5b21b6] text-xs font-semibold">
-            View Grounded PDFs →
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setShowNewPodcastForm((v) => !v);
+                setPodcastError("");
+              }}
+              className="btn-violet px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              {showNewPodcastForm ? "Close Generator" : "New Episode"}
+            </button>
+            <Link to="/rag" className="px-3.5 py-2 rounded-xl bg-[#efe9fd] text-[#5b21b6] text-xs font-semibold">
+              View Grounded PDFs →
+            </Link>
+          </div>
         </div>
 
-        <div className="card-paper p-6 space-y-5">
+        {showNewPodcastForm && (
+          <form
+            noValidate
+            onSubmit={handleGeneratePodcastSubmit}
+            className="card-paper p-5 space-y-3 border-[#d9ccf8]"
+          >
+            <div className="flex flex-col sm:flex-row gap-3">
+              <input
+                type="text"
+                value={podcastTopic}
+                onChange={(e) => {
+                  setPodcastTopic(e.target.value);
+                  setPodcastError("");
+                }}
+                placeholder="Enter topic to generate a new dual-host episode..."
+                className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm"
+              />
+              <button
+                type="submit"
+                disabled={podcastSubmitting}
+                className="btn-violet px-4 py-2.5 text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+              >
+                <Headphones className="w-4 h-4" />
+                {podcastSubmitting ? "Generating..." : "Generate Episode"}
+              </button>
+            </div>
+            {(store.ragDocs || []).length > 0 && (
+              <select
+                aria-label="Link podcast to RAG notebook"
+                value={podcastDocId}
+                onChange={(e) => setPodcastDocId(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-xs text-[#1c1926]"
+              >
+                <option value="">Optional: Ground episode in a RAG Notebook...</option>
+                {(store.ragDocs || []).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.title} ({d.course})
+                  </option>
+                ))}
+              </select>
+            )}
+            {podcastError && (
+              <p role="alert" className="text-xs text-rose-600 font-medium">
+                {podcastError}
+              </p>
+            )}
+          </form>
+        )}
+
+        {allPodcasts.length > 1 && (
+          <div className="flex flex-wrap items-center gap-2" aria-label="Podcast Episodes">
+            {allPodcasts.map((ep) => (
+              <button
+                key={ep.id}
+                type="button"
+                onClick={() => navigate(`/podcasts/${ep.id}`)}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                  ep.id === currentPodcast.id
+                    ? "bg-[#efe9fd] text-[#5b21b6] border-[#d9ccf8] font-semibold"
+                    : "bg-white text-[#3e3a47] border-[#e9e4d9] hover:border-[#7c3aed]"
+                }`}
+              >
+                {ep.title}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {currentPodcast.audioBase64 && (
+          <audio
+            ref={audioRef}
+            src={`data:${currentPodcast.audioMime || "audio/wav"};base64,${currentPodcast.audioBase64}`}
+            onTimeUpdate={(e) => setPodTimeSec(Math.floor(e.currentTarget.currentTime))}
+            onEnded={() => setPodPlaying(false)}
+            className="hidden"
+          />
+        )}
+
+        <div className="card-paper p-5 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-xs text-[#686274]">Hosts: {currentPodcast.hosts.join(" & ")}</p>
+              <p className="text-xs text-[#686274]">Hosts: {(currentPodcast.hosts || ["Maya", "Leo"]).join(" & ")}</p>
               <p className="font-code-mono text-sm font-semibold text-[#1c1926] mt-0.5">
                 {formatTimerSeconds(podTimeSec)} / {formatTimerSeconds(currentPodcast.durationSec)}
               </p>
@@ -357,7 +639,7 @@ export default function RagNotebookPage({ forceMode = null }) {
             <h2 className="text-xs font-code-mono uppercase tracking-wider text-[#686274]">
               Synchronized Citation Transcript
             </h2>
-            {currentPodcast.transcript.map((line, idx) => (
+            {(currentPodcast.transcript || []).map((line, idx) => (
               <div
                 key={idx}
                 className="p-3.5 rounded-xl bg-[#fbfaf6] border border-[#e9e4d9] flex items-start justify-between gap-3"
@@ -366,7 +648,7 @@ export default function RagNotebookPage({ forceMode = null }) {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setPodTimeSec(line.timeSec)}
+                      onClick={() => handlePodcastSeek(line.timeSec)}
                       className="text-xs font-code-mono text-[#7c3aed] font-semibold hover:underline"
                     >
                       [{formatTimerSeconds(line.timeSec)}]
@@ -379,8 +661,8 @@ export default function RagNotebookPage({ forceMode = null }) {
                   type="button"
                   onClick={() => {
                     setActivePage(line.citationPage || 1);
-                    if (store.ragDocs[0]?.id) {
-                      navigate(`/rag/${store.ragDocs[0].id}`);
+                    if (linkedDocId) {
+                      navigate(`/rag/${linkedDocId}`);
                     } else {
                       navigate("/rag");
                     }
@@ -394,28 +676,36 @@ export default function RagNotebookPage({ forceMode = null }) {
           </div>
 
           <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!hostQuestion.trim()) return;
-              const reply = await interruptPodcastHost(currentPodcast.id, hostQuestion);
-              if (reply) setHostReply(reply);
-              setHostQuestion("");
-            }}
+            noValidate
+            onSubmit={handleHostInterruptSubmit}
             className="pt-2 border-t border-[#e9e4d9] space-y-2"
           >
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={hostQuestion}
-                onChange={(e) => setHostQuestion(e.target.value)}
+                onChange={(e) => {
+                  setHostQuestion(e.target.value);
+                  setHostError("");
+                }}
+                disabled={hostAsking}
                 placeholder="Interrupt hosts with a live follow-up question..."
-                className="flex-1 px-3.5 py-2 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm"
+                className="flex-1 px-3.5 py-2 rounded-xl border border-[#e9e4d9] bg-[#fbfaf6] text-sm disabled:opacity-60"
               />
-              <button type="submit" className="btn-violet px-4 py-2 text-xs inline-flex items-center gap-1.5">
+              <button
+                type="submit"
+                disabled={hostAsking}
+                className="btn-violet px-4 py-2 text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+              >
                 <Mic className="w-3.5 h-3.5" />
-                Ask Host
+                {hostAsking ? "Asking..." : "Ask Host"}
               </button>
             </div>
+            {hostError && (
+              <p role="alert" className="text-xs text-rose-600 font-medium">
+                {hostError}
+              </p>
+            )}
             {hostReply && (
               <p className="p-3 rounded-xl bg-[#ecfdf5] text-xs text-[#1c1926] font-medium">
                 {hostReply}
@@ -688,7 +978,11 @@ export default function RagNotebookPage({ forceMode = null }) {
             </button>
             <button
               type="button"
-              onClick={() => navigate(store.podcasts[0]?.id ? `/podcasts/${store.podcasts[0].id}` : "/podcasts")}
+              onClick={() => {
+                const linked = (store.podcasts || []).find((p) => p.docId === currentDoc.id);
+                if (linked?.id) navigate(`/podcasts/${linked.id}`);
+                else navigate(`/podcasts?docId=${encodeURIComponent(currentDoc.id)}`);
+              }}
               className="px-3.5 py-2 rounded-xl bg-[#efe9fd] text-[#5b21b6] text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <Headphones className="w-4 h-4" />
@@ -779,6 +1073,7 @@ export default function RagNotebookPage({ forceMode = null }) {
 
             {addSourceOpen && (
               <form
+                noValidate
                 onSubmit={handleAddSourceSubmit}
                 className="p-3 rounded-xl bg-[#fbfaf6] border border-[#d9ccf8] space-y-2.5"
               >
@@ -881,7 +1176,7 @@ export default function RagNotebookPage({ forceMode = null }) {
                   </select>
                 )}
                 {addSourceError && addSourceType !== "PDF" && (
-                  <p className="text-[11px] text-rose-600 font-medium">{addSourceError}</p>
+                  <p role="alert" className="text-[11px] text-rose-600 font-medium">{addSourceError}</p>
                 )}
                 <div className="flex justify-end gap-1.5">
                   <button
@@ -1113,7 +1408,7 @@ export default function RagNotebookPage({ forceMode = null }) {
                 </div>
               )}
               {chatNotice && (
-                <p className="text-xs text-rose-600 font-medium">{chatNotice}</p>
+                <p role="alert" className="text-xs text-rose-600 font-medium">{chatNotice}</p>
               )}
               <TutorControlsBar
                 persona={tutorPersona}
@@ -1270,7 +1565,7 @@ export default function RagNotebookPage({ forceMode = null }) {
                 </div>
 
                 {studioError && (
-                  <p className="text-xs text-rose-600 font-medium">{studioError}</p>
+                  <p role="alert" className="text-xs text-rose-600 font-medium">{studioError}</p>
                 )}
 
                 <div className="grid grid-cols-2 gap-2">
@@ -1425,14 +1720,14 @@ export default function RagNotebookPage({ forceMode = null }) {
       }
       payload = { ...payload, file: hubAudioFile };
     } else if (hubSourceType === "Paste") {
-      if (!hubTitle.trim() && hubRawText.trim().length < 5) {
-        setHubError("Please enter a title or paste study text to index.");
+      if (hubRawText.trim().length < 20) {
+        setHubError("Please paste at least 20 characters of study material.");
         return;
       }
       payload = {
         ...payload,
         title: hubTitle.trim() || "Study Material",
-        rawText: hubRawText.trim() || hubTitle.trim(),
+        rawText: hubRawText.trim(),
       };
     } else if (hubSourceType === "Note") {
       if (!hubNoteId) {
@@ -1533,7 +1828,7 @@ export default function RagNotebookPage({ forceMode = null }) {
       )}
 
       {/* 6-Source AI Notebook Creator */}
-      <form onSubmit={handleHubCreateSubmit} className="card-paper p-5 md:p-6 space-y-4">
+      <form noValidate onSubmit={handleHubCreateSubmit} className="card-paper p-5 md:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-[#7c3aed]" />
@@ -1652,7 +1947,7 @@ export default function RagNotebookPage({ forceMode = null }) {
         )}
 
         {hubError && hubSourceType !== "PDF" && (
-          <div className="p-3 rounded-xl bg-[#fef2f2] border border-rose-200 text-xs text-rose-700 font-medium flex items-center gap-2">
+          <div role="alert" className="p-3 rounded-xl bg-[#fef2f2] border border-rose-200 text-xs text-rose-700 font-medium flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{hubError}</span>
           </div>
@@ -1719,14 +2014,37 @@ export default function RagNotebookPage({ forceMode = null }) {
                       <span className="font-code-mono text-[#686274]">
                         {sourceCount} {sourceCount === 1 ? "source" : "sources"} · {doc.pages}p · {doc.vectors} vectors
                       </span>
-                      <button
-                        type="button"
-                        aria-label={`Delete notebook ${doc.title}`}
-                        onClick={() => deleteRagDocument(doc.id)}
-                        className="text-[11px] font-code-mono text-rose-600 hover:underline"
-                      >
-                        Delete
-                      </button>
+                      {confirmDeleteDocId === doc.id ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            aria-label={`Confirm delete notebook ${doc.title}`}
+                            onClick={async () => {
+                              await deleteRagDocument(doc.id);
+                              setConfirmDeleteDocId(null);
+                            }}
+                            className="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-semibold"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteDocId(null)}
+                            className="px-2 py-0.5 rounded bg-[#f3efe6] text-[#3e3a47] text-[10px] font-semibold"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`Delete notebook ${doc.title}`}
+                          onClick={() => setConfirmDeleteDocId(doc.id)}
+                          className="text-[11px] font-code-mono text-rose-600 hover:underline"
+                        >
+                          Delete
+                        </button>
+                      )}
                     </div>
                   </div>
                   <h2 className="font-display-serif text-lg font-semibold text-[#1c1926] break-all">
@@ -1750,7 +2068,11 @@ export default function RagNotebookPage({ forceMode = null }) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigate("/podcasts")}
+                    onClick={() => {
+                      const linked = (store.podcasts || []).find((p) => p.docId === doc.id);
+                      if (linked?.id) navigate(`/podcasts/${linked.id}`);
+                      else navigate(`/podcasts?docId=${encodeURIComponent(doc.id)}`);
+                    }}
                     className="py-2 px-3 rounded-xl bg-[#efe9fd] text-[#5b21b6] text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <Headphones className="w-3.5 h-3.5" />
