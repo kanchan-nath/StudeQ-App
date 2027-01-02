@@ -63,7 +63,7 @@ test.describe("Batch 3 Mobile (390x844) — RAG Notebooks & Audio Podcasts", () 
 
     // Mobile 3-tab switcher: Sources -> Cited Chat -> Source/Studio
     await page.getByRole("button", { name: /^Sources \(/i }).click();
-    await expect(page.locator("aside")).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Notebook Sources" })).toBeVisible();
     await assertNoHorizontalOverflow(page, "mobile /rag/:id sources tab");
 
     await page.getByRole("button", { name: /^Cited Chat$/i }).click();
