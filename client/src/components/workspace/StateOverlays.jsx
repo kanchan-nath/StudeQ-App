@@ -210,7 +210,7 @@ export function CaptureCommandModal() {
         </div>
 
         {mode === "capture" ? (
-          <form onSubmit={handleSynthesize} className="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+          <form onSubmit={handleSynthesize} noValidate className="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
             <div className="flex flex-wrap gap-2">
               {FORMAT_CHIPS.map(({ id, label, icon: Icon }) => (
                 <button
