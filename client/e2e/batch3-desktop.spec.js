@@ -107,10 +107,11 @@ test.describe("Batch 3 Desktop (1440x900) — RAG Notebooks & Audio Podcasts", (
       "Mitosis consists of prophase, metaphase, anaphase, and telophase. Cytokinesis divides the cytoplasm into two identical diploid daughter cells."
     );
     await page.getByRole("button", { name: /Add Source/i }).click();
-    await expect(page.getByText(/Sources \(2\)/i)).toBeVisible({ timeout: 25000 });
+    const sourcesPane = page.getByRole("complementary", { name: "Notebook Sources" });
+    await expect(sourcesPane.getByText(/Sources \(2\)/i)).toBeVisible({ timeout: 25000 });
 
     // Toggle 2nd source off and back on
-    const checkboxes = page.locator('aside button[role="checkbox"]');
+    const checkboxes = sourcesPane.locator('button[role="checkbox"]');
     await checkboxes.nth(1).click();
     await expect(page.getByText(/1 \/ 2 sources active/i)).toBeVisible({ timeout: 10000 });
     await checkboxes.nth(1).click();
@@ -132,7 +133,7 @@ test.describe("Batch 3 Desktop (1440x900) — RAG Notebooks & Audio Podcasts", (
     // 7. Full Page Reload -> Verify MongoDB persistence!
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.getByRole("heading", { name: createdDocTitle })).toBeVisible({ timeout: 20000 });
-    await expect(page.getByText(/Sources \(2\)/i)).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Notebook Sources" }).getByText(/Sources \(2\)/i)).toBeVisible();
     await expect(page.getByRole("link", { name: /Pinned to Notes/i }).first()).toBeVisible();
     await page.getByRole("button", { name: /Notebook Studio/i }).click();
     await expect(page.getByRole("link", { name: /Saved to Workspace/i }).first()).toBeVisible();
