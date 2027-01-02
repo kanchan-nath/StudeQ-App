@@ -29,7 +29,7 @@ export default function CaptureSearchPage() {
 
   const [query, setQuery] = useState("");
   const [tabOverride, setTabOverride] = useState(null);
-  const activeTab = tabOverride?.param === tab ? tabOverride.id : resolveTabId(tab);
+  const activeTab = tabOverride && tabOverride.param === tab ? tabOverride.id : resolveTabId(tab);
   const setActiveTab = (id) => setTabOverride({ param: tab, id });
   const [quickTopic, setQuickTopic] = useState("");
   const [quickError, setQuickError] = useState("");
