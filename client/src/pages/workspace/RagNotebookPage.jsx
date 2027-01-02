@@ -186,6 +186,7 @@ export default function RagNotebookPage({ forceMode = null }) {
   const askInFlightRef = useRef(false);
   const activeDocIdRef = useRef(null);
   const audioRef = useRef(null);
+  const podTimeSecRef = useRef(0);
 
   const filteredDocs = useMemo(() => {
     const q = hubSearch.trim().toLowerCase();
@@ -286,6 +287,11 @@ export default function RagNotebookPage({ forceMode = null }) {
     return () => cancelAnimationFrame(raf);
   }, [searchParams, store.ragDocs]);
 
+  // Keep ref in sync for speech fallback start offset without re-triggering playback effect
+  useEffect(() => {
+    podTimeSecRef.current = podTimeSec;
+  }, [podTimeSec]);
+
   // Sync real audio playback rate
   useEffect(() => {
     if (audioRef.current) {
@@ -317,7 +323,7 @@ export default function RagNotebookPage({ forceMode = null }) {
       audioEl.play().catch(() => {});
     } else if (typeof window !== "undefined" && window.speechSynthesis) {
       const transcript = currentPodcast.transcript || [];
-      const nextLine = transcript.find((l) => Number(l.timeSec || 0) >= podTimeSec) || transcript[0];
+      const nextLine = transcript.find((l) => Number(l.timeSec || 0) >= podTimeSecRef.current) || transcript[0];
       if (nextLine?.line) {
         try {
           speakText(`${nextLine.speaker}: ${nextLine.line}`);
