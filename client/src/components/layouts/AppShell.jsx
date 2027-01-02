@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -69,6 +69,15 @@ export default function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [drawerOpen]);
+
   const isBattleArena = location.pathname.includes("/battle");
 
   const coreNav = useMemo(
@@ -117,6 +126,7 @@ export default function AppShell() {
     if (p.startsWith("/settings/referrals")) return "Referrals & Rewards";
     if (p.startsWith("/settings/billing") || p.startsWith("/upgrade")) return "Billing & Plans";
     if (p.startsWith("/settings")) return "Profile & Settings";
+    if (p.startsWith("/capture") || p.startsWith("/search")) return "Capture & Search";
     if (p.startsWith("/onboarding")) return "Onboarding";
     if (p.startsWith("/error-studio")) return "Diagnostics & Recovery";
     return "Dashboard";
